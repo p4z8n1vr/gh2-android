@@ -1,0 +1,90 @@
+# GH Classic untuk Android ARM64
+
+Port eksperimental ini memakai Vulkan dan SDL3. PS2Recomp menerjemahkan kode
+Guitar Hero II versi AS untuk PS2 ke C++ di komputer saat build. NDK lalu
+mengompilasinya bersama runtime dan renderer menjadi `libmain.so` untuk
+`arm64-v8a`. Launcher ditulis dengan Kotlin, Jetpack Compose, dan Material 3.
+
+Siapkan dua berkas dari salinan gim Anda sendiri.
+
+- **Saat build**, simpan executable asli di `assets/SLUS_214.47` di akar
+  repositori. Skrip memeriksa SHA-1 terhadap `config/executables.toml`.
+  Berkas ini, salinan sementara, dan kode hasil rekompilasi diabaikan Git.
+- **Saat bermain**, pilih citra cakram lengkap Guitar Hero II versi AS
+  (`SLUS-21447`) dalam format ISO, CHD, atau BIN. Gim membaca lagu, grafik,
+  dan data lain langsung dari citra itu. ELF saja tidak memuat data tersebut.
+
+Jangan menambahkan executable, citra cakram, hasil rekompilasi, atau APK ke Git.
+
+## Build di Linux
+
+Gunakan Git, Python 3.11+, CMake host 3.25+, Ninja, serta compiler C dan C++
+untuk membuat alat rekompilasi. Build Android menggunakan Gradle Wrapper
+9.9.4, AGP 9.5.3, Kotlin 2.5.0 dan Compose BOM 2026.12.00. JDK yang dipakai
+untuk pengujian adalah JDK 27. Compiler NDK menggunakan C++23.
+
+Dari akar repositori, pastikan `JAVA_HOME` dan `ANDROID_HOME` sudah mengarah
+ke JDK dan Android SDK yang sesuai. Instal paket SDK berikut dengan
+Android SDK Command-line Tools.
+
+```sh
+git submodule update --init --recursive
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+  "platform-tools" "platforms;android-37.2-ext25" "build-tools;37.0.0" \
+  "ndk;30.0.16248370" "cmake;4.4.5"
+cd android
+./gradlew :app:assembleDebug
+```
+
+Gradle menjalankan `:app:recompile` sebelum konfigurasi CMake. Tahap ini
+bisa dijalankan tersendiri dengan `./gradlew :app:recompile`. Keluaran di
+`build/android-recomp/output` (relatif ke akar repositori) terpisah dari
+build desktop. Log analisis dan rekompilasi ada di `build/logs`.
+Build pertama memerlukan koneksi untuk dependensi dan mengompilasi ribuan
+fungsi. Bawaan build native adalah dua pekerjaan paralel. Atur
+`CMAKE_BUILD_PARALLEL_LEVEL=1` jika RAM terbatas.
+
+Build menargetkan API 37 dan memakai SDK 37.2 ekstensi 25 untuk kompilasi.
+Perangkat perlu Android 13 (API 33) atau lebih baru, ABI `arm64-v8a`, dan
+Vulkan 1.0 atau lebih baru. Pasang APK debug dari direktori `android`.
+
+```sh
+"$ANDROID_HOME/platform-tools/adb" install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Untuk build teroptimasi jalankan `./gradlew :app:assembleRelease`. APK di
+`app/build/outputs/apk/release/` perlu ditandatangani dengan kunci Android
+Anda sebelum dipasang. Repositori tidak menyimpan kunci rilis.
+
+## Mainkan
+
+1. Buka **GH Classic** dan ketuk **Pilih berkas cakram**. Sediakan ruang
+   kosong sebesar citra cakram. Launcher menyalin berkas ke penyimpanan
+   internal aplikasi dan memeriksa executable serta bagian arsip `GEN/MAIN`.
+   Saat mengganti cakram, salinan lama dipertahankan sampai pemeriksaan
+   salinan baru berhasil.
+2. Pilih kontrol sentuh, opsi untuk melewati intro, dan resolusi 720p sesuai
+   kebutuhan. Ketuk **Mainkan**. Gim berjalan dalam proses terpisah.
+3. Di menu, gunakan panah untuk bergerak, hijau untuk memilih, dan merah
+   untuk kembali. Saat bermain, tahan satu atau beberapa fret lalu ketuk
+   ↑ atau ↓ untuk memetik. Gunakan ★ untuk Star Power dan **Start** untuk
+   menjeda. Anda juga bisa memakai gamepad atau papan ketik.
+
+Citra cakram berada di `files/PUT_DISC_HERE/`, sedangkan `save.bin`,
+`settings.ini` dan `GHClassic.log` berada di `files/` aplikasi. Menghapus
+data aplikasi atau mencopot aplikasi juga menghapus berkas pribadi ini.
+Untuk membaca log pada build debug, jalankan
+`adb shell run-as org.ghclassic.android cat files/GHClassic.log`.
+
+## Pengujian
+
+Setelah build debug, jalankan `./test-arm64.sh` dari direktori `android`
+pada Linux x86-64 dengan `qemu-aarch64` dari qemu-user di PATH. Variabel
+`QEMU_AARCH64` dapat menunjuk ke lokasinya. Tes memakai NDK dan hasil
+rekompilasi lokal untuk memeriksa dua fungsi gim, kombinasi tombol, ketukan
+singkat, dan pembatalan input.
+
+Uji juga pada perangkat dengan cakram lengkap. Periksa impor dan pembatalan
+impor, menu, audio dan sinkronisasi nada saat memainkan lagu, perpindahan
+ke latar belakang dan kembali, serta pemuatan progres setelah meluncurkan
+ulang gim. Tes fungsi ARM64 saja belum mencakup interaksi ini.

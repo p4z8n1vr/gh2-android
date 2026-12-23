@@ -88,6 +88,8 @@ Fullscreen is `Cmd+F` on macOS, `F11` elsewhere.
 
 ## Building from source
 
+For the experimental Android ARM64 port, see the [Android build and launcher guide](android/README.md) (in Indonesian).
+
 Needs Git, Python 3.11+, and Xcode Command Line Tools on macOS. Linux also needs a C++ compiler and SDL's build headers (Fedora below; on Bazzite or SteamOS, build in a distrobox).
 
 ```sh
