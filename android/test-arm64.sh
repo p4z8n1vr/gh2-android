@@ -35,3 +35,15 @@ echo 'ARM64 touch tests passed'
     -o "$out/recomp"
 "$qemu" "$out/recomp"
 echo 'ARM64 recompiled function tests passed'
+
+if command -v genisoimage >/dev/null; then
+    retail=$(sha1sum build/android-recomp/retail.elf | cut -d' ' -f1)
+    "$cc" "${flags[@]}" -DPS2X_HAS_CHD=1 -DGHC_RETAIL_SHA1="\"$retail\"" \
+        -Iandroid/app/src/main/cpp -I"$base/dta" -Ilib/libchdr/include \
+        tests/android_disc_test.cpp src/disc/{disc,volume,sha1}.cpp src/content/games.cpp \
+        "$base"/lib/PS2Recomp/ps2xRuntime/libps2_runtime.a "$base"/lib/libchdr/{*.a,deps/*/*.a} \
+        -o "$out/disc"
+    python3 tests/android_disc_test.py "$qemu" "$out/disc"
+else
+    echo 'Skipping disc validation tests because genisoimage is unavailable.' >&2
+fi
