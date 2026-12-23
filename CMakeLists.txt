@@ -833,7 +833,7 @@ if(EXISTS "${GHC_EUROPE_PATCH}")
     # disc.cpp's alone, so a patch coming or going rebuilds only it; zstd's
     # decoder comes with libchdr.
     set_source_files_properties(src/disc/disc.cpp PROPERTIES COMPILE_DEFINITIONS GHC_EUROPE_PATCH
-        INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/lib/libchdr/deps/zstd-1.5.7")
+        INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/lib/libchdr/deps/zstd-1.6.0")
     target_link_libraries(GHClassic PRIVATE zstd)
     message(STATUS "Europe's disc: playable")
 else()
