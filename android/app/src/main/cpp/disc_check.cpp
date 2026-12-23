@@ -1,4 +1,4 @@
-#include "disc/disc.h"
+#include "disc_image.h"
 
 #include <exception>
 #include <jni.h>
@@ -14,8 +14,7 @@ Java_org_ghclassic_android_DiscImporter_matchesBuild(JNIEnv *env, jobject, jstri
     bool valid = false;
     try
     {
-        std::string why;
-        valid = !gh2::disc::bootElf(file, why).empty();
+        valid = gh2::android::matchesBuild(file);
     }
     catch (const std::exception &)
     {
