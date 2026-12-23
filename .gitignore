@@ -12,3 +12,6 @@ mods/
 fonts/**/*.png
 fonts/*/ofl/
 fonts/wip/
+
+# Local retail executable, never distribute
+/assets/SLUS_214.47
