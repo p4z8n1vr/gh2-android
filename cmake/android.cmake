@@ -38,6 +38,14 @@ file(GLOB NDK_SHADER_TOOLS "${CMAKE_ANDROID_NDK}/shader-tools/*")
 find_program(GHC_GLSLC glslc PATHS ${NDK_SHADER_TOOLS} NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)
 
 function(ghc_android_game)
+    # SDLActivity owns startup. The runtime links raylib for its fallback
+    # backend and codecs, but raylib's NativeActivity never initializes its
+    # asset manager. Keep fopen on Bionic, including during launcher imports.
+    get_target_property(raylib_options raylib INTERFACE_LINK_OPTIONS)
+    if(raylib_options)
+        list(REMOVE_ITEM raylib_options "-Wl,--wrap=fopen")
+        set_property(TARGET raylib PROPERTY INTERFACE_LINK_OPTIONS "${raylib_options}")
+    endif()
     add_library(GHClassic SHARED ${GHC_GENERATED_SOURCES} ${GHC_GAME_SOURCES}
         android/app/src/main/cpp/disc_check.cpp)
     set_target_properties(GHClassic PROPERTIES OUTPUT_NAME main CXX_VISIBILITY_PRESET hidden
@@ -48,5 +56,7 @@ function(ghc_android_game)
         PROPERTIES SKIP_PRECOMPILE_HEADERS ON COMPILE_OPTIONS "-O0;-g0")
     # The recompiled guest needs optimization even in a debuggable APK.
     target_compile_options(GHClassic PRIVATE "$<$<CONFIG:Debug>:-O1;-gline-tables-only>")
-    target_link_options(GHClassic PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,-z,max-page-size=16384")
+    # Discard the unused android_main (which calls main) in debug builds too.
+    target_link_options(GHClassic PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,--gc-sections"
+        "-Wl,-z,max-page-size=16384")
 endfunction()
