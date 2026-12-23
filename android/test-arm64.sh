@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Run after :app:assembleDebug on Linux with qemu-user. Static Android
+# executables use the same NDK, generated sources and runtime as the APK.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+base=${1:-}
+if [[ -z "$base" ]]; then
+    for dir in android/app/.cxx/Debug/*/arm64-v8a; do
+        if [[ -f "$dir/lib/PS2Recomp/ps2xRuntime/libps2_runtime.a" && "$dir/build.ninja" -nt "$base/build.ninja" ]]; then
+            base="$dir"
+        fi
+    done
+fi
+if [[ ! -f "$base/CMakeCache.txt" ]]; then
+    echo 'Build :app:assembleDebug first or specify the arm64-v8a CMake build directory.' >&2
+    exit 1
+fi
+ndk=$(sed -n 's/^CMAKE_ANDROID_NDK:[^=]*=//p' "$base/CMakeCache.txt")
+cc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android33-clang++"
+qemu=${QEMU_AARCH64:-qemu-aarch64}
+generated=build/android-recomp/output
+out=build/android-tests
+mkdir -p "$out"
+flags=(-std=c++23 -O2 -static -ffunction-sections -fdata-sections -Wl,--gc-sections
+       -Isrc -Iandroid/SDL/include -I"$generated" -Ilib/PS2Recomp/ps2xRuntime/include
+       -Ilib/PS2Recomp/ps2xIOP/include -Ilib/PS2Recomp/ps2xRuntime/src/lib/Kernel
+       -I"$(cat "$base/_deps/sse2neon-src.path")" -I"$(cat "$base/_deps/raylib-src.path")/src"
+       -DUSE_SSE2NEON -DPS2X_EE_RAM_MB=128 -DPS2X_ENABLE_IOP_RPC_TRACE=0)
+"$cc" "${flags[@]}" tests/android_touch_test.cpp -o "$out/touch"
+"$qemu" "$out/touch"
+echo 'ARM64 touch tests passed'
+"$cc" "${flags[@]}" tests/android_recomp_test.cpp "$generated"/ModChan__Fi_0x1d2fc0.cpp \
+    "$generated"/GetScore__C9Performer_0x10f090.cpp \
+    "$base"/lib/PS2Recomp/ps2xRuntime/libps2_runtime.a "$base"/lib/PS2Recomp/ps2xIOP/libps2_iop.a \
+    -o "$out/recomp"
+"$qemu" "$out/recomp"
+echo 'ARM64 recompiled function tests passed'
