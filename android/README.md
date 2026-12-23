@@ -78,6 +78,11 @@ Untuk membaca log pada build debug, jalankan
 
 ## Pengujian
 
+Di Linux x86-64, jalankan `./verify-apk.py` dari direktori `android` untuk
+memeriksa tanda tangan debug, manifest, ABI, alignment halaman 16 KiB,
+simbol JNI, shader Vulkan dan memastikan ELF asli tidak ada dalam APK.
+Gunakan `./verify-apk.py --release` untuk APK rilis yang belum ditandatangani.
+
 Setelah build debug, jalankan `./test-arm64.sh` dari direktori `android`
 pada Linux x86-64 dengan `qemu-aarch64` dari qemu-user di PATH. Variabel
 `QEMU_AARCH64` dapat menunjuk ke lokasinya. Tes memakai NDK dan hasil

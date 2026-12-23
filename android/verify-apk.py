@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Inspect the packaged Android entry points and the Vulkan shader outputs."""
+
+import argparse
+import os
+import re
+import struct
+import subprocess
+from pathlib import Path
+from zipfile import ZipFile
+
+
+REPO = Path(__file__).resolve().parents[1]
+APP = REPO / "android/app"
+REQUIRED = {
+    "libmain.so": {
+        "SDL_main",
+        "Java_org_ghclassic_android_DiscImporter_matchesBuild",
+        "Java_org_ghclassic_android_TouchControls_setButtons",
+    },
+    "libSDL3.so": {"JNI_OnLoad"},
+}
+
+
+def require(condition, problem):
+    if not condition:
+        raise SystemExit(problem)
+
+
+def check_native(readelf, name, data):
+    elf = subprocess.check_output([readelf, "-Whld", "--dyn-syms", "-"], input=data).decode()
+    require(re.search(r"Machine:\s+AArch64", elf), f"{name} is not ARM64")
+    loads = [line.split() for line in elf.splitlines() if line.strip().startswith("LOAD ")]
+    require(loads and all(int(row[-1], 16) >= 16384 for row in loads), f"Bad ELF alignment in {name}")
+    exports = {line.split()[-1].split("@")[0] for line in elf.splitlines()
+               if "GLOBAL DEFAULT" in line and " UND " not in line}
+    missing = REQUIRED.get(name, set()) - exports
+    require(not missing, f"{name} is missing {missing}")
+    if name == "libmain.so":
+        require("Shared library: [libSDL3.so]" in elf, "Game library is not linked with SDL3")
+    print(f"{name} passed ARM64, 16 KiB alignment and export checks")
+
+
+def check_apk(apk, tools, readelf, unsigned):
+    subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
+    if not unsigned:
+        subprocess.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
+    manifest = subprocess.check_output([tools / "aapt2", "dump", "badging", apk], text=True)
+    for key in ("package: name='org.ghclassic.android'", "minSdkVersion:'33'", "targetSdkVersion:'37'",
+                "launchable-activity: name='org.ghclassic.android.MainActivity'",
+                "uses-feature: name='android.hardware.vulkan.version' version='4194304'"):
+        require(key in manifest, f"Missing manifest value {key}")
+    retail = (REPO / "assets/SLUS_214.47").read_bytes()
+    with ZipFile(apk) as package:
+        found = set()
+        for entry in package.infolist():
+            path = Path(entry.filename)
+            require(path.name.upper() != "SLUS_214.47" and path.suffix.lower() not in {".elf", ".iso", ".chd"},
+                    f"Unexpected game file {path}")
+            if entry.file_size < len(retail) and path.suffix != ".so":
+                continue
+            data = package.read(entry)
+            require(retail not in data, f"Retail ELF embedded in {path}")
+            if path.suffix == ".so":
+                require(path.parent.as_posix() == "lib/arm64-v8a", f"Unexpected native library {path}")
+                check_native(readelf, path.name, data)
+                found.add(path.name)
+        require(found.issuperset(REQUIRED), f"Missing libraries {REQUIRED.keys() - found}")
+
+
+def check_shaders(folder, tools):
+    files = sorted((folder / "shaders").glob("*.inc"))
+    require(len(files) == 9, f"Expected nine shaders under {folder}")
+    for path in files:
+        words = [int(value, 16) for value in re.findall(r"0x[0-9a-fA-F]+", path.read_text())]
+        code = struct.pack(f"<{len(words)}I", *words)
+        subprocess.run([tools / "spirv-val", "--target-env", "vulkan1.0", "-"], input=code, check=True)
+        asm = subprocess.check_output([tools / "spirv-dis", "-"], input=code)
+        require(b"OpCapability ClipDistance" not in asm, f"{path.name} requires shaderClipDistance")
+    print("All nine shader modules passed Vulkan 1.0 validation")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", action="store_true", help="Check the unsigned release build")
+    args = parser.parse_args()
+    variant = "release" if args.release else "debug"
+    name = "app-release-unsigned.apk" if args.release else "app-debug.apk"
+    apk = APP / "build/outputs/apk" / variant / name
+    require(apk.is_file(), f"Build :app:assemble{variant.title()} first")
+    dirs = (APP / ".cxx" / ("RelWithDebInfo" if args.release else "Debug")).glob("*/arm64-v8a")
+    cache = max((d / "CMakeCache.txt" for d in dirs if (d / "build.ninja").is_file()),
+                key=lambda path: path.stat().st_mtime, default=None)
+    require(cache, "Cannot find the CMake build directory")
+    ndk = Path(re.search(r"^CMAKE_ANDROID_NDK:[^=]+=(.+)$", cache.read_text(), re.M)[1])
+    sdk = Path(os.environ.get("ANDROID_HOME", ndk.parents[1]))
+    readelf = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+    check_apk(apk, sdk / "build-tools/37.0.0", readelf, args.release)
+    check_shaders(cache.parent, ndk / "shader-tools/linux-x86_64")
+    print(f"{apk.relative_to(REPO)} passed")
+
+
+if __name__ == "__main__":
+    main()
