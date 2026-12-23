@@ -156,6 +156,7 @@ int main(int argc, char *argv[])
     double speed = 1.0;
     bool verbose = false;
     bool recording = false;
+    bool fastBoot = false;
     for (int i = 1; i < argc; ++i)
     {
         const std::string arg = argv[i];
@@ -188,7 +189,7 @@ int main(int argc, char *argv[])
         else if (arg == "--speed" && hasValue)
             speed = std::strtod(argv[++i], nullptr);
         else if (arg == "--fast-boot")
-            gh2::fast_boot::enable();
+            fastBoot = true;
         else if (arg == "--seed" && hasValue)
             gh2::seed::fix(std::atoi(argv[++i]));
         else if (arg == "--cheats")
@@ -281,7 +282,13 @@ int main(int argc, char *argv[])
         ps2x::host_clock::step();
     }
     // After --settings, which names the file it is read from.
-    if (gh2::settings::get(gh2::settings::kFastBoot))
+#ifdef __ANDROID__
+    // The launcher switch is authoritative, including when the settings
+    // template enables fast boot and the player wants to see the intro.
+    if (gh2::settings::get(gh2::settings::kFastBoot) != fastBoot)
+        gh2::settings::set(gh2::settings::kFastBoot, fastBoot);
+#endif
+    if (fastBoot || gh2::settings::get(gh2::settings::kFastBoot))
         gh2::fast_boot::enable();
 
     // Started from a file manager there is no terminal to read, so the output

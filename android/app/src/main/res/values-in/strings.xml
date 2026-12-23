@@ -1,0 +1,16 @@
+<resources>
+    <string name="import_help">Pilih berkas cakram Guitar Hero II versi AS (ISO, CHD, atau BIN). Aplikasi menyimpan salinan di penyimpanan internal perangkat ini.</string>
+    <string name="choose">Pilih berkas cakram</string>
+    <string name="replace">Ganti berkas cakram</string>
+    <string name="copying">Mengimpor cakram · %1$s tersalin</string>
+    <string name="ready">Siap dimainkan · %1$s · %2$s</string>
+    <string name="play">Mainkan</string>
+    <string name="fast_boot">Lewati intro</string>
+    <string name="hd_resolution">Gunakan resolusi 720p</string>
+    <string name="controls">Hubungkan gamepad atau papan ketik sebelum bermain. Tekan A atau Enter untuk memilih, B atau Esc untuk kembali.</string>
+    <string name="format_error">Pilih berkas ISO, CHD, atau BIN.</string>
+    <string name="space_error">Kosongkan ruang untuk menyimpan salinan lengkap cakram, lalu coba lagi.</string>
+    <string name="copy_error">Gagal menyalin berkas. Periksa izin akses dan ruang penyimpanan, lalu coba lagi.</string>
+    <string name="disc_error">Cakram ini tidak cocok dengan Guitar Hero II versi AS untuk PS2. Periksa wilayah rilis dan pastikan berkas tidak rusak.</string>
+    <string name="library_error">Gagal memuat pustaka gim. Instal ulang aplikasi, lalu coba lagi.</string>
+</resources>

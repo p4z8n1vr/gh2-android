@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name" translatable="false">GH Classic</string>
+    <string name="game_title" translatable="false">Guitar\nHero II</string>
+    <string name="disc_region" translatable="false">PS2  /  USA  ·  SLUS-21447</string>
+    <string name="import_help">Choose your US Guitar Hero II disc image (ISO, CHD or BIN). The app keeps a private copy on this device.</string>
+    <string name="choose">Choose disc image</string>
+    <string name="replace">Replace disc image</string>
+    <string name="copying">Importing disc image · %1$s copied</string>
+    <string name="ready">Ready to play · %1$s · %2$s</string>
+    <string name="play">Play</string>
+    <string name="fast_boot">Skip intro</string>
+    <string name="hd_resolution">Render at 720p</string>
+    <string name="controls">Connect a gamepad or keyboard before playing. Press A or Enter to select, B or Esc to go back.</string>
+    <string name="format_error">Choose an ISO, CHD or BIN file.</string>
+    <string name="space_error">Free up space for a full copy of the disc image and try again.</string>
+    <string name="copy_error">Couldn’t copy the file. Check access and available storage, then try again.</string>
+    <string name="disc_error">This disc doesn’t match the US PS2 release of Guitar Hero II. Check the region and the integrity of your copy.</string>
+    <string name="library_error">Couldn’t load the game libraries. Reinstall the app and try again.</string>
+</resources>
