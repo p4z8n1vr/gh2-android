@@ -333,20 +333,23 @@ def build(disc=None, recomp=True, lto=False, dev_tools=True, generate_only=False
     env = tool_env()
     jobs = env.get("CMAKE_BUILD_PARALLEL_LEVEL") or str(os.cpu_count() or 4)
     if recomp:
+        # A cross build must not discard a desktop build's Europe patch.
+        recomp_dir = BUILD / "android-recomp" if generate_only else RECOMP
+        elf = recomp_dir / "gh2.elf"
         disc = disc or find_disc(env)
-        shutil.rmtree(RECOMP, ignore_errors=True)
-        RECOMP.mkdir(parents=True)
+        shutil.rmtree(recomp_dir, ignore_errors=True)
+        recomp_dir.mkdir(parents=True)
         tools = ROOT / "tools"
         build_step("reading disc's executable",
-                   [sys.executable, tools / "disc.py", "boot-elf", disc, RECOMP / "retail.elf"], env, "disc.log")
+                   [sys.executable, tools / "disc.py", "boot-elf", disc, recomp_dir / "retail.elf"], env, "disc.log")
         build_step("naming its functions",
-                   [sys.executable, tools / "symbolize.py", RECOMP / "retail.elf",
-                    ROOT / "config" / "gh2-retail.symbols", ELF], env, "symbolize.log")
+                   [sys.executable, tools / "symbolize.py", recomp_dir / "retail.elf",
+                    ROOT / "config" / "gh2-retail.symbols", elf], env, "symbolize.log")
         # Europe's disc plays when the build has its executable too, to patch from.
         if not generate_only and (europe := find_europe(disc, env)):
             build_step("patching Europe's executable",
-                       [VENV_PYTHON, tools / "disc.py", "patch", RECOMP / "retail.elf", europe,
-                        RECOMP / "europe.patch"], env, "patch.log")
+                       [VENV_PYTHON, tools / "disc.py", "patch", recomp_dir / "retail.elf", europe,
+                        recomp_dir / "europe.patch"], env, "patch.log")
         elif not generate_only:
             print("  no Europe executable (SLES_544.42 beside the USA one, or its disc in game/); "
                   "the build plays the USA disc only", file=sys.stderr)
@@ -355,8 +358,8 @@ def build(disc=None, recomp=True, lto=False, dev_tools=True, generate_only=False
 
         # The analyzer writes the recompiler config, and points the generated
         # code at output/ beside it.
-        toml = RECOMP / "gh2.toml"
-        build_step("analysing", [TOOLS / "ps2xAnalyzer" / f"ps2_analyzer{EXE}", ELF, toml], env, "analyzer.log")
+        toml = recomp_dir / "gh2.toml"
+        build_step("analysing", [TOOLS / "ps2xAnalyzer" / f"ps2_analyzer{EXE}", elf, toml], env, "analyzer.log")
 
         # The denylist goes into [general], the first table in the analyzer's output.
         deny = [line for line in (ROOT / "config" / "stub-denylist.txt").read_text().splitlines()
@@ -369,7 +372,7 @@ def build(disc=None, recomp=True, lto=False, dev_tools=True, generate_only=False
         toml.write_text("".join(lines))
 
         build_step("recompiling", [TOOLS / "ps2xRecomp" / f"ps2_recomp{EXE}", toml], env, "recomp.log")
-        count = len(list((RECOMP / "output").glob("*.cpp")))
+        count = len(list((recomp_dir / "output").glob("*.cpp")))
         if not count:
             sys.exit("ps2_recomp produced no C++ sources")
         print(f"  generated {count} files", file=sys.stderr)
