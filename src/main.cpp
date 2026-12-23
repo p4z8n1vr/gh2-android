@@ -60,6 +60,9 @@
 #include "runtime/ps2_disc_image.h"
 
 #include <SDL3/SDL.h>
+#ifdef __ANDROID__
+#include <SDL3/SDL_main.h> // Export SDL_main for SDLActivity in libmain.so.
+#endif
 
 #ifndef _WIN32
 #include <unistd.h>
@@ -85,6 +88,7 @@ namespace
         gh2::log::closed();
     }
 
+#ifndef __ANDROID__
     // file:///... with anything but unreserved characters and '/' escaped,
     // as macOS takes no space in a URL.
     std::string fileUrl(const std::filesystem::path &path)
@@ -106,6 +110,7 @@ namespace
         }
         return url;
     }
+#endif
 
     // To stderr, and in a message box for a player, who has no terminal.
     int fail(const PS2Runtime::HostOptions &options, const std::string &message)
@@ -119,6 +124,15 @@ namespace
 
 int main(int argc, char *argv[])
 {
+#ifdef __ANDROID__
+    // The launcher imports discs into filesDir/PUT_DISC_HERE. Use the same
+    // private directory for preferences, runtime I/O and temporary files.
+    const char *files = SDL_GetAndroidInternalStoragePath();
+    if (!files || chdir(files) != 0 || setenv("TMPDIR", files, 1) != 0)
+        return fail({}, "Could not open private storage.");
+    gh2::settings::useDataDir(files);
+#endif
+
     // --data, taken out before anything reads the data directory, --bind
     // included, which is handed what is left.
     std::vector<char *> args(argv, argv + argc);
@@ -290,9 +304,11 @@ int main(int argc, char *argv[])
     gh2::log::system();
     std::cerr << "[settings] " << gh2::settings::describe() << std::endl;
 
+#ifndef __ANDROID__
     // A player who takes a newer release is sent to it and not into this one.
     if (!hostOptions.hidden && gh2::settings::get(gh2::settings::kCheckUpdates) && gh2::update::offer())
         return 0;
+#endif
 
     // The disc, and this build's executable on it, before any window opens.
     if (discPath.empty())
@@ -300,9 +316,13 @@ int main(int argc, char *argv[])
         discPath = gh2::disc::find();
         if (discPath.empty())
         {
+#ifdef __ANDROID__
+            return fail(hostOptions, "Import a Guitar Hero II (USA, PS2) disc from the launcher.");
+#else
             if (!hostOptions.hidden)
                 SDL_OpenURL(fileUrl(gh2::disc::folder()).c_str());
             return fail(hostOptions, gh2::disc::missing());
+#endif
         }
         // The other games' discs from beside it, unless the run named its own.
         if (!contentGiven)
@@ -316,7 +336,9 @@ int main(int argc, char *argv[])
         return fail(hostOptions, gh2::disc::missing());
     }
 
-    PS2Runtime runtime;
+    // SDLActivity's Java-created thread has a small stack.
+    auto instance = std::make_unique<PS2Runtime>();
+    PS2Runtime &runtime = *instance;
     runtime.setHostOptions(hostOptions);
     runtime.setHostFrontend(std::make_unique<gh2::VulkanFrontend>(renderSize));
     if (!runtime.initialize("Guitar Hero Classic"))
@@ -344,9 +366,15 @@ int main(int argc, char *argv[])
 
     runtime.run();
 
-    // Guest threads may still hold host resources; skip static destructors.
     closeLog();
     std::cout.flush();
     std::cerr.flush();
+#ifdef __ANDROID__
+    // SDLActivity finishes the activity when SDL_main returns. The launcher
+    // uses a separate process so the next session gets fresh guest state.
+    return 0;
+#else
+    // Guest threads may still hold host resources; skip static destructors.
     std::_Exit(0);
+#endif
 }

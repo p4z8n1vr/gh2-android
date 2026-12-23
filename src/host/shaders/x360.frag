@@ -238,6 +238,11 @@ void main()
     color *= vFade.xxxy;
     color.rgb = clamp(color.rgb, 0.0, 4.0);
     color.a = min(color.a, 1.0);
+#ifdef GHC_ANDROID
+    // As in mesh.frag, apply the near plane without shaderClipDistance.
+    if (gl_FragCoord.z > 1.0 - float(pc.flags >> 24u) / 200.0)
+        discard;
+#endif
     // Unblended, its alpha is how many of the pixel's samples it covers, so
     // a thin string still shows as part of a pixel; with one sample, cut at
     // a half.

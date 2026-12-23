@@ -190,6 +190,8 @@ namespace gh2::log
             return closed;
         }
 
+#ifndef __ANDROID__
+        // Android's runtime and debuggerd own the process's signal handlers.
         // A crash's line: what failed, where, and on what screen. Written
         // past the stream's lock, which the crashing thread may hold.
         void crashLine(const char *what)
@@ -242,6 +244,7 @@ namespace gh2::log
             std::raise(signal);
         }
 #endif
+#endif
     }
 
     void open(const std::string &path)
@@ -280,7 +283,7 @@ namespace gh2::log
         std::cout.rdbuf(&s_lines);
 #ifdef _WIN32
         SetUnhandledExceptionFilter(onCrash);
-#else
+#elif !defined(__ANDROID__)
         for (int signal : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT})
             std::signal(signal, onCrash);
 #endif

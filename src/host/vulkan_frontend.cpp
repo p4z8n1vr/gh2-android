@@ -311,8 +311,9 @@ namespace gh2
                 return false;
             uint8_t *mapped = static_cast<uint8_t *>(into.uploadMapped);
             std::memcpy(mapped, pixels.data(), pixels.size());
-            // The window's is blue first.
-            if (windows)
+            // Most desktop surfaces are BGRA. Android often exposes RGBA.
+            if (windows && (swapchain.image_format == VK_FORMAT_B8G8R8A8_UNORM ||
+                            swapchain.image_format == VK_FORMAT_B8G8R8A8_SRGB))
                 for (size_t i = 0; i < pixels.size(); i += 4)
                     std::swap(mapped[i], mapped[i + 2]);
             vmaFlushAllocation(allocator, into.uploadMemory, 0, pixels.size());
@@ -340,12 +341,26 @@ namespace gh2
         {
             int width = 0, height = 0;
             SDL_GetWindowSizeInPixels(window, &width, &height);
-            vkb::SwapchainBuilder builder(device);
+            vkb::SwapchainBuilder builder(device, surface);
+#ifdef __ANDROID__
+            VkSurfaceCapabilitiesKHR capabilities{};
+            if (!check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device.physical_device.physical_device, surface,
+                                                                 &capabilities), "surface capabilities"))
+                return false;
+            // The final blit is in window coordinates. Let the compositor
+            // handle the phone's natural orientation.
+            if (capabilities.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
+                builder.set_pre_transform_flags(VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR);
+            if (!(capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR) &&
+                (capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR))
+                builder.set_composite_alpha_flags(VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR);
+#endif
             // UNORM, so the guest's display-referred colours pass through as is.
             // Vsync off: immediate, else mailbox (no tearing, still not
             // waiting), else FIFO, the one every driver has.
             const bool vsync = settings::get(settings::kVsync) != 0;
             builder.set_desired_format({VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR})
+                .add_fallback_format({VK_FORMAT_R8G8B8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR})
                 .set_desired_present_mode(timing::presentMode >= 0 ? static_cast<VkPresentModeKHR>(timing::presentMode)
                                           : vsync                  ? VK_PRESENT_MODE_FIFO_KHR
                                                                    : VK_PRESENT_MODE_IMMEDIATE_KHR)
@@ -434,6 +449,20 @@ namespace gh2
                 vkb::destroy_swapchain(swapchain);
             swapchain = {};
         }
+
+#ifdef __ANDROID__
+        // A resumed Activity can have a new ANativeWindow even when the
+        // size did not change. Keep the Vulkan device and all scene data.
+        void releaseSurface()
+        {
+            if (surface == VK_NULL_HANDLE)
+                return;
+            vkDeviceWaitIdle(device.device);
+            destroySwapchain();
+            SDL_Vulkan_DestroySurface(instance.instance, surface, nullptr);
+            surface = VK_NULL_HANDLE;
+        }
+#endif
 
         bool ensureTarget(uint32_t width, uint32_t height)
         {
@@ -734,6 +763,7 @@ namespace gh2
             SDL_SetWindowFullscreen(s.window, true);
             SDL_SyncWindow(s.window);
         }
+#ifndef __ANDROID__
         // Also the Dock icon on macOS, which shows it as given, so it gets the
         // version already shaped like a macOS icon (tools/make_icons.sh). A
         // missing one leaves SDL's default.
@@ -753,6 +783,7 @@ namespace gh2
         {
             std::cerr << "[sdl] icon: " << SDL_GetError() << std::endl;
         }
+#endif
 
         // The window loaded the Vulkan library; volk takes its entry point.
         volkInitializeCustom(reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr()));
@@ -787,10 +818,12 @@ namespace gh2
         VkPhysicalDeviceFeatures wanted{};
         wanted.sampleRateShading = VK_TRUE;
         const bool everySample = physical.value().enable_features_if_present(wanted);
+#ifndef __ANDROID__
         // The near plane's clip in mesh.vert and x360.vert.
         VkPhysicalDeviceFeatures clip{};
         clip.shaderClipDistance = VK_TRUE;
         physical.value().enable_features_if_present(clip);
+#endif
         const bool displayTiming = timing::on() && physical.value().enable_extension_if_present("VK_GOOGLE_display_timing");
         auto device = vkb::DeviceBuilder(physical.value()).build();
         if (!device)
@@ -936,6 +969,10 @@ namespace gh2
                 notePressEvent(event.common.timestamp);
             if (event.type == SDL_EVENT_QUIT)
                 return false;
+#ifdef __ANDROID__
+            if (event.type == SDL_EVENT_WINDOW_MINIMIZED)
+                s.releaseSurface();
+#endif
             if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
                 s.swapchainStale = true;
             if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
@@ -962,6 +999,27 @@ namespace gh2
                 cheats::key(event.key.key);
             }
         }
+#ifdef __ANDROID__
+        if (s.surface == VK_NULL_HANDLE)
+        {
+            // SDL blocks its event pump and pauses audio in the background.
+            // The UI thread may still be replacing the native window.
+            if ((SDL_GetWindowFlags(s.window) & SDL_WINDOW_MINIMIZED) ||
+                !SDL_GetPointerProperty(SDL_GetWindowProperties(s.window), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER,
+                                        nullptr))
+            {
+                SDL_Delay(16);
+                return true;
+            }
+            if (!SDL_Vulkan_CreateSurface(s.window, s.instance.instance, nullptr, &s.surface))
+            {
+                std::cerr << "[sdl] resume surface: " << SDL_GetError() << std::endl;
+                return false;
+            }
+            s.swapchainStale = true;
+            s.applyFrameRate(runtime);
+        }
+#endif
         // The free camera looks about with the mouse, which stays in the
         // window, unseen, for as long as it flies.
         if (s.window && flying() != s.mouseKept)
@@ -996,6 +1054,13 @@ namespace gh2
             }
             const VkResult acquired = vkAcquireNextImageKHR(s.device.device, s.swapchain.swapchain, UINT64_MAX,
                                                             slot.imageAvailable, VK_NULL_HANDLE, &imageIndex);
+#ifdef __ANDROID__
+            if (acquired == VK_ERROR_SURFACE_LOST_KHR)
+            {
+                s.releaseSurface();
+                return true;
+            }
+#endif
             if (acquired == VK_ERROR_OUT_OF_DATE_KHR)
             {
                 s.swapchainStale = true;
@@ -1156,8 +1221,17 @@ namespace gh2
             info.pSwapchains = &s.swapchain.swapchain;
             info.pImageIndices = &imageIndex;
             const VkResult presented = vkQueuePresentKHR(s.queue, &info);
+#ifdef __ANDROID__
+            // A compositor-rotated image can remain suboptimal every frame.
+            // SDL's pixel-size event tells us when to resize.
+            if (presented == VK_ERROR_SURFACE_LOST_KHR)
+                s.releaseSurface();
+            else if (presented == VK_ERROR_OUT_OF_DATE_KHR)
+                s.swapchainStale = true;
+#else
             if (presented == VK_ERROR_OUT_OF_DATE_KHR || presented == VK_SUBOPTIMAL_KHR)
                 s.swapchainStale = true;
+#endif
         }
         s.times.add(isNew || moviePlaying, static_cast<float>(State::FrameLog::ms(waitEnd - acquireEnd)),
                     static_cast<float>(State::FrameLog::ms(recordEnd - recordStart)),
@@ -1183,7 +1257,7 @@ namespace gh2
                 timing::span(timing::kPresentCall, t5, t6);
             if (isNew && frame.publishedNs != 0u)
                 timing::span(timing::kFrameAge, frame.publishedNs, t6);
-            if (s.pastTiming && present)
+            if (s.pastTiming && present && s.surface != VK_NULL_HANDLE)
             {
                 // What the driver says of presents now shown, each against
                 // when its present call returned and its frame was published.

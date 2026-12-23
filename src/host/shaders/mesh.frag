@@ -197,6 +197,12 @@ void main()
     // 255 leaves the colour, 0 is the fog's alone.
     if (pc.fogBase >= 0)
         color.rgb = mix(vFogColor, color.rgb, vFog);
+#ifdef GHC_ANDROID
+    // Some mobile GPUs lack shaderClipDistance. Test the same near plane
+    // after z/w and after all implicit texture derivatives have been used.
+    if (gl_FragCoord.z > 1.0 - float(pc.flags >> 24u) / 200.0)
+        discard;
+#endif
     // Alpha cut is the GS alpha test GREATER against 0, where alpha 1.0 is
     // 0x80, so the smallest alpha that passes is 1/128.
     if ((pc.flags & kFlagAlphaCut) != 0u && color.a < ((pc.flags & kFlagCutHalf) != 0u ? 0.5 : 1.0 / 128.0))
