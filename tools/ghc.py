@@ -3,6 +3,7 @@
 
     tools/ghc.py play [--no-build] [--isolated] [disc] [GHClassic options, e.g. --res native]
     tools/ghc.py build [disc] [--skip-recomp] [--lto]
+    tools/ghc.py recompile                  generate C++ from assets/SLUS_214.47 for a cross build
     tools/ghc.py bind [--isolated] [keyboard | <n>]   set up a controller; with no device, list them
     tools/ghc.py arm [out] [--scenario <file>] [--speed <x>] [--secs 30] [--disc <image>] [--shot-every 60]
                      [--res 1080p] [--set <name>=<value> ...] [--series <name>]
@@ -328,9 +329,9 @@ def experimental(tag):
     return "-exp" in tag
 
 
-def build(disc=None, recomp=True, lto=False, dev_tools=True):
+def build(disc=None, recomp=True, lto=False, dev_tools=True, generate_only=False):
     env = tool_env()
-    jobs = str(os.cpu_count() or 4)
+    jobs = env.get("CMAKE_BUILD_PARALLEL_LEVEL") or str(os.cpu_count() or 4)
     if recomp:
         disc = disc or find_disc(env)
         shutil.rmtree(RECOMP, ignore_errors=True)
@@ -342,11 +343,11 @@ def build(disc=None, recomp=True, lto=False, dev_tools=True):
                    [sys.executable, tools / "symbolize.py", RECOMP / "retail.elf",
                     ROOT / "config" / "gh2-retail.symbols", ELF], env, "symbolize.log")
         # Europe's disc plays when the build has its executable too, to patch from.
-        if europe := find_europe(disc, env):
+        if not generate_only and (europe := find_europe(disc, env)):
             build_step("patching Europe's executable",
                        [VENV_PYTHON, tools / "disc.py", "patch", RECOMP / "retail.elf", europe,
                         RECOMP / "europe.patch"], env, "patch.log")
-        else:
+        elif not generate_only:
             print("  no Europe executable (SLES_544.42 beside the USA one, or its disc in game/); "
                   "the build plays the USA disc only", file=sys.stderr)
 
@@ -368,7 +369,13 @@ def build(disc=None, recomp=True, lto=False, dev_tools=True):
         toml.write_text("".join(lines))
 
         build_step("recompiling", [TOOLS / "ps2xRecomp" / f"ps2_recomp{EXE}", toml], env, "recomp.log")
-        print(f"  generated {len(list((RECOMP / 'output').glob('*.cpp')))} files", file=sys.stderr)
+        count = len(list((RECOMP / "output").glob("*.cpp")))
+        if not count:
+            sys.exit("ps2_recomp produced no C++ sources")
+        print(f"  generated {count} files", file=sys.stderr)
+
+    if generate_only:
+        return
 
     # Configured after recompiling, so the glob in CMakeLists.txt sees the output.
     tag = tree_version()
@@ -378,6 +385,20 @@ def build(disc=None, recomp=True, lto=False, dev_tools=True):
                  f"-DPython3_EXECUTABLE={sys.executable}", *DEP_CACHE]
     build_step("configuring game", configure, env, "game-configure.log")
     build_step("building game", ["cmake", "--build", GAME, "--target", "GHClassic", "-j", jobs], env, "game.log")
+
+
+def cmd_recompile(argv):
+    """The cross build needs the native host tools and the US retail code alone."""
+    import disc
+
+    argparse.ArgumentParser(prog="ghc.py recompile", description=cmd_recompile.__doc__).parse_args(argv)
+    elf = ROOT / "assets" / disc.RECOMPILED_ELF
+    if not elf.is_file():
+        sys.exit(f"Place the Guitar Hero II (USA) retail executable at {elf}")
+    digest, entry = disc.identify_bytes(elf.read_bytes())
+    if not entry or entry["name"] != "GH2 retail":
+        sys.exit(f"{elf}: SHA-1 {digest} does not match Guitar Hero II (USA) retail")
+    build(elf, generate_only=True)
 
 
 def cmd_build(argv):
@@ -1116,7 +1137,8 @@ def cmd_review(argv):
             print(f"{kept + '/':44} {len(files):6} {size:>6}  {count} folders {what}")
 
 
-COMMANDS = {"play": cmd_play, "build": cmd_build, "bind": cmd_bind, "arm": cmd_arm, "record": cmd_record,
+COMMANDS = {"play": cmd_play, "build": cmd_build, "recompile": cmd_recompile,
+            "bind": cmd_bind, "arm": cmd_arm, "record": cmd_record,
             "scenarios": cmd_scenarios, "release": cmd_release, "ci": cmd_ci, "procedural": cmd_procedural,
             "review": cmd_review, "sandbox": cmd_sandbox}
 
@@ -1124,10 +1146,11 @@ COMMANDS = {"play": cmd_play, "build": cmd_build, "bind": cmd_bind, "arm": cmd_a
 def main():
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
         sys.exit(__doc__.split("\n\n")[1])
-    # Everything runs inside build/venv, where Pillow is.
-    ensure_venv()
-    if Path(sys.prefix).resolve() != VENV.resolve():
-        sys.exit(subprocess.run([str(VENV_PYTHON), __file__, *sys.argv[1:]]).returncode)
+    # Cross builds supply host CMake and Ninja and need only the Python standard library.
+    if sys.argv[1] != "recompile":
+        ensure_venv()
+        if Path(sys.prefix).resolve() != VENV.resolve():
+            sys.exit(subprocess.run([str(VENV_PYTHON), __file__, *sys.argv[1:]]).returncode)
     sys.exit(COMMANDS[sys.argv[1]](sys.argv[2:]) or 0)
 
 
