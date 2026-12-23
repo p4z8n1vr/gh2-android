@@ -1,0 +1,82 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val repo = rootDir.parentFile
+val jobs = providers.environmentVariable("CMAKE_BUILD_PARALLEL_LEVEL").orElse("2")
+val recompile = tasks.register<Exec>("recompile") {
+    group = "build"
+    description = "Translate the local US retail PS2 executable to C++ on the host."
+    workingDir(repo)
+    commandLine(providers.environmentVariable("PYTHON").orElse("python3").get(), "tools/ghc.py", "recompile")
+    environment("CMAKE_BUILD_PARALLEL_LEVEL", jobs.get())
+    environment("XDG_CACHE_HOME", repo.resolve("build/.cache"))
+    inputs.files(
+        repo.resolve("assets/SLUS_214.47"),
+        repo.resolve("config/gh2-retail.symbols"),
+        repo.resolve("config/stub-denylist.txt"),
+        repo.resolve("config/executables.toml"),
+        repo.resolve("tools/ghc.py"),
+        repo.resolve("tools/disc.py"),
+        repo.resolve("tools/symbolize.py"),
+        repo.resolve("tools/releases.py"),
+    )
+    inputs.files(fileTree(repo.resolve("lib/PS2Recomp")) {
+        include("CMakeLists.txt", "ps2xAnalyzer/**", "ps2xRecomp/**")
+    })
+    outputs.dir(repo.resolve("build/android-recomp"))
+}
+
+// The game target is configured from the list of translated source files.
+tasks.configureEach {
+    if (name.startsWith("configureCMake")) dependsOn(recompile)
+}
+
+android {
+    namespace = "org.ghclassic.android"
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion = "37.0.0"
+    ndkVersion = "30.0.16248370"
+
+    defaultConfig {
+        applicationId = "org.ghclassic.android"
+        minSdk = 33
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.9.2"
+        ndk { abiFilters += "arm64-v8a" }
+        externalNativeBuild.cmake {
+            targets += listOf("GHClassic", "SDL3-shared")
+            arguments += listOf(
+                "-DANDROID_STL=c++_static",
+                "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+                "-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=${repo.invariantSeparatorsPath}/cmake/dep_cache.cmake",
+                "-DGHC_DEP_CACHE=${repo.invariantSeparatorsPath}/build/.cache/GHClassic/deps",
+                "-DGHC_VERSION=$versionName",
+                "-DCMAKE_JOB_POOLS=compile=${jobs.get()}",
+                "-DCMAKE_JOB_POOL_COMPILE=compile",
+            )
+        }
+    }
+
+    externalNativeBuild.cmake {
+        path = repo.resolve("CMakeLists.txt")
+        version = "4.1.2"
+    }
+    sourceSets["main"].java.directories += "../SDL/android-project/app/src/main/java"
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel:2.11.1")
+    implementation("androidx.compose.material3:material3")
+}

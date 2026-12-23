@@ -1,0 +1,45 @@
+# Cross-compile the actual game. The analyzer, recompiler and shader compiler
+# all have to run on the build host.
+if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
+    message(FATAL_ERROR "GH Classic for Android requires arm64-v8a")
+endif()
+set(CMAKE_CXX_STANDARD 23)
+set(GHC_GENERATED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/build/android-recomp/output" CACHE PATH "Android recompiler output")
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(GHC_ENABLE_LTO OFF)
+set(GHC_DEV_TOOLS OFF)
+set(SDL_SHARED ON CACHE BOOL "" FORCE)
+set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+set(SDL_ANDROID_JAR OFF CACHE BOOL "" FORCE)
+add_subdirectory(android/SDL EXCLUDE_FROM_ALL)
+
+# The Android build tracks a newer Vulkan SDK without changing desktop pins.
+include(FetchContent)
+function(ghc_android_dependency name repo tag)
+    FetchContent_Declare(${name} GIT_REPOSITORY https://github.com/${repo}.git
+        GIT_TAG ${tag} GIT_SHALLOW TRUE SYSTEM)
+endfunction()
+ghc_android_dependency(VulkanHeaders KhronosGroup/Vulkan-Headers v1.4.372)
+ghc_android_dependency(volk zeux/volk vulkan-sdk-1.4.370.0)
+ghc_android_dependency(vk-bootstrap charles-lunarg/vk-bootstrap v1.4.372)
+ghc_android_dependency(VulkanMemoryAllocator GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator v3.5.0)
+# A shallow checkout avoids downloading the entire raylib history.
+ghc_android_dependency(raylib raysan5/raylib 5.5)
+
+file(GLOB NDK_SHADER_TOOLS "${CMAKE_ANDROID_NDK}/shader-tools/*")
+find_program(GHC_GLSLC glslc PATHS ${NDK_SHADER_TOOLS} NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+
+function(ghc_android_game)
+    add_library(GHClassic SHARED ${GHC_GENERATED_SOURCES} ${GHC_GAME_SOURCES}
+        android/app/src/main/cpp/disc_check.cpp)
+    set_target_properties(GHClassic PROPERTIES OUTPUT_NAME main CXX_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN YES)
+    set_target_properties(ps2_runtime ps2_iop PROPERTIES CXX_STANDARD 23)
+    # Avoid optimizing a single generated initializer with 200k assignments.
+    set_source_files_properties("${GHC_GENERATED_DIR}/register_functions.cpp"
+        PROPERTIES SKIP_PRECOMPILE_HEADERS ON COMPILE_OPTIONS "-O0;-g0")
+    # The recompiled guest needs optimization even in a debuggable APK.
+    target_compile_options(GHClassic PRIVATE "$<$<CONFIG:Debug>:-O1;-gline-tables-only>")
+    target_link_options(GHClassic PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,-z,max-page-size=16384")
+endfunction()

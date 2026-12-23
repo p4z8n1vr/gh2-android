@@ -20,6 +20,9 @@ endif()
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(ANDROID)
+    include(cmake/android.cmake)
+endif()
 
 # Output of ps2_recomp, written by scripts/build.sh. The target below only
 # exists once it is populated, so a fresh tree can configure and build the
@@ -79,8 +82,10 @@ set(PS2X_RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib/PS2Recomp/ps2xRuntime")
 # and nothing comes from the system. Vulkan is never linked: SDL loads the
 # driver's loader (MoltenVK on macOS) and volk resolves the calls from it.
 include(FetchContent)
-set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-set(SDL_STATIC ON CACHE BOOL "" FORCE)
+if(NOT ANDROID)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+endif()
 set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
 set(VOLK_PULL_IN_VULKAN OFF CACHE BOOL "" FORCE)
 set(ENABLE_OPT OFF CACHE BOOL "" FORCE)
@@ -118,7 +123,10 @@ FetchContent_Declare(glslang
     SYSTEM)
 # Headers first: vk-bootstrap and volk take Vulkan::Headers when it exists.
 FetchContent_MakeAvailable(VulkanHeaders)
-FetchContent_MakeAvailable(SDL3 volk vk-bootstrap VulkanMemoryAllocator glslang)
+if(NOT ANDROID)
+    FetchContent_MakeAvailable(SDL3 glslang)
+endif()
+FetchContent_MakeAvailable(volk vk-bootstrap VulkanMemoryAllocator)
 target_link_libraries(volk PUBLIC Vulkan::Headers)
 if(APPLE)
     FetchContent_Declare(MoltenVK
@@ -272,6 +280,9 @@ file(GLOB GHC_GENERATED_SOURCES CONFIGURE_DEPENDS
     "${GHC_GENERATED_DIR}/*.cpp"
 )
 if(NOT GHC_GENERATED_SOURCES)
+    if(ANDROID)
+        message(FATAL_ERROR "Run python3 tools/ghc.py recompile before configuring Android")
+    endif()
     message(STATUS "No generated code in ${GHC_GENERATED_DIR}; GHClassic target skipped")
     return()
 endif()
@@ -526,43 +537,45 @@ set(GHC_GAME_SOURCES
     src/render/outline.cpp
 )
 
-add_executable(GHClassic
-    ${GHC_GENERATED_SOURCES}
-    ${GHC_GAME_SOURCES}
-)
+if(ANDROID)
+    ghc_android_game()
+else()
+    add_executable(GHClassic ${GHC_GENERATED_SOURCES} ${GHC_GAME_SOURCES})
+endif()
 
-# Shaders compile to SPIR-V headers, each a uint32_t array named after it
-# (mesh.vert -> kMeshVert in mesh_vert.h).
+# Compile to SPIR-V headers on the build host. The NDK ships glslc which
+# writes a C initializer, while glslang writes the whole declaration.
 set(GHC_SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
 file(MAKE_DIRECTORY "${GHC_SHADER_DIR}")
 set(GHC_SHADER_HEADERS)
-foreach(SHADER mesh.vert mesh.frag x360.vert x360.frag post.vert post.frag motion.vert motion.frag)
-    string(REPLACE "." "_" SHADER_ID "${SHADER}")
-    string(REPLACE "." ";" SHADER_PARTS "${SHADER}")
-    set(SHADER_VAR "k")
-    foreach(PART ${SHADER_PARTS})
-        string(SUBSTRING "${PART}" 0 1 FIRST)
-        string(SUBSTRING "${PART}" 1 -1 REST)
-        string(TOUPPER "${FIRST}" FIRST)
-        string(APPEND SHADER_VAR "${FIRST}${REST}")
-    endforeach()
-    set(SHADER_HEADER "${GHC_SHADER_DIR}/${SHADER_ID}.h")
-    add_custom_command(
-        OUTPUT "${SHADER_HEADER}"
-        COMMAND glslang-standalone -V --vn "${SHADER_VAR}" -o "${SHADER_HEADER}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/host/shaders/${SHADER}"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/host/shaders/${SHADER}" glslang-standalone
-        VERBATIM)
-    list(APPEND GHC_SHADER_HEADERS "${SHADER_HEADER}")
-endforeach()
-# post.frag again, reading a multisampled depth buffer (kPostMsFrag).
-add_custom_command(
-    OUTPUT "${GHC_SHADER_DIR}/post_ms_frag.h"
-    COMMAND glslang-standalone -V -DMULTISAMPLED --vn kPostMsFrag -o "${GHC_SHADER_DIR}/post_ms_frag.h"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/host/shaders/post.frag"
-    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/host/shaders/post.frag" glslang-standalone
-    VERBATIM)
-list(APPEND GHC_SHADER_HEADERS "${GHC_SHADER_DIR}/post_ms_frag.h")
+function(ghc_shader shader id var)
+    set(src "${CMAKE_CURRENT_SOURCE_DIR}/src/host/shaders/${shader}")
+    set(header "${GHC_SHADER_DIR}/${id}.h")
+    if(ANDROID)
+        file(CONFIGURE OUTPUT "${header}" CONTENT
+            "static const uint32_t ${var}[] =\n#include \"${id}.inc\"\n;\n")
+        set(output "${GHC_SHADER_DIR}/${id}.inc")
+        add_custom_command(OUTPUT "${output}"
+            COMMAND "${GHC_GLSLC}" --target-env=vulkan1.0 -DGHC_ANDROID ${ARGN}
+                    -mfmt=c -o "${output}" "${src}"
+            DEPENDS "${src}" "${GHC_GLSLC}" VERBATIM)
+    else()
+        set(output "${header}")
+        add_custom_command(OUTPUT "${output}"
+            COMMAND glslang-standalone -V ${ARGN} --vn "${var}" -o "${output}" "${src}"
+            DEPENDS "${src}" glslang-standalone VERBATIM)
+    endif()
+    set(GHC_SHADER_HEADERS ${GHC_SHADER_HEADERS} "${output}" PARENT_SCOPE)
+endfunction()
+ghc_shader(mesh.vert mesh_vert kMeshVert)
+ghc_shader(mesh.frag mesh_frag kMeshFrag)
+ghc_shader(x360.vert x360_vert kX360Vert)
+ghc_shader(x360.frag x360_frag kX360Frag)
+ghc_shader(post.vert post_vert kPostVert)
+ghc_shader(post.frag post_frag kPostFrag)
+ghc_shader(post.frag post_ms_frag kPostMsFrag -DMULTISAMPLED)
+ghc_shader(motion.vert motion_vert kMotionVert)
+ghc_shader(motion.frag motion_frag kMotionFrag)
 add_custom_target(GHClassic_shaders DEPENDS ${GHC_SHADER_HEADERS})
 add_dependencies(GHClassic GHClassic_shaders)
 target_include_directories(GHClassic PRIVATE "${GHC_SHADER_DIR}")

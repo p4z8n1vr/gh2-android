@@ -15,3 +15,15 @@ fonts/wip/
 
 # Local retail executable, never distribute
 /assets/SLUS_214.47
+
+# Android Studio and Gradle
+/android/.gradle/
+/android/.kotlin/
+/android/.idea/
+/android/local.properties
+/android/app/.cxx/
+/android/app/release/
+*.apk
+*.aab
+*.jks
+*.keystore
