@@ -4,6 +4,8 @@ if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
     message(FATAL_ERROR "GH Classic for Android requires arm64-v8a")
 endif()
 set(CMAKE_CXX_STANDARD 23)
+# No modules here. A host clang-scan-deps cannot read NDK precompiled headers.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(GHC_GENERATED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/build/android-recomp/output" CACHE PATH "Android recompiler output")
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
