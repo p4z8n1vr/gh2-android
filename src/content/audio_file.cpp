@@ -41,7 +41,16 @@ namespace gh2::audio_file
             template <typename Origin>
             static uint32_t to(void *from, int offset, Origin origin)
             {
-                return static_cast<Interleaved *>(from)->m_in.to(offset, origin == Origin(0) ? SEEK_SET : SEEK_CUR);
+                // New dr_libs versions also seek relative to the end.
+                const int whence = origin == Origin(0) ? SEEK_SET : origin == Origin(1) ? SEEK_CUR : SEEK_END;
+                return static_cast<Interleaved *>(from)->m_in.to(offset, whence);
+            }
+
+            template <typename Position>
+            static uint32_t tell(void *from, Position *cursor)
+            {
+                *cursor = static_cast<Position>(static_cast<Interleaved *>(from)->m_in.at);
+                return 1;
             }
 
             FileCursor m_in;
@@ -124,7 +133,11 @@ namespace gh2::audio_file
 
             bool start(const std::string &name)
             {
+#if DRMP3_VERSION_MINOR >= 7
+                m_started = drmp3_init(&m_mp3, take, to<drmp3_seek_origin>, tell<drmp3_int64>, nullptr, this, nullptr);
+#else
                 m_started = drmp3_init(&m_mp3, take, to<drmp3_seek_origin>, this, nullptr);
+#endif
                 if (!m_started || m_mp3.channels < 1u)
                 {
                     std::cerr << "[audio] " << name << ": not MP3" << std::endl;
@@ -172,7 +185,11 @@ namespace gh2::audio_file
 
             bool start(const std::string &name)
             {
+#if DRWAV_VERSION_MINOR >= 14
+                m_started = drwav_init(&m_wav, take, to<drwav_seek_origin>, tell<drwav_int64>, this, nullptr);
+#else
                 m_started = drwav_init(&m_wav, take, to<drwav_seek_origin>, this, nullptr);
+#endif
                 if (!m_started || m_wav.channels < 1u)
                 {
                     std::cerr << "[audio] " << name << ": not WAV" << std::endl;

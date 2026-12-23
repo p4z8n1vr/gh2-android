@@ -27,7 +27,12 @@ ghc_android_dependency(volk zeux/volk vulkan-sdk-1.4.370.0)
 ghc_android_dependency(vk-bootstrap charles-lunarg/vk-bootstrap v1.4.372)
 ghc_android_dependency(VulkanMemoryAllocator GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator v3.5.0)
 # A shallow checkout avoids downloading the entire raylib history.
-ghc_android_dependency(raylib raysan5/raylib 5.5)
+ghc_android_dependency(raylib raysan5/raylib 6.2)
+ghc_android_dependency(opus xiph/opus v1.6.1)
+FetchContent_Declare(ogg GIT_REPOSITORY https://github.com/xiph/ogg.git
+    GIT_TAG v1.3.6 GIT_SHALLOW TRUE SOURCE_SUBDIR none)
+FetchContent_Declare(stb GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG 21866938dc8288aec83f31bb02e655a0d3847cd7)
 
 file(GLOB NDK_SHADER_TOOLS "${CMAKE_ANDROID_NDK}/shader-tools/*")
 find_program(GHC_GLSLC glslc PATHS ${NDK_SHADER_TOOLS} NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)

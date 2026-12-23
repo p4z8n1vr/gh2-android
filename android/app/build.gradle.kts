@@ -36,7 +36,10 @@ tasks.configureEach {
 android {
     namespace = "org.ghclassic.android"
     compileSdk {
-        version = release(37) { minorApiLevel = 2 }
+        version = release(37) {
+            minorApiLevel = 2
+            sdkExtension = 25
+        }
     }
     buildToolsVersion = "37.0.0"
     ndkVersion = "30.0.16248370"
@@ -64,7 +67,7 @@ android {
 
     externalNativeBuild.cmake {
         path = repo.resolve("CMakeLists.txt")
-        version = "4.1.2"
+        version = "4.4.5"
     }
     sourceSets["main"].java.directories += "../SDL/android-project/app/src/main/java"
     buildFeatures { compose = true }
