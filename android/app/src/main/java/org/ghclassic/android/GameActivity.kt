@@ -1,9 +1,27 @@
 package org.ghclassic.android
 
+import android.os.Bundle
 import android.os.Process
+import android.view.ViewGroup.LayoutParams
 import org.libsdl.app.SDLActivity
 
 class GameActivity : SDLActivity() {
+    private var controls: TouchControls? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra(TOUCH, false) && !mBrokenLibraries) {
+            controls = TouchControls(this).also {
+                addContentView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            }
+        }
+    }
+
+    override fun onPause() {
+        controls?.reset()
+        super.onPause()
+    }
+
     override fun getArguments() = buildList {
         add("--fullscreen")
         if (intent.getBooleanExtra(FAST_BOOT, false)) add("--fast-boot")
@@ -24,6 +42,7 @@ class GameActivity : SDLActivity() {
     companion object {
         const val DISC = "disc"
         const val FAST_BOOT = "fast_boot"
+        const val TOUCH = "touch"
         const val HD = "hd"
     }
 }

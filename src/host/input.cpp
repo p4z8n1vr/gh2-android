@@ -44,6 +44,19 @@
 #include <utility>
 #include <vector>
 
+#ifdef __ANDROID__
+#include "host/android_touch.h"
+#include <jni.h>
+
+static gh2::input::TouchButtons s_touch;
+
+extern "C" JNIEXPORT void JNICALL
+Java_org_ghclassic_android_TouchControls_setButtons(JNIEnv *, jobject, jint buttons)
+{
+    s_touch.set(buttons);
+}
+#endif
+
 namespace gh2
 {
     namespace
@@ -203,7 +216,11 @@ namespace gh2
         // and its keys, as the keyboard.
         const bool *keys = nullptr;
         std::array<bool, SDL_SCANCODE_COUNT> scriptedKeys{};
-        const bool keysScripted = input::scriptedKeys(scriptedKeys);
+        bool keysScripted = input::scriptedKeys(scriptedKeys);
+#ifdef __ANDROID__
+        if (s_open && s_touch.poll(scriptedKeys, currentMode() == Mode::kPlaying))
+            keysScripted = true;
+#endif
         // A scenario's SDL controllers play in any run, the player's only
         // in one with input open.
         const bool virtualChanged = syncVirtualControllers();

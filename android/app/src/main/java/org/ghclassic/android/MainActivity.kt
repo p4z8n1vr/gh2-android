@@ -66,11 +66,13 @@ class MainActivity : ComponentActivity() {
                                     startActivity(Intent(this@MainActivity, GameActivity::class.java).apply {
                                         putExtra(GameActivity.DISC, file.absolutePath)
                                         putExtra(GameActivity.FAST_BOOT, preferences.getBoolean(GameActivity.FAST_BOOT, false))
+                                        putExtra(GameActivity.TOUCH, preferences.getBoolean(GameActivity.TOUCH, true))
                                         putExtra(GameActivity.HD, preferences.getBoolean(GameActivity.HD, true))
                                     })
                                 },
                             )
                             Spacer(Modifier.height(20.dp))
+                            Option(GameActivity.TOUCH, R.string.touch_controls, true)
                             Option(GameActivity.FAST_BOOT, R.string.fast_boot, false)
                             Option(GameActivity.HD, R.string.hd_resolution, true)
                             HorizontalDivider(Modifier.padding(vertical = 16.dp))

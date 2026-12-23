@@ -10,7 +10,8 @@
     <string name="play">Play</string>
     <string name="fast_boot">Skip intro</string>
     <string name="hd_resolution">Render at 720p</string>
-    <string name="controls">Connect a gamepad or keyboard before playing. Press A or Enter to select, B or Esc to go back.</string>
+    <string name="touch_controls">On-screen controls</string>
+    <string name="controls">Green selects and red goes back. Hold one or more frets and tap ↑ or ↓ to strum. Tap ★ for Star Power. You can also connect a gamepad or keyboard.</string>
     <string name="format_error">Choose an ISO, CHD or BIN file.</string>
     <string name="space_error">Free up space for a full copy of the disc image and try again.</string>
     <string name="copy_error">Couldn’t copy the file. Check access and available storage, then try again.</string>

@@ -7,7 +7,8 @@
     <string name="play">Mainkan</string>
     <string name="fast_boot">Lewati intro</string>
     <string name="hd_resolution">Gunakan resolusi 720p</string>
-    <string name="controls">Hubungkan gamepad atau papan ketik sebelum bermain. Tekan A atau Enter untuk memilih, B atau Esc untuk kembali.</string>
+    <string name="touch_controls">Kontrol sentuh</string>
+    <string name="controls">Hijau untuk memilih, merah untuk kembali. Tahan satu atau beberapa fret dan ketuk ↑ atau ↓ untuk memetik. Ketuk ★ untuk Star Power. Gamepad dan papan ketik juga didukung.</string>
     <string name="format_error">Pilih berkas ISO, CHD, atau BIN.</string>
     <string name="space_error">Kosongkan ruang untuk menyimpan salinan lengkap cakram, lalu coba lagi.</string>
     <string name="copy_error">Gagal menyalin berkas. Periksa izin akses dan ruang penyimpanan, lalu coba lagi.</string>
