@@ -21,6 +21,10 @@ qemu=${QEMU_AARCH64:-qemu-aarch64}
 generated=build/android-recomp/output
 out=build/android-tests
 mkdir -p "$out"
+# Bionic normally uses /data/local/tmp, absent on a Linux qemu-user host.
+TMPDIR=$(mktemp -d "$PWD/$out/tmp.XXXXXXXX")
+export TMPDIR
+trap 'rmdir "$TMPDIR" 2>/dev/null || true' EXIT
 flags=(-std=c++23 -O2 -static -ffunction-sections -fdata-sections -Wl,--gc-sections
        -Isrc -Iandroid/SDL/include -I"$generated" -Ilib/PS2Recomp/ps2xRuntime/include
        -Ilib/PS2Recomp/ps2xIOP/include -Ilib/PS2Recomp/ps2xRuntime/src/lib/Kernel
@@ -35,6 +39,20 @@ echo 'ARM64 touch tests passed'
     -o "$out/recomp"
 "$qemu" "$out/recomp"
 echo 'ARM64 recompiled function tests passed'
+
+# Run the existing controller, save and chart regressions with Android's
+# libc++ as well. These targets need neither a display nor a game disc.
+"$cc" "${flags[@]}" -O1 tests/seats_test.cpp src/host/seats.cpp -o "$out/seats"
+"$qemu" "$out/seats"
+miniz=(lib/libchdr/deps/miniz-*)
+"$cc" "${flags[@]}" -O1 -DMINIZ_NO_ARCHIVE_APIS -DMINIZ_NO_STDIO -DMINIZ_NO_TIME \
+    -I"${miniz[0]}" tests/save_test.cpp src/save/{best,gh2_stream,gh2_text,ps2_card,store}.cpp \
+    "$base"/lib/libchdr/deps/miniz-*/libminiz.a -o "$out/save"
+"$qemu" "$out/save"
+"$cc" "${flags[@]}" -O1 -I"$base/dta" tests/custom_chart_test.cpp \
+    src/custom/{cast,catalog,chart,chart_rules,gh2_chart,index,library,lipsync,notes_chart,notes_mid,song_facts,song_ini,text}.cpp \
+    src/custom/stage/{band,stage,venue}.cpp src/formats/{md5,midi,sng}.cpp -o "$out/chart"
+"$qemu" "$out/chart"
 
 if command -v genisoimage >/dev/null; then
     retail=$(sha1sum build/android-recomp/retail.elf | cut -d' ' -f1)

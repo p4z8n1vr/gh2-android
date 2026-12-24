@@ -88,7 +88,9 @@ Setelah build debug, jalankan `./test-arm64.sh` dari direktori `android`
 pada Linux x86-64 dengan `qemu-aarch64` dari qemu-user di PATH. Variabel
 `QEMU_AARCH64` dapat menunjuk ke lokasinya. Tes memakai NDK dan hasil
 rekompilasi lokal untuk memeriksa dua fungsi gim, kombinasi tombol, ketukan
-singkat, dan pembatalan input. Jika `genisoimage` tersedia, skrip juga
+singkat, Whammy dan pembatalan input. Skrip juga menguji pemetaan pemain,
+penyimpanan progres, kartu memori PS2, serta pemrosesan chart lagu.
+Jika `genisoimage` tersedia, skrip juga
 menguji validasi impor memakai ISO dan BIN sementara dengan indeks dan
 arsip uji. Pasang `chdman` dari MAME Tools untuk menyertakan CHD.
 
