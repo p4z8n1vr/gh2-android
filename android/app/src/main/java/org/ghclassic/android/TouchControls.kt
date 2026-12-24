@@ -1,14 +1,23 @@
 package org.ghclassic.android
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.customview.widget.ExploreByTouchHelper
 
 /** Touch layer above SDL's SurfaceView. Chords and a strum can be held together. */
 class TouchControls(context: Context) : View(context) {
@@ -28,6 +37,45 @@ class TouchControls(context: Context) : View(context) {
 
     private external fun setButtons(mask: Int)
 
+    private fun buttonAt(x: Float, y: Float) = buttons.indexOfFirst { it.contains(x, y) }
+
+    private val accessibility = object : ExploreByTouchHelper(this) {
+        private val names = resources.getStringArray(R.array.touch_button_names)
+
+        override fun getVirtualViewAt(x: Float, y: Float) =
+            buttonAt(x, y).takeIf { it >= 0 } ?: INVALID_ID
+
+        override fun getVisibleVirtualViews(ids: MutableList<Int>) {
+            if (unit > 0f) ids.addAll(buttons.indices)
+        }
+
+        override fun onPopulateNodeForVirtualView(id: Int, node: AccessibilityNodeInfoCompat) {
+            node.className = Button::class.java.name
+            node.contentDescription = names[id]
+            node.isClickable = true
+            node.addAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK)
+            setBoundsInScreenFromBoundsInParent(node, Rect().also { buttons[id].roundOut(it) })
+        }
+
+        override fun onPerformActionForVirtualView(id: Int, action: Int, arguments: Bundle?): Boolean {
+            if (action != AccessibilityNodeInfo.ACTION_CLICK || id !in buttons.indices) return false
+            // The input bridge latches a short tap until the next guest poll.
+            setButtons(held or (1 shl id))
+            setButtons(held)
+            sendEventForVirtualView(id, AccessibilityEvent.TYPE_VIEW_CLICKED)
+            return true
+        }
+    }
+
+    init {
+        ViewCompat.setAccessibilityDelegate(this, accessibility)
+        // Keep physical keyboard and controller focus on SDL's surface.
+        isFocusable = false
+    }
+
+    override fun dispatchHoverEvent(event: MotionEvent) =
+        accessibility.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
+
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
         val safe = insets.getInsets(WindowInsets.Type.displayCutout() or WindowInsets.Type.systemGestures())
         setPadding(safe.left, safe.top, safe.right, safe.bottom)
@@ -46,6 +94,7 @@ class TouchControls(context: Context) : View(context) {
         buttons[6].set(edge - 1.5f * unit, y - unit, edge, y)
         buttons[7].set(x, y - 2 * unit, x + unit, y - unit)
         buttons[8].set(edge - 1.5f * unit, paddingTop.toFloat(), edge, paddingTop + 0.8f * unit)
+        accessibility.invalidateRoot()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -68,6 +117,9 @@ class TouchControls(context: Context) : View(context) {
         }
     }
 
+    // Each virtual button above has its own click action. Physical touches
+    // must track chords and glissandos, including moves between buttons.
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
             reset()
@@ -80,7 +132,7 @@ class TouchControls(context: Context) : View(context) {
         var next = 0
         for (pointer in 0 until event.pointerCount) {
             if (pointer == released) continue
-            val button = buttons.indexOfFirst { it.contains(event.getX(pointer), event.getY(pointer)) }
+            val button = buttonAt(event.getX(pointer), event.getY(pointer))
             if (button >= 0) next = next or (1 shl button)
         }
         if (next != held) {

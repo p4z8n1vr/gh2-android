@@ -11,6 +11,17 @@
     <string name="fast_boot">Skip intro</string>
     <string name="hd_resolution">Render at 720p</string>
     <string name="touch_controls">On-screen controls</string>
+    <string-array name="touch_button_names">
+        <item>Green fret, select</item>
+        <item>Red fret, back</item>
+        <item>Yellow fret</item>
+        <item>Blue fret</item>
+        <item>Orange fret</item>
+        <item>Strum up</item>
+        <item>Strum down</item>
+        <item>Star Power</item>
+        <item>Start, pause</item>
+    </string-array>
     <string name="controls">Green selects and red goes back. Hold one or more frets and tap ↑ or ↓ to strum. Tap ★ for Star Power. You can also connect a gamepad or keyboard.</string>
     <string name="format_error">Choose an ISO, CHD or BIN file.</string>
     <string name="space_error">Free up space for a full copy of the disc image and try again.</string>

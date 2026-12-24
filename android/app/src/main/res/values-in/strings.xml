@@ -8,6 +8,17 @@
     <string name="fast_boot">Lewati intro</string>
     <string name="hd_resolution">Gunakan resolusi 720p</string>
     <string name="touch_controls">Kontrol sentuh</string>
+    <string-array name="touch_button_names">
+        <item>Fret hijau, pilih</item>
+        <item>Fret merah, kembali</item>
+        <item>Fret kuning</item>
+        <item>Fret biru</item>
+        <item>Fret oranye</item>
+        <item>Petik ke atas</item>
+        <item>Petik ke bawah</item>
+        <item>Star Power</item>
+        <item>Start, jeda</item>
+    </string-array>
     <string name="controls">Hijau untuk memilih, merah untuk kembali. Tahan satu atau beberapa fret dan ketuk ↑ atau ↓ untuk memetik. Ketuk ★ untuk Star Power. Gamepad dan papan ketik juga didukung.</string>
     <string name="format_error">Pilih berkas ISO, CHD, atau BIN.</string>
     <string name="space_error">Kosongkan ruang untuk menyimpan salinan lengkap cakram, lalu coba lagi.</string>
