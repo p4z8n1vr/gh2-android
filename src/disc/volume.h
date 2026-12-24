@@ -13,6 +13,10 @@ class DiscImage;
 
 namespace gh2
 {
+    // SYSTEM.CNF is a short text file. Both serial lookup and the boot
+    // reader must bound its on-disc length before allocating memory.
+    constexpr uint32_t kMaxSystemCnf = 64u * 1024u;
+
     class Volume
     {
     public:

@@ -15,7 +15,8 @@ namespace gh2::android
         std::string why;
         auto image = DiscImage::open(path, why);
         DiscImage::Extent header;
-        if (!image || !image->find("GEN/MAIN.HDR", header) || header.isDir)
+        // The runtime reads the whole index into memory when booting.
+        if (!image || !image->find("GEN/MAIN.HDR", header) || header.isDir || header.size > 32u * 1024u * 1024u)
             return false;
         std::array<uint32_t, 3> words{};
         if (image->readExtent(header, 0, reinterpret_cast<uint8_t *>(words.data()), sizeof(words)) != sizeof(words)

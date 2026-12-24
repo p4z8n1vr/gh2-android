@@ -49,7 +49,7 @@ namespace gh2
             std::string serial() override
             {
                 const auto cnf = find("SYSTEM.CNF");
-                if (!cnf)
+                if (!cnf || cnf->size > kMaxSystemCnf)
                     return {};
                 std::string text(static_cast<size_t>(cnf->size), '\0');
                 text.resize(read(cnf->offset, reinterpret_cast<uint8_t *>(text.data()), text.size()));

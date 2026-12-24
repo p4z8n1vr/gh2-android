@@ -22,13 +22,14 @@ namespace gh2::disc
 {
     namespace
     {
-        std::vector<uint8_t> readFile(DiscImage &image, const std::string &path)
+        std::vector<uint8_t> readFile(DiscImage &image, const std::string &path, uint32_t limit)
         {
             DiscImage::Extent extent;
-            if (!image.find(path, extent) || extent.isDir)
+            if (!image.find(path, extent) || extent.isDir || !extent.size || extent.size > limit)
                 return {};
             std::vector<uint8_t> data(extent.size);
-            data.resize(image.readExtent(extent, 0, data.data(), data.size()));
+            if (image.readExtent(extent, 0, data.data(), data.size()) != data.size())
+                return {};
             return data;
         }
 
@@ -121,7 +122,7 @@ namespace gh2::disc
     std::vector<uint8_t> bootElf(const std::filesystem::path &image, std::string &why)
     {
         std::unique_ptr<DiscImage> disc = DiscImage::open(image, why);
-        const std::string boot = disc ? bootPath(readFile(*disc, "SYSTEM.CNF")) : std::string();
+        const std::string boot = disc ? bootPath(readFile(*disc, "SYSTEM.CNF", kMaxSystemCnf)) : std::string();
         const std::string game = gameOf(image);
         if (const char *extra = extraName(game))
         {
@@ -134,7 +135,9 @@ namespace gh2::disc
                 why = "not a PS2 game disc";
             return {};
         }
-        std::vector<uint8_t> elf = readFile(*disc, boot);
+        // BOOT2 is supplied by the image. A broken path can point to a
+        // multi-gigabyte archive instead of the small retail executable.
+        std::vector<uint8_t> elf = readFile(*disc, boot, 32u * 1024u * 1024u);
         const std::string sha1 = sha1Hex(elf.data(), elf.size());
         // Europe's disc boots its own build of the game, which the patch
         // turns into the USA one the code is recompiled from.

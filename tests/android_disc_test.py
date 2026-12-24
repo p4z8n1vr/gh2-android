@@ -14,7 +14,9 @@ def check(folder, command):
     gen.mkdir(parents=True)
     elf = Path("build/android-recomp/retail.elf")
     shutil.copyfile(elf, tree / "SLUS_214.47")
-    (tree / "SYSTEM.CNF").write_bytes(b"BOOT2 = cdrom0:\\SLUS_214.47;1\r\n")
+    cnf = tree / "SYSTEM.CNF"
+    boot = b"BOOT2 = cdrom0:\\SLUS_214.47;1\r\n"
+    cnf.write_bytes(boot)
     # A v3 header with a single dummy file. No songs or graphics are needed.
     part = gen / "MAIN_0.ARK"
     part.write_bytes(bytes(2048))
@@ -41,6 +43,9 @@ def check(folder, command):
         subprocess.run(["chdman", "createdvd", "-i", iso, "-o", chd], check=True)
         command.extend([chd, "accept"])
 
+    cnf.write_bytes(boot + bytes(64 * 1024))
+    image("oversized-config")
+    cnf.write_bytes(boot)
     header.write_bytes(table[:-1])
     image("short-index")
     header.write_bytes(table[:16] + b"\xff" * 4 + table[20:])
@@ -53,6 +58,10 @@ def check(folder, command):
     part.write_bytes(bytes(2048))
     (tree / "SLUS_214.47").write_bytes(b"incorrect version")
     image("wrong-elf")
+    cnf.write_bytes(b"BOOT2 = cdrom0:\\GEN\\MAIN_0.ARK;1\r\n")
+    with part.open("r+b") as stream:
+        stream.truncate(32 * 1024 * 1024 + 1)
+    image("archive-as-boot")
     subprocess.run(command, check=True)
 
 
