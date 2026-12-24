@@ -2,6 +2,7 @@ package org.ghclassic.android
 
 import android.app.Application
 import android.net.Uri
+import android.os.storage.StorageManager
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -80,7 +81,11 @@ class DiscImporter(private val app: Application) : AndroidViewModel(app) {
             name.substringAfterLast('.', "").lowercase() to length?.takeIf { it > 0 }
         } ?: throw IOException()
         if (format !in formats) throw ImportFailure(R.string.format_error)
-        if (size != null && size > app.filesDir.usableSpace) throw ImportFailure(R.string.space_error)
+        if (size != null) {
+            val storage = app.getSystemService(StorageManager::class.java)
+            val volume = storage.getUuidForPath(app.filesDir)
+            if (size > storage.getAllocatableBytes(volume)) throw ImportFailure(R.string.space_error)
+        }
 
         val tmp = staging(format)
         try {

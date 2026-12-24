@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- SDL checks BLUETOOTH_CONNECT before starting its optional Steam
+         Controller backend. We never request it. Paired Android controllers
+         use the system input APIs instead. -->
+    <issue id="MissingPermission">
+        <ignore path="**/org/libsdl/app/HIDDeviceBLESteamController.java" />
+        <ignore path="**/org/libsdl/app/HIDDeviceManager.java" />
+    </issue>
+    <!-- The two-argument overload is only in SDL's API < 33 branch. -->
+    <issue id="UnspecifiedRegisterReceiverFlag">
+        <ignore path="**/org/libsdl/app/HIDDeviceManager.java" />
+    </issue>
+    <!-- The legacy callback in SDLActivity only handles SDL's opt-in back
+         button trap. Leave system Back gestures to Android on API 33+. -->
+    <issue id="GestureBackNavigation">
+        <ignore path="**/org/libsdl/app/SDLActivity.java" />
+    </issue>
+</lint>

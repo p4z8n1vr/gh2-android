@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 
 private val amber = Color(0xFFFFB34D)
 private val ink = Color(0xFF111014)
@@ -96,7 +97,7 @@ class MainActivity : ComponentActivity() {
         Row(
             Modifier.fillMaxWidth().toggleable(enabled, role = Role.Switch) {
                 enabled = it
-                preferences.edit().putBoolean(key, it).apply()
+                preferences.edit { putBoolean(key, enabled) }
             }.padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
