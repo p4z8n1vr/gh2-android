@@ -16,7 +16,6 @@
 #include "settings/settings.h"
 #include "ps2_runtime_macros.h"
 
-#include <algorithm>
 #include <string>
 
 namespace gh2
@@ -32,7 +31,7 @@ namespace gh2
             store<uint32_t>(rdram, GPR_U32(ctx, 4) + kWideScreen, settings::get(settings::kWidescreen) ? 1u : 0u);
         }
 
-        int s_mostMsaa = 16;
+        unsigned s_supportedMsaa = 1 | 2 | 4 | 8 | 16;
 
         // The Video Settings rows (ui/dta/game_settings.dta). {video <row>}
         // is the row's setting, {video <row> next} and {video <row> prev}
@@ -46,14 +45,8 @@ namespace gh2
             const int step = does == "next" ? 1 : does == "prev" ? -1 : 0;
             if (row == "msaa")
             {
-                // 1, 2, 4 and on to the most the GPU draws.
-                int at = 0, count = 1;
-                while ((1 << at) < msaaSamples())
-                    ++at;
-                while ((1 << count) <= s_mostMsaa)
-                    ++count;
                 if (step != 0)
-                    settings::set(settings::kMsaa, 1 << ((at + step + count) % count));
+                    settings::set(settings::kMsaa, selectMsaa(s_supportedMsaa, settings::get(settings::kMsaa), step));
                 if (does == "set")
                     settings::set(settings::kMsaa, static_cast<int>(call.number(3)));
                 return {static_cast<uint32_t>(msaaSamples()), script::kInt};
@@ -89,17 +82,14 @@ namespace gh2
         }
     }
 
-    void setMostMsaa(int most)
+    void setSupportedMsaa(unsigned supported)
     {
-        s_mostMsaa = most;
+        s_supportedMsaa = supported;
     }
 
     int msaaSamples()
     {
-        int samples = 1;
-        while (samples * 2 <= std::min(settings::get(settings::kMsaa), s_mostMsaa))
-            samples *= 2;
-        return samples;
+        return selectMsaa(s_supportedMsaa, settings::get(settings::kMsaa));
     }
 
     void installVideoOptions(PS2Runtime &runtime, const Addresses &addresses)

@@ -909,16 +909,7 @@ namespace gh2
                 return false;
         }
 
-        // The msaa setting's samples, or the most below it the GPU draws
-        // colour and depth at both.
-        VkPhysicalDeviceProperties properties{};
-        vkGetPhysicalDeviceProperties(s.device.physical_device.physical_device, &properties);
-        const VkSampleCountFlags supported =
-            properties.limits.framebufferColorSampleCounts & properties.limits.framebufferDepthSampleCounts;
-        uint32_t most = 1;
-        while (most < 16u && (supported & (most * 2u)))
-            most *= 2u;
-        setMostMsaa(static_cast<int>(most));
+        setSupportedMsaa(SceneRenderer::supportedSamples(s.device.physical_device.physical_device));
         const uint32_t samples = static_cast<uint32_t>(msaaSamples());
         std::cerr << "[video] msaa " << samples << "x" << std::endl;
         if (!s.scene.initialize(s.device.device, s.allocator, static_cast<VkSampleCountFlagBits>(samples), everySample))

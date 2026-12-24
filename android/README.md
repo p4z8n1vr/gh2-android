@@ -91,10 +91,12 @@ singkat, dan pembatalan input. Jika `genisoimage` tersedia, skrip juga
 menguji validasi impor memakai ISO dan BIN sementara dengan indeks dan
 arsip uji. Pasang `chdman` dari MAME Tools untuk menyertakan CHD.
 
-Jalankan `./test-vulkan.sh` untuk menggambar enam frame tanpa jendela dan
-membaca warna piksel di tengah serta sudut gambar. Tes memakai renderer
-proyek di Linux dan shader hasil build Android. Tes ini memeriksa bidang
-kliping dekat kamera dalam kedua mode pencahayaan. Jika Android Emulator
+Jalankan `./test-vulkan.sh` untuk menggambar dua rangkaian masing-masing
+enam frame tanpa jendela dan membaca warna piksel di tengah serta sudut
+gambar. Tes memakai renderer proyek di Linux dan shader hasil build Android.
+Tes memeriksa kliping dekat kamera dalam kedua mode pencahayaan. Rangkaian
+kedua menyimulasikan GPU tanpa format bayangan D32 dan tanpa MSAA 2×,
+sehingga menguji D16 dan MSAA 4× bila didukung. Jika Android Emulator
 terpasang, skrip memakai SwiftShader dari SDK. Anda juga dapat menentukan
 driver Vulkan sendiri melalui `VK_DRIVER_FILES`.
 

@@ -35,3 +35,4 @@ if [[ -f "$swift/vk_swiftshader_icd.json" && -z "${VK_DRIVER_FILES:-}${VK_ICD_FI
     fi
 fi
 "$out/renderer"
+"$out/renderer" --mobile

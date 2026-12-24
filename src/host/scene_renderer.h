@@ -39,6 +39,9 @@ namespace gh2
         SceneRenderer();
         ~SceneRenderer();
 
+        // Counts available for the actual scene and offscreen attachments.
+        static VkSampleCountFlags supportedSamples(VkPhysicalDevice gpu);
+
         // `samples` per pixel in every pass, resolved before anything reads
         // the result. `everySample`: the device shades each of them apart
         // (sampleRateShading), which the 360's surfaces are then drawn with.

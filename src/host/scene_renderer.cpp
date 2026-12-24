@@ -60,9 +60,31 @@ namespace gh2
         // An x360 draw's block in place of the lighting block: see
         // writeShading.
         constexpr uint32_t kShadingVec4s = 22u;
-        constexpr VkFormat kShadowFormat = VK_FORMAT_D32_SFLOAT;
         // The x360 shading's colour target: the 360's lit colour runs 0 to 4.
         constexpr VkFormat kHdrFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+
+        VkSampleCountFlags imageSamples(VkPhysicalDevice gpu, VkFormat format, VkImageUsageFlags usage)
+        {
+            VkImageFormatProperties info{};
+            if (vkGetPhysicalDeviceImageFormatProperties(gpu, format, VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL,
+                                                         usage, 0, &info) != VK_SUCCESS)
+                return 0;
+            return info.sampleCounts;
+        }
+
+        // Both the persistent scene and the transient render targets use the
+        // same formats. The 360's post stage also reads the scene attachments.
+        VkSampleCountFlags attachmentSamples(VkPhysicalDevice gpu, VkFormat format, VkImageUsageFlags attachment,
+                                             bool sampled)
+        {
+            return imageSamples(gpu, format, attachment | VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT) &
+                   imageSamples(gpu, format, attachment | (sampled ? VK_IMAGE_USAGE_SAMPLED_BIT : 0u));
+        }
+
+        VkSampleCountFlags depthSamples(VkPhysicalDevice gpu, VkFormat format, bool sampled)
+        {
+            return attachmentSamples(gpu, format, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, sampled);
+        }
         // Room for this many live x360 materials' map sets.
         constexpr uint32_t kMaxShadings = 2048;
         // The post stage's passes a frame, each with its own sources: bloom
@@ -729,6 +751,7 @@ namespace gh2
         // Depth with a stencil: 32-bit float where the device has it, which
         // Vulkan promises of one of these two.
         VkFormat depthFormat = VK_FORMAT_D32_SFLOAT_S8_UINT;
+        VkFormat shadowFormat = VK_FORMAT_D32_SFLOAT;
         VkRenderPass renderPass = VK_NULL_HANDLE;
         // The main pass in parts, around a screen copy: up to the first, and
         // from each on. Same attachments, so its framebuffer and pipelines.
@@ -1932,7 +1955,7 @@ namespace gh2
         bool createShadowMaps()
         {
             VkAttachmentDescription attachment{};
-            attachment.format = kShadowFormat;
+            attachment.format = shadowFormat;
             attachment.samples = VK_SAMPLE_COUNT_1_BIT;
             attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
             attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -1973,7 +1996,7 @@ namespace gh2
             {
                 VkImageCreateInfo imageInfo{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
                 imageInfo.imageType = VK_IMAGE_TYPE_2D;
-                imageInfo.format = kShadowFormat;
+                imageInfo.format = shadowFormat;
                 imageInfo.extent = {kShadowSize, kShadowSize, 1};
                 imageInfo.mipLevels = 1;
                 imageInfo.arrayLayers = 1;
@@ -1988,7 +2011,7 @@ namespace gh2
                 VkImageViewCreateInfo view{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
                 view.image = map.image;
                 view.viewType = VK_IMAGE_VIEW_TYPE_2D;
-                view.format = kShadowFormat;
+                view.format = shadowFormat;
                 view.subresourceRange = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1};
                 if (!check(vkCreateImageView(device, &view, nullptr, &map.view), "shadow view"))
                     return false;
@@ -2954,6 +2977,20 @@ namespace gh2
     SceneRenderer::SceneRenderer() = default;
     SceneRenderer::~SceneRenderer() = default;
 
+    VkSampleCountFlags SceneRenderer::supportedSamples(VkPhysicalDevice gpu)
+    {
+        const auto modes = [gpu](VkFormat color, bool sampled)
+        {
+            return attachmentSamples(gpu, color, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, sampled) &
+                   (depthSamples(gpu, VK_FORMAT_D32_SFLOAT_S8_UINT, sampled) |
+                    depthSamples(gpu, VK_FORMAT_D24_UNORM_S8_UINT, sampled));
+        };
+        const auto ps2 = modes(kColorFormat, false);
+        const auto hd = modes(kHdrFormat, true);
+        // The PS2 game can run without the optional HD content.
+        return hd & VK_SAMPLE_COUNT_1_BIT ? ps2 & hd : ps2;
+    }
+
     bool SceneRenderer::initialize(VkDevice device, VmaAllocator allocator, VkSampleCountFlagBits samples,
                                    bool everySample)
     {
@@ -2971,13 +3008,22 @@ namespace gh2
         m_state->temporalAsked = settings::get(settings::kTemporalAa) != 0;
         VmaAllocatorInfo allocatorInfo{};
         vmaGetAllocatorInfo(allocator, &allocatorInfo);
-        VkFormatProperties depthProperties{};
-        vkGetPhysicalDeviceFormatProperties(allocatorInfo.physicalDevice, m_state->depthFormat, &depthProperties);
-        if ((depthProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT) == 0u)
-            m_state->depthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
         State &s = *m_state;
         s.x360 = x360;
         s.colorFormat = s.x360 ? kHdrFormat : kColorFormat;
+        const VkPhysicalDevice gpu = allocatorInfo.physicalDevice;
+        if (!(depthSamples(gpu, s.depthFormat, x360) & samples))
+        {
+            s.depthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
+            if (!(depthSamples(gpu, s.depthFormat, x360) & samples))
+            {
+                std::cerr << "[scene] no compatible depth/stencil attachment for " << samples << "x MSAA\n";
+                return false;
+            }
+        }
+        constexpr auto shadowUsage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+        if (x360 && !(imageSamples(gpu, s.shadowFormat, shadowUsage) & VK_SAMPLE_COUNT_1_BIT))
+            s.shadowFormat = VK_FORMAT_D16_UNORM;
         VkPhysicalDeviceProperties properties{};
         vkGetPhysicalDeviceProperties(allocatorInfo.physicalDevice, &properties);
         if (properties.limits.timestampComputeAndGraphics)

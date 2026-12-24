@@ -13,12 +13,19 @@
 #include <utility>
 
 // Feed the game renderer an isolated frame. Disable disk caches, font
-// uploads, draw dumps, and optional antialiasing for a repeatable pixel test.
+// uploads and draw dumps for a repeatable pixel test.
 namespace gh2
 {
+    static_assert(selectMsaa(1 | 4, 2) == 1);
+    static_assert(selectMsaa(1 | 4, 16) == 4);
+    static_assert(selectMsaa(1 | 4, 1, 1) == 4);
+    static_assert(selectMsaa(1 | 4, 1, -1) == 4);
+    static_assert(selectMsaa(1 | 4, 4, 1) == 1);
+    static_assert(selectMsaa(1, 16, -1) == 1);
+    int samples = 1;
     int msaaSamples()
     {
-        return 1;
+        return samples;
     }
     bool log::verbose()
     {
@@ -54,7 +61,21 @@ static void check(VkResult status)
     }
 }
 
-int main()
+// Exercise the mobile fallback on drivers that also offer D32 shadows.
+// Leave all allocations and drawing on the actual Vulkan driver.
+static PFN_vkGetPhysicalDeviceImageFormatProperties queryFormat;
+static VkResult VKAPI_CALL mobileFormats(VkPhysicalDevice gpu, VkFormat format, VkImageType type, VkImageTiling tiling,
+                                         VkImageUsageFlags usage, VkImageCreateFlags flags, VkImageFormatProperties *out)
+{
+    if (format == VK_FORMAT_D32_SFLOAT)
+        return VK_ERROR_FORMAT_NOT_SUPPORTED;
+    const VkResult result = queryFormat(gpu, format, type, tiling, usage, flags, out);
+    if (result == VK_SUCCESS)
+        out->sampleCounts &= VK_SAMPLE_COUNT_1_BIT | VK_SAMPLE_COUNT_4_BIT;
+    return result;
+}
+
+int main(int argc, char **argv)
 {
     check(volkInitialize());
     VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
@@ -93,6 +114,16 @@ int main()
     VkDevice device;
     check(vkCreateDevice(gpu, &deviceInfo, nullptr, &device));
     volkLoadDevice(device);
+    if (argc == 2 && std::string(argv[1]) == "--mobile")
+    {
+        queryFormat = vkGetPhysicalDeviceImageFormatProperties;
+        vkGetPhysicalDeviceImageFormatProperties = mobileFormats;
+        const auto modes = gh2::SceneRenderer::supportedSamples(gpu);
+        assert(modes & VK_SAMPLE_COUNT_1_BIT);
+        assert(!(modes & VK_SAMPLE_COUNT_2_BIT));
+        gh2::samples = gh2::selectMsaa(modes, 4);
+        std::cout << "Mobile formats, D16 shadows, MSAA " << gh2::samples << "x" << std::endl;
+    }
     VkQueue queue;
     vkGetDeviceQueue(device, index, 0, &queue);
 
@@ -143,7 +174,7 @@ int main()
     check(vmaCreateBuffer(allocator, &bufferInfo, &allocationInfo, &readback, &bufferMemory, nullptr));
 
     gh2::SceneRenderer renderer;
-    assert(renderer.initialize(device, allocator, VK_SAMPLE_COUNT_1_BIT, false));
+    assert(renderer.initialize(device, allocator, static_cast<VkSampleCountFlagBits>(gh2::samples), false));
 
     // A red triangle inside a blue rectangle. The scene first draws it in
     // screen coordinates, then through an orthographic camera. A nonzero
