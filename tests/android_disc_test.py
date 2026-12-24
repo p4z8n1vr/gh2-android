@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 
-def check(folder, command):
+def check(folder, command, boot_command=None):
     tree = folder / "disc"
     gen = tree / "GEN"
     gen.mkdir(parents=True)
@@ -38,10 +38,12 @@ def check(folder, command):
         while sector := source.read(2048):
             output.write(bytes(16) + sector + bytes(288))
     command.extend([raw, "accept", elf, "reject"])
+    readable = [iso, raw]
     if shutil.which("chdman"):
         chd = folder / "complete.chd"
         subprocess.run(["chdman", "createdvd", "-i", iso, "-o", chd], check=True)
         command.extend([chd, "accept"])
+        readable.append(chd)
 
     cnf.write_bytes(boot + bytes(64 * 1024))
     image("oversized-config")
@@ -63,8 +65,11 @@ def check(folder, command):
         stream.truncate(32 * 1024 * 1024 + 1)
     image("archive-as-boot")
     subprocess.run(command, check=True)
+    if boot_command:
+        for path in readable:
+            subprocess.run([*boot_command, elf, path], check=True, timeout=120)
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir="build/android-tests") as tmp:
-        check(Path(tmp), sys.argv[1:])
+        check(Path(tmp), sys.argv[1:3], [sys.argv[1], sys.argv[3]] if len(sys.argv) > 3 else None)

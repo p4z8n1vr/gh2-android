@@ -86,13 +86,18 @@ Gunakan `./verify-apk.py --release` untuk APK rilis yang belum ditandatangani.
 
 Setelah build debug, jalankan `./test-arm64.sh` dari direktori `android`
 pada Linux x86-64 dengan `qemu-aarch64` dari qemu-user di PATH. Variabel
-`QEMU_AARCH64` dapat menunjuk ke lokasinya. Tes memakai NDK dan hasil
-rekompilasi lokal untuk memeriksa dua fungsi gim, kombinasi tombol, ketukan
-singkat, Whammy dan pembatalan input. Skrip juga menguji pemetaan pemain,
-penyimpanan progres, kartu memori PS2, serta pemrosesan chart lagu.
-Jika `genisoimage` tersedia, skrip juga
-menguji validasi impor memakai ISO dan BIN sementara dengan indeks dan
-arsip uji. Pasang `chdman` dari MAME Tools untuk menyertakan CHD.
+`QEMU_AARCH64` dapat menunjuk ke lokasinya. Tes menautkan objek ARM64
+hasil rekompilasi yang dipakai APK dengan runtime EE dan IOP. Tes memuat
+ELF lokal, memeriksa 229.160 entri fungsi, lalu menjalankan `_start`
+hingga `Archive::Read` tanpa jendela, audio, atau modifikasi gim dari host.
+Jika `genisoimage` tersedia, skrip menguji validasi impor dan boot dengan
+ISO dan BIN sementara, lalu memeriksa isi indeks uji di memori PS2.
+Pasang `chdman` dari MAME Tools untuk menyertakan CHD. Data uji hanya
+mencakup satu entri tiruan sehingga tes berhenti sebelum menu.
+
+Skrip juga menguji dua fungsi gim secara terpisah, kombinasi tombol, ketukan
+singkat, Whammy, pembatalan input, pemetaan pemain, penyimpanan progres,
+kartu memori PS2, serta pemrosesan chart lagu.
 
 Jalankan `./test-vulkan.sh` untuk menggambar dua rangkaian masing-masing
 enam frame tanpa jendela dan membaca warna piksel di tengah serta sudut

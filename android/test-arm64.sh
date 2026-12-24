@@ -33,12 +33,13 @@ flags=(-std=c++23 -O2 -static -ffunction-sections -fdata-sections -Wl,--gc-secti
 "$cc" "${flags[@]}" tests/android_touch_test.cpp -o "$out/touch"
 "$qemu" "$out/touch"
 echo 'ARM64 touch tests passed'
-"$cc" "${flags[@]}" tests/android_recomp_test.cpp "$generated"/ModChan__Fi_0x1d2fc0.cpp \
-    "$generated"/GetScore__C9Performer_0x10f090.cpp \
+objects="$base/CMakeFiles/GHClassic.dir"
+# Only the generated game code participates in the target's unity build.
+"$cc" "${flags[@]}" -Wl,--threads=1,-s tests/android_recomp_test.cpp tests/android_headless_raylib.cpp \
+    "$objects"/Unity/*.o "$objects/register_functions.cpp.o" \
     "$base"/lib/PS2Recomp/ps2xRuntime/libps2_runtime.a "$base"/lib/PS2Recomp/ps2xIOP/libps2_iop.a \
-    -o "$out/recomp"
-"$qemu" "$out/recomp"
-echo 'ARM64 recompiled function tests passed'
+    "$base"/lib/libchdr/{*.a,deps/*/*.a} -o "$out/recomp"
+timeout 120s "$qemu" "$out/recomp" build/android-recomp/retail.elf
 
 # Run the existing controller, save and chart regressions with Android's
 # libc++ as well. These targets need neither a display nor a game disc.
@@ -61,7 +62,7 @@ if command -v genisoimage >/dev/null; then
         tests/android_disc_test.cpp src/disc/{disc,volume,sha1}.cpp src/content/games.cpp \
         "$base"/lib/PS2Recomp/ps2xRuntime/libps2_runtime.a "$base"/lib/libchdr/{*.a,deps/*/*.a} \
         -o "$out/disc"
-    python3 tests/android_disc_test.py "$qemu" "$out/disc"
+    python3 tests/android_disc_test.py "$qemu" "$out/disc" "$out/recomp"
 else
     echo 'Skipping disc validation tests because genisoimage is unavailable.' >&2
 fi
