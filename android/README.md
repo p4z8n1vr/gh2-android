@@ -67,7 +67,8 @@ Anda sebelum dipasang. Repositori tidak menyimpan kunci rilis.
    kebutuhan. Ketuk **Mainkan**. Gim berjalan dalam proses terpisah.
 3. Di menu, gunakan panah untuk bergerak, hijau untuk memilih, dan merah
    untuk kembali. Saat bermain, tahan satu atau beberapa fret lalu ketuk
-   ↑ atau ↓ untuk memetik. Gunakan ★ untuk Star Power dan **Start** untuk
+   ↑ atau ↓ untuk memetik. Geser ke kanan pada **Whammy** untuk mengubah
+   tinggi nada panjang. Gunakan ★ untuk Star Power dan **Start** untuk
    menjeda. Anda juga bisa memakai gamepad atau papan ketik.
 
 Citra cakram berada di `files/PUT_DISC_HERE/`, sedangkan `save.bin`,

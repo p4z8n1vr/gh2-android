@@ -21,8 +21,9 @@
         <item>Strum down</item>
         <item>Star Power</item>
         <item>Start, pause</item>
+        <item>Whammy bar, slide right or tap for a full bend</item>
     </string-array>
-    <string name="controls">Green selects and red goes back. Hold one or more frets and tap ↑ or ↓ to strum. Tap ★ for Star Power. You can also connect a gamepad or keyboard.</string>
+    <string name="controls">Green selects and red goes back. Hold one or more frets and tap ↑ or ↓ to strum. Slide right on Whammy to bend a sustained note. Tap ★ for Star Power. Gamepads and keyboards are also supported.</string>
     <string name="format_error">Choose an ISO, CHD or BIN file.</string>
     <string name="space_error">Free up space for a full copy of the disc image and try again.</string>
     <string name="copy_error">Couldn’t copy the file. Check access and available storage, then try again.</string>

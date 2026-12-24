@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL_scancode.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <mutex>
@@ -16,27 +17,34 @@ namespace gh2::input
         std::mutex mutex;
         unsigned held = 0;
         unsigned pending = 0;
+        float bend = 0;
+        float peak = 0;
 
     public:
-        void set(int buttons)
+        void set(int buttons, float whammy = 0)
         {
             std::lock_guard lock(mutex);
             if (buttons < 0) // ACTION_CANCEL or the Activity lost focus
             {
                 held = pending = 0;
+                bend = peak = 0;
                 return;
             }
             const auto next = static_cast<unsigned>(buttons);
             pending |= next & ~held;
             held = next;
+            bend = std::clamp(whammy, 0.0f, 1.0f);
+            peak = std::max(peak, bend);
         }
 
-        bool poll(std::array<bool, SDL_SCANCODE_COUNT> &keys, bool playing)
+        bool poll(std::array<bool, SDL_SCANCODE_COUNT> &keys, bool playing, float &whammy)
         {
             std::lock_guard lock(mutex);
             const unsigned buttons = held | std::exchange(pending, 0u);
+            const float value = std::max(bend, std::exchange(peak, 0.0f));
+            whammy = playing ? value : 0.0f;
             if (!buttons)
-                return false;
+                return whammy > 0;
 
             // TouchControls.kt order. In menus green selects, red goes back.
             const SDL_Scancode codes[] = {

@@ -18,8 +18,9 @@
         <item>Petik ke bawah</item>
         <item>Star Power</item>
         <item>Start, jeda</item>
+        <item>Whammy, geser ke kanan atau ketuk untuk efek penuh</item>
     </string-array>
-    <string name="controls">Hijau untuk memilih, merah untuk kembali. Tahan satu atau beberapa fret dan ketuk ↑ atau ↓ untuk memetik. Ketuk ★ untuk Star Power. Gamepad dan papan ketik juga didukung.</string>
+    <string name="controls">Hijau untuk memilih, merah untuk kembali. Tahan satu atau beberapa fret dan ketuk ↑ atau ↓ untuk memetik. Geser ke kanan pada Whammy saat menahan nada panjang. Ketuk ★ untuk Star Power. Gamepad dan papan ketik juga didukung.</string>
     <string name="format_error">Pilih berkas ISO, CHD, atau BIN.</string>
     <string name="space_error">Kosongkan ruang untuk menyimpan salinan lengkap cakram, lalu coba lagi.</string>
     <string name="copy_error">Gagal menyalin berkas. Periksa izin akses dan ruang penyimpanan, lalu coba lagi.</string>

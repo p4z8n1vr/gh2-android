@@ -51,9 +51,9 @@
 static gh2::input::TouchButtons s_touch;
 
 extern "C" JNIEXPORT void JNICALL
-Java_org_ghclassic_android_TouchControls_setButtons(JNIEnv *, jobject, jint buttons)
+Java_org_ghclassic_android_TouchControls_setButtons(JNIEnv *, jobject, jint buttons, jfloat whammy)
 {
-    s_touch.set(buttons);
+    s_touch.set(buttons, whammy);
 }
 #endif
 
@@ -218,7 +218,8 @@ namespace gh2
         std::array<bool, SDL_SCANCODE_COUNT> scriptedKeys{};
         bool keysScripted = input::scriptedKeys(scriptedKeys);
 #ifdef __ANDROID__
-        if (s_open && s_touch.poll(scriptedKeys, currentMode() == Mode::kPlaying))
+        float touchWhammy = 0;
+        if (s_open && s_touch.poll(scriptedKeys, currentMode() == Mode::kPlaying, touchWhammy))
             keysScripted = true;
 #endif
         // A scenario's SDL controllers play in any run, the player's only
@@ -269,7 +270,13 @@ namespace gh2
                                    : padOf(r.held).pressed;
             }
         for (Read &r : reads)
+        {
+#ifdef __ANDROID__
+            if (r.keyboard())
+                r.held[kWhammy] = std::max(r.held[kWhammy], touchWhammy);
+#endif
             r.buttons = padOf(r.held).pressed;
+        }
 
         // On the Controllers screen devices only show there. Leaving it,
         // nothing held there plays until let go: red held to leave would
