@@ -46,14 +46,23 @@ function(ghc_android_game)
         list(REMOVE_ITEM raylib_options "-Wl,--wrap=fopen")
         set_property(TARGET raylib PROPERTY INTERFACE_LINK_OPTIONS "${raylib_options}")
     endif()
-    add_library(GHClassic SHARED ${GHC_GENERATED_SOURCES} ${GHC_GAME_SOURCES}
+    # Convert the recompiler's large sequence of pointer stores to data.
+    # Keep the original around for comparison and isolate each build variant.
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+    set(table "${GHC_GENERATED_DIR}/register_functions.cpp")
+    set(packed "${CMAKE_CURRENT_BINARY_DIR}/register_functions.cpp")
+    set(packer "${CMAKE_CURRENT_SOURCE_DIR}/tools/pack_function_table.py")
+    list(REMOVE_ITEM GHC_GENERATED_SOURCES "${table}")
+    add_custom_command(OUTPUT "${packed}"
+        COMMAND "${Python3_EXECUTABLE}" "${packer}" "${table}" "${packed}"
+        DEPENDS "${table}" "${packer}" VERBATIM)
+    set_source_files_properties("${packed}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
+        SKIP_PRECOMPILE_HEADERS ON)
+    add_library(GHClassic SHARED ${GHC_GENERATED_SOURCES} "${packed}" ${GHC_GAME_SOURCES}
         android/app/src/main/cpp/disc_check.cpp)
     set_target_properties(GHClassic PROPERTIES OUTPUT_NAME main CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN YES)
     set_target_properties(ps2_runtime ps2_iop PROPERTIES CXX_STANDARD 23)
-    # Avoid optimizing a single generated initializer with 200k assignments.
-    set_source_files_properties("${GHC_GENERATED_DIR}/register_functions.cpp"
-        PROPERTIES SKIP_PRECOMPILE_HEADERS ON COMPILE_OPTIONS "-O0;-g0")
     # The recompiled guest needs optimization even in a debuggable APK.
     target_compile_options(GHClassic PRIVATE "$<$<CONFIG:Debug>:-O1;-gline-tables-only>")
     # Discard the unused android_main (which calls main) in debug builds too.

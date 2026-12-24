@@ -80,6 +80,24 @@ def check_shaders(folder, tools):
     print("All nine shader modules passed Vulkan 1.0 validation")
 
 
+def check_dispatch(folder):
+    original = (REPO / "build/android-recomp/output/register_functions.cpp").read_text()
+    packed = (folder / "register_functions.cpp").read_text()
+    targets = packed.split("targets[] = {", 1)[1].split("};", 1)[0].strip().split(",\n")
+    words = packed.split("entries[] = {", 1)[1].split("};", 1)[0]
+    expected = re.finditer(r"g_ps2RecompiledFunctionTable\[(\d+)\] = (\w+);", original)
+    entries = re.finditer(r"0x([0-9a-f]+)u", words)
+    slot = count = 0
+    for assignment, encoded in zip(expected, entries, strict=True):
+        value = int(encoded[1], 16)
+        slot += value >> 16
+        require(slot == int(assignment[1]) and targets[value & 0xffff] == assignment[2],
+                f"Wrong dispatch table entry for {assignment[2]}")
+        count += 1
+    require(count, "Empty dispatch table")
+    print(f"All {count} dispatch entries match PS2Recomp")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", action="store_true", help="Check the unsigned release build")
@@ -97,6 +115,7 @@ def main():
     readelf = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
     check_apk(apk, sdk / "build-tools/37.0.0", readelf, args.release)
     check_shaders(cache.parent, ndk / "shader-tools/linux-x86_64")
+    check_dispatch(cache.parent)
     print(f"{apk.relative_to(REPO)} passed")
 
 
