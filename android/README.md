@@ -77,7 +77,28 @@ data aplikasi atau mencopot aplikasi juga menghapus berkas pribadi ini.
 Untuk membaca log pada build debug, jalankan
 `adb shell run-as org.ghclassic.android cat files/GHClassic.log`.
 
+## Atur kontrol sentuh
+
+Buka **Atur kontrol sentuh** di launcher. Editor bisa dipakai sebelum
+mengimpor cakram. Geser tombol untuk memindahkannya. Ketuk tombol untuk
+mengatur ukuran (50–175%), posisi, opasitas relatif, atau visibilitasnya.
+Ketuk area kosong untuk menutup panel atau menyembunyikan bilah alat.
+
+Di **Setelan**, atur opasitas semua tombol (10–100%, bawaan 65%), label,
+getaran, tata letak kidal, dan perataan ke kisi. Opasitas relatif dikalikan
+dengan opasitas global. Misalnya, 50% pada sebuah tombol dengan opasitas
+global 80% menghasilkan opasitas 40%. Gunakan **Pengaturan per tombol**
+untuk menampilkan kembali tombol tersembunyi atau memisahkan tombol yang
+bertumpuk. Setiap tombol bisa diatur ulang secara terpisah.
+
+Ketuk **Coba** untuk menguji kombinasi fret, petikan, dan Whammy. Kembali
+ke **Edit** lalu ketuk **Simpan**. Aktifkan kontrol sentuh saat memainkan
+gim. Tata letak disimpan di perangkat dan terkunci selama bermain.
+
 ## Pengujian
+
+Jalankan `./gradlew :app:testDebugUnitTest` dari direktori `android` untuk
+menguji tata letak, penyimpanan pengaturan, dan kombinasi input sentuh.
 
 Di Linux x86-64, jalankan `./verify-apk.py` dari direktori `android` untuk
 memeriksa tanda tangan debug, manifest, ABI, alignment halaman 16 KiB,

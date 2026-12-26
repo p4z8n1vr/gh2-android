@@ -1,0 +1,33 @@
+<resources>
+    <string name="edit_controls">Customize controls</string>
+    <string name="editor_hint">Drag a button to move it. Tap it to adjust its size or opacity.</string>
+    <string name="editor_toolbar_hint">Tap an empty area to hide or show the toolbar.</string>
+    <string name="editor_settings">Settings</string>
+    <string name="editor_test">Test</string>
+    <string name="editor_edit">Edit</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_all">All controls</string>
+    <string name="editor_opacity">Opacity</string>
+    <string name="editor_relative_opacity">Opacity relative to all controls</string>
+    <string name="editor_size">Button size</string>
+    <string name="editor_visible">Show button</string>
+    <string name="editor_labels">Show labels</string>
+    <string name="editor_haptics">Vibrate on press</string>
+    <string name="editor_left">Mirror for left-handed play</string>
+    <string name="editor_snap">Snap to grid</string>
+    <string name="editor_reset_all">Restore defaults</string>
+    <string name="editor_reset_key">Reset this button</string>
+    <string name="editor_buttons">Individual buttons</string>
+    <string name="editor_hidden">%1$s (hidden)</string>
+    <string name="editor_horizontal">Horizontal position</string>
+    <string name="editor_vertical">Vertical position</string>
+    <string name="editor_done">Done</string>
+    <string name="editor_discard">Discard changes?</string>
+    <string name="editor_keep">Keep editing</string>
+    <string name="editor_drop">Discard</string>
+    <string-array name="editor_names">
+        <item>Green fret</item><item>Red fret</item><item>Yellow fret</item>
+        <item>Blue fret</item><item>Orange fret</item><item>Strum up</item>
+        <item>Strum down</item><item>Star Power</item><item>Start</item><item>Whammy</item>
+    </string-array>
+</resources>

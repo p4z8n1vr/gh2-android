@@ -19,6 +19,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".TouchEditorActivity"
+            android:exported="false"
+            android:label="@string/edit_controls"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/GameTheme" />
+
         <!-- SDL owns the surface and native game state until this process exits. -->
         <activity
             android:name=".GameActivity"

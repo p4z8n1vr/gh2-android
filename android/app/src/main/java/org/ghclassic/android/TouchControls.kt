@@ -17,14 +17,15 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import androidx.core.view.ViewCompat
+import androidx.core.graphics.withTranslation
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
 import kotlin.math.roundToInt
 
 /** Shared by SDL and the editor. The editor never loads or calls JNI. */
-internal class TouchControls(
+internal class TouchControls @JvmOverloads constructor(
     context: Context,
-    initial: TouchLayout,
+    initial: TouchLayout = TouchLayout(),
     private val preview: Boolean = false,
 ) : View(context) {
     // Button order matches host/android_touch.h. Whammy is a separate axis.
@@ -42,11 +43,13 @@ internal class TouchControls(
     private var geometry: TouchGeometry? = null
     private var held = 0
     private var whammy = 0f
+    private val input = TouchInput()
     private var editing = preview
     private var selected = -1
     var onSelect: (Int) -> Unit = {}
     var onChange: (TouchLayout) -> Unit = {}
     var onDragging: (Boolean) -> Unit = {}
+    var onAreaChanged: (Int, Int) -> Unit = { _, _ -> }
 
     private external fun setButtons(mask: Int, whammy: Float)
 
@@ -103,7 +106,10 @@ internal class TouchControls(
         return insets
     }
 
-    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = measureControls()
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        measureControls()
+        geometry?.let { onAreaChanged(it.width.toInt(), it.height.toInt()) }
+    }
 
     private fun measureControls() {
         val w = width - paddingLeft - paddingRight
@@ -129,9 +135,25 @@ internal class TouchControls(
     }
 
     override fun onDraw(canvas: Canvas) {
-        val buttons = geometry?.buttons ?: return
-        canvas.save()
-        canvas.translate(paddingLeft.toFloat(), paddingTop.toFloat())
+        val area = geometry ?: return
+        canvas.withTranslation(paddingLeft.toFloat(), paddingTop.toFloat()) {
+            if (dragging && settings.snap) {
+                paint.color = 0x30FFFFFF
+                paint.strokeWidth = resources.displayMetrics.density
+                for (i in 0..(area.width / area.gridStep).toInt()) {
+                    val x = i * area.gridStep
+                    drawLine(x, 0f, x, area.height, paint)
+                }
+                for (i in 0..(area.height / area.gridStep).toInt()) {
+                    val y = i * area.gridStep
+                    drawLine(0f, y, area.width, y, paint)
+                }
+            }
+            drawButtons(this, area.buttons)
+        }
+    }
+
+    private fun drawButtons(canvas: Canvas, buttons: List<ButtonBounds>) {
         for (i in buttons.indices) {
             val key = settings.keys[i]
             if (!key.visible) continue
@@ -139,7 +161,8 @@ internal class TouchControls(
             val unit = b.unit
             val down = if (i == bar) whammy > 0f else (held and (1 shl i)) != 0
             val color = colors[i] or Color.BLACK
-            val opacity = (key.opacity * settings.opacity / 10000f).coerceAtLeast(0.1f)
+            val opacity = settings.alpha(i)
+            val highlighted = editing && (if (dragging) target else selected) == i
             val gap = unit * 0.05f
             val radius = if (i < 5) unit / 2 else unit * 0.25f
             paint.style = Paint.Style.FILL
@@ -155,25 +178,24 @@ internal class TouchControls(
             paint.color = if (down) Color.BLACK else color
             paint.alpha = (255 * opacity).roundToInt()
             paint.textSize = unit * if (i >= 8) 0.28f else 0.44f
-            if (settings.labels || editing) {
+            if (settings.labels || highlighted) {
                 canvas.drawText(labels[i], b.x, b.y - (paint.ascent() + paint.descent()) / 2, paint)
             }
             if (i == bar) {
-                val left = b.left + 0.2f * unit
-                val right = b.right - 0.2f * unit
+                val left = b.trackStart
+                val right = b.trackEnd
                 val y = b.bottom - 0.23f * unit
                 paint.strokeWidth = unit * 0.025f
                 canvas.drawLine(left, y, right, y, paint)
                 canvas.drawCircle(left + whammy * (right - left), y, 0.07f * unit, paint)
             }
-            if (editing && selected == i) {
+            if (highlighted) {
                 paint.color = Color.WHITE
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = unit * 0.025f
                 canvas.drawRoundRect(b.left, b.top, b.right, b.bottom, radius, radius, paint)
             }
         }
-        canvas.restore()
     }
 
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -205,8 +227,11 @@ internal class TouchControls(
         val dy = event.getY(index) - downY
         val moved = dx * dx + dy * dy > slop * slop
         if (target >= 0 && (moved || dragging)) {
-            if (!dragging) onDragging(true)
-            dragging = true
+            if (!dragging) {
+                dragging = true
+                onDragging(true)
+                invalidate()
+            }
             val button = start.buttons[target]
             onChange(start.move(target, button.x + dx, button.y + dy))
         }
@@ -220,7 +245,10 @@ internal class TouchControls(
     }
 
     private fun finishDrag() {
-        if (dragging) onDragging(false)
+        if (dragging) {
+            onDragging(false)
+            invalidate()
+        }
         dragging = false
         original = null
         pointerId = -1
@@ -237,20 +265,31 @@ internal class TouchControls(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> event.actionIndex
             else -> -1
         }
-        var next = 0
-        var bend = 0f
-        for (pointer in 0 until event.pointerCount) {
-            if (pointer == released) continue
-            val x = event.getX(pointer)
-            val button = buttonAt(x, event.getY(pointer))
-            if (button == bar) {
-                val b = geometry!!.buttons[bar]
-                val fraction = (x - paddingLeft - b.left - 0.2f * b.unit) / (b.width - 0.4f * b.unit)
-                bend = maxOf(bend, fraction.coerceIn(0f, 1f))
-            } else if (button >= 0) {
-                next = next or (1 shl button)
+        // A single tap on empty space can uncover buttons under the preview toolbar.
+        if (preview) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    downY = event.y
+                    blankTap = buttonAt(downX, downY) < 0
+                }
+                MotionEvent.ACTION_POINTER_DOWN -> blankTap = false
+                MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> {
+                    val dx = event.x - downX
+                    val dy = event.y - downY
+                    if (dx * dx + dy * dy > slop * slop || buttonAt(event.x, event.y) >= 0) blankTap = false
+                    if (blankTap && event.actionMasked == MotionEvent.ACTION_UP) onSelect(-1)
+                }
             }
         }
+        input.clear()
+        val area = geometry
+        for (pointer in 0 until event.pointerCount) {
+            if (pointer == released || area == null) continue
+            input.add(area, event.getX(pointer) - paddingLeft, event.getY(pointer) - paddingTop)
+        }
+        val next = input.mask
+        val bend = input.whammy
         if (next != held || bend != whammy) {
             if (settings.haptics && ((next and held.inv()) != 0 || (bend > 0f && whammy == 0f))) {
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -263,7 +302,10 @@ internal class TouchControls(
         return true
     }
 
+    private var blankTap = false
+
     fun reset() {
+        blankTap = false
         finishDrag()
         held = 0
         whammy = 0f

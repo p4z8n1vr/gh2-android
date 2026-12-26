@@ -6,6 +6,47 @@ import org.junit.Test
 class TouchLayoutTest {
     private val defaults = TouchLayout()
 
+    @Test fun opacityIsRelativeAndIndependentOfHitTesting() {
+        val layout = defaults.change(0, Placement(opacity = 50))
+        assertEquals(.65f, layout.alpha(1), .001f)
+        assertEquals(.325f, layout.alpha(0), .001f)
+        val dim = layout.copy(opacity = 10).change(0, Placement(opacity = 10))
+        assertEquals(.01f, dim.alpha(0), .001f)
+        val geo = TouchGeometry(dim, 900f, 400f, 1f)
+        assertEquals(0, geo.hit(geo.buttons[0].x, geo.buttons[0].y))
+    }
+
+    @Test fun chordsStrummingAndMovedWhammyUseTheEditedRegions() {
+        val initial = defaults.copy(mirrored = true).change(TouchLayout.WHAMMY, Placement(size = 150))
+        val moved = TouchGeometry(initial, 1000f, 400f, 1f).move(TouchLayout.WHAMMY, 500f, 120f)
+        val geo = TouchGeometry(TouchLayout.decode(moved.encode()), 1000f, 400f, 1f)
+        val input = TouchInput()
+        fun press(id: Int) = geo.buttons[id].let { input.add(geo, it.x, it.y) }
+        press(0)
+        press(2)
+        press(6)
+        press(TouchLayout.WHAMMY)
+        assertEquals(0b1000101, input.mask)
+        assertEquals(.5f, input.whammy, .001f)
+        val bar = geo.buttons[TouchLayout.WHAMMY]
+        input.add(geo, bar.right - 1, bar.y)
+        assertEquals(1f, input.whammy, 0f)
+        input.clear()
+        press(2)
+        input.add(geo, bar.left + 1, bar.y)
+        assertEquals(4, input.mask)
+        assertEquals(0f, input.whammy, 0f)
+    }
+
+    @Test fun overlappingButtonsPreferNearestVisibleCenter() {
+        val layout = defaults.change(0, Placement(4000, 5000, 175)).change(1, Placement(4500, 5000, 175))
+        val geo = TouchGeometry(layout, 1000f, 400f, 1f)
+        assertEquals(0, geo.hit(410f, 200f))
+        assertEquals(1, geo.hit(440f, 200f))
+        val hidden = layout.change(1, layout.keys[1].copy(visible = false))
+        assertEquals(0, TouchGeometry(hidden, 1000f, 400f, 1f).hit(440f, 200f))
+    }
+
     @Test fun defaultControlsAreReachableAndSeparate() {
         for ((width, height) in listOf(854f to 480f, 2400f to 1080f, 800f to 1200f, 400f to 160f)) {
             for (mirror in listOf(true, false)) {

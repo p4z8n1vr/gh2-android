@@ -20,6 +20,8 @@ internal data class TouchLayout(
     val haptics: Boolean = false,
     val snap: Boolean = false,
 ) {
+    fun alpha(id: Int) = keys[id].opacity * opacity / 10000f
+
     fun change(id: Int, value: Placement): TouchLayout {
         val next = keys.toMutableList()
         next[id] = value
@@ -69,12 +71,15 @@ internal data class ButtonBounds(val x: Float, val y: Float, val width: Float, v
     val top get() = y - height / 2
     val right get() = x + width / 2
     val bottom get() = y + height / 2
+    val trackStart get() = left + 0.2f * unit
+    val trackEnd get() = right - 0.2f * unit
 }
 
 // Coordinates in this class exclude the cutout and system gesture margins.
 // Drawing, editing and multi-pointer input share these exact rectangles.
 internal class TouchGeometry(val layout: TouchLayout, val width: Float, val height: Float, density: Float) {
     private val base = minOf(72f * density, width / 7.5f, height / 4f)
+    val gridStep = base / 4
     val buttons = List(TouchLayout.COUNT) { id ->
         val key = layout.keys[id]
         val wide = when (id) {
@@ -108,8 +113,7 @@ internal class TouchGeometry(val layout: TouchLayout, val width: Float, val heig
     fun move(id: Int, x: Float, y: Float): TouchLayout {
         val button = buttons[id]
         fun position(center: Float, span: Float, length: Float): Int {
-            val step = base / 4
-            val target = if (layout.snap) (center / step).roundToInt() * step else center
+            val target = if (layout.snap) (center / gridStep).roundToInt() * gridStep else center
             return (target.coerceIn(span / 2, length - span / 2) * 10000f / length).roundToInt()
         }
         val px = position(x, button.width, width)
@@ -135,5 +139,30 @@ internal class TouchGeometry(val layout: TouchLayout, val width: Float, val heig
             }
         }
         return best
+    }
+}
+
+/** Rebuild from the pointers still down in each event, including slides between frets. */
+internal class TouchInput {
+    var mask = 0
+        private set
+    var whammy = 0f
+        private set
+
+    fun clear() {
+        mask = 0
+        whammy = 0f
+    }
+
+    fun add(geometry: TouchGeometry, x: Float, y: Float) {
+        when (val id = geometry.hit(x, y)) {
+            -1 -> return
+            TouchLayout.WHAMMY -> {
+                val bar = geometry.buttons[id]
+                val bend = (x - bar.trackStart) / (bar.trackEnd - bar.trackStart)
+                whammy = maxOf(whammy, bend.coerceIn(0f, 1f))
+            }
+            else -> mask = mask or (1 shl id)
+        }
     }
 }

@@ -36,8 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 
-private val amber = Color(0xFFFFB34D)
-private val ink = Color(0xFF111014)
+internal val amber = Color(0xFFFFB34D)
+internal val ink = Color(0xFF111014)
 
 class MainActivity : ComponentActivity() {
     private val importer by viewModels<DiscImporter>()
@@ -69,14 +69,17 @@ class MainActivity : ComponentActivity() {
                                         putExtra(GameActivity.FAST_BOOT, preferences.getBoolean(GameActivity.FAST_BOOT, false))
                                         putExtra(GameActivity.TOUCH, preferences.getBoolean(GameActivity.TOUCH, true))
                                         // The SDL activity runs in a separate process.
-                                        putExtra(GameActivity.TOUCH_LAYOUT, getSharedPreferences("controls", MODE_PRIVATE)
-                                            .getString(GameActivity.TOUCH_LAYOUT, null))
+                                        putExtra(GameActivity.TOUCH_LAYOUT, touchPreferences.getString(GameActivity.TOUCH_LAYOUT, null))
                                         putExtra(GameActivity.HD, preferences.getBoolean(GameActivity.HD, true))
                                     })
                                 },
                             )
                             Spacer(Modifier.height(20.dp))
                             Option(GameActivity.TOUCH, R.string.touch_controls, true)
+                            OutlinedButton(
+                                onClick = { startActivity(Intent(this@MainActivity, TouchEditorActivity::class.java)) },
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                            ) { Text(stringResource(R.string.edit_controls)) }
                             Option(GameActivity.FAST_BOOT, R.string.fast_boot, false)
                             Option(GameActivity.HD, R.string.hd_resolution, true)
                             HorizontalDivider(Modifier.padding(vertical = 16.dp))
