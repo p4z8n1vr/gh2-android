@@ -15,6 +15,8 @@ fonts/wip/
 
 # Local retail executable, never distribute
 /assets/SLUS_214.47
+/assets/*.[iI][sS][oO]
+/assets/*.[cC][hH][dD]
 
 # Android Studio and Gradle
 /android/.gradle/
