@@ -68,6 +68,9 @@ class MainActivity : ComponentActivity() {
                                         putExtra(GameActivity.DISC, file.absolutePath)
                                         putExtra(GameActivity.FAST_BOOT, preferences.getBoolean(GameActivity.FAST_BOOT, false))
                                         putExtra(GameActivity.TOUCH, preferences.getBoolean(GameActivity.TOUCH, true))
+                                        // The SDL activity runs in a separate process.
+                                        putExtra(GameActivity.TOUCH_LAYOUT, getSharedPreferences("controls", MODE_PRIVATE)
+                                            .getString(GameActivity.TOUCH_LAYOUT, null))
                                         putExtra(GameActivity.HD, preferences.getBoolean(GameActivity.HD, true))
                                     })
                                 },

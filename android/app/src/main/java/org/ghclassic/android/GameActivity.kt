@@ -11,7 +11,7 @@ class GameActivity : SDLActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent.getBooleanExtra(TOUCH, false) && !mBrokenLibraries) {
-            controls = TouchControls(this).also {
+            controls = TouchControls(this, TouchLayout.decode(intent.getStringExtra(TOUCH_LAYOUT))).also {
                 addContentView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
             }
         }
@@ -43,6 +43,7 @@ class GameActivity : SDLActivity() {
         const val DISC = "disc"
         const val FAST_BOOT = "fast_boot"
         const val TOUCH = "touch"
+        const val TOUCH_LAYOUT = "touch_layout"
         const val HD = "hd"
     }
 }
