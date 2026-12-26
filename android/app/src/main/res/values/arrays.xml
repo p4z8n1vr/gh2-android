@@ -1,0 +1,23 @@
+<resources>
+    <string-array name="touch_labels">
+        <item>1</item><item>2</item><item>3</item><item>4</item><item>5</item>
+        <item>↑</item><item>↓</item><item>★</item><item>Start</item><item>Whammy</item>
+    </string-array>
+    <array name="touch_colors">
+        <item>@color/green</item><item>@color/red</item><item>@color/yellow</item>
+        <item>@color/blue</item><item>@color/orange</item><item>@color/strum</item>
+        <item>@color/strum</item><item>@color/star</item><item>@color/strum</item><item>@color/star</item>
+    </array>
+    <string-array name="fps_labels">
+        <item>30</item><item>60</item><item>90</item><item>120</item>
+    </string-array>
+    <string-array name="height_labels">
+        <item>Native</item><item>480p</item><item>720p</item><item>1080p</item><item>1440p</item>
+    </string-array>
+    <string-array name="msaa_labels">
+        <item>Off</item><item>2×</item><item>4×</item><item>8×</item>
+    </string-array>
+    <string-array name="overlay_labels">
+        <item>Off</item><item>FPS</item><item>Graph</item><item>Full</item>
+    </string-array>
+</resources>

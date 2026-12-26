@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +52,7 @@ class TouchEditorActivity : ComponentActivity() {
         }
         val saved = TouchLayout.decode(touchPreferences.getString(GameActivity.TOUCH_LAYOUT, null))
         setContent {
-            MaterialTheme(darkColorScheme(primary = amber, onPrimary = ink, background = ink)) {
+            Gh2Theme {
                 Editor(saved, exit = { finish() }, save = { layout ->
                     touchPreferences.edit { putString(GameActivity.TOUCH_LAYOUT, layout.encode()) }
                     finish()
@@ -95,7 +96,7 @@ private fun Editor(saved: TouchLayout, exit: () -> Unit, save: (TouchLayout) -> 
         }
     }
     BackHandler { close() }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF36212F), ink)))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(colorResource(R.color.plum), MaterialTheme.colorScheme.background)))) {
         // A quiet fretboard makes brightness and button placement easy to judge.
         Canvas(Modifier.matchParentSize()) {
             val line = Color.White.copy(alpha = 0.08f)
@@ -115,7 +116,7 @@ private fun Editor(saved: TouchLayout, exit: () -> Unit, save: (TouchLayout) -> 
                 Text(stringResource(R.string.editor_hint), color = Color.White, textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.editor_toolbar_hint), color = Color.LightGray, textAlign = TextAlign.Center,
+                Text(stringResource(R.string.editor_toolbar_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -157,7 +158,7 @@ private fun Editor(saved: TouchLayout, exit: () -> Unit, save: (TouchLayout) -> 
                 ) {
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { close() }) { Text(stringResource(android.R.string.cancel)) }
+                        TextButton(onClick = { close() }) { Text(stringResource(R.string.cancel)) }
                         TextButton(onClick = { show(-1) }) { Text(stringResource(R.string.editor_settings)) }
                         TextButton(onClick = { testing = true }) { Text(stringResource(R.string.editor_test)) }
                         Button(onClick = { save(draft) }) { Text(stringResource(R.string.editor_save)) }
@@ -244,7 +245,7 @@ private fun Percent(label: Int, value: Int, range: IntRange = 10..100, change: (
     val title = stringResource(label)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Text("$value%", color = amber, style = MaterialTheme.typography.labelLarge)
+        Text("$value%", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
     }
     val state = remember(range) { SliderState(value.toFloat(), 0, range.first.toFloat()..range.last.toFloat()) }
     SideEffect { state.value = value.toFloat() }

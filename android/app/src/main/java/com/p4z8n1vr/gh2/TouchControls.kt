@@ -29,12 +29,11 @@ internal class TouchControls @JvmOverloads constructor(
     private val preview: Boolean = false,
 ) : View(context) {
     // Button order matches host/android_touch.h. Whammy is a separate axis.
-    private val labels = arrayOf("1", "2", "3", "4", "5", "↑", "↓", "★", "Start", "Whammy")
+    private val labels = resources.getStringArray(R.array.touch_labels)
     private val bar = TouchLayout.WHAMMY
-    private val colors = intArrayOf(
-        0x62E498, 0xFF696C, 0xFFE16A, 0x6DB8FF, 0xFFA755,
-        0xF0F1FF, 0xF0F1FF, 0xB5F3FF, 0xF0F1FF, 0xB5F3FF,
-    )
+    private val colors = resources.getIntArray(R.array.touch_colors)
+    private val fill = context.getColor(R.color.control_fill)
+    private val grid = context.getColor(R.color.grid)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
@@ -138,7 +137,7 @@ internal class TouchControls @JvmOverloads constructor(
         val area = geometry ?: return
         canvas.withTranslation(paddingLeft.toFloat(), paddingTop.toFloat()) {
             if (dragging && settings.snap) {
-                paint.color = 0x30FFFFFF
+                paint.color = grid
                 paint.strokeWidth = resources.displayMetrics.density
                 for (i in 0..(area.width / area.gridStep).toInt()) {
                     val x = i * area.gridStep
@@ -166,7 +165,7 @@ internal class TouchControls @JvmOverloads constructor(
             val gap = unit * 0.05f
             val radius = if (i < 5) unit / 2 else unit * 0.25f
             paint.style = Paint.Style.FILL
-            paint.color = if (down) color else 0xFF101018.toInt()
+            paint.color = if (down) color else fill
             paint.alpha = ((if (down) 255 else 160) * opacity).roundToInt()
             canvas.drawRoundRect(b.left + gap, b.top + gap, b.right - gap, b.bottom - gap, radius, radius, paint)
             paint.color = color

@@ -24,6 +24,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -780,6 +781,7 @@ namespace gh2
         VkShaderModule x360Vertex = VK_NULL_HANDLE;
         VkShaderModule x360Fragment = VK_NULL_HANDLE;
         VkPipeline x360Pipelines[kPipelineCount]{};
+        std::filesystem::path pipelineFile;
         VkPipelineCache pipelineCache = VK_NULL_HANDLE;
         std::unordered_map<const Shading *, GpuShading> shadings;
         std::shared_ptr<const TextureData> whiteCube;
@@ -1851,12 +1853,23 @@ namespace gh2
             return slot;
         }
 
-        // The cache every pipeline is made through, from pipelines.bin
-        // beside the settings where a run before this one left it. One from
-        // another driver or GPU reads as empty.
-        void openPipelineCache()
+        void openPipelineCache(const VkPhysicalDeviceProperties &properties)
         {
-            std::ifstream in(settings::besideSettings("pipelines.bin"), std::ios::binary);
+            // Keep driver data out of shared storage. main sets TMPDIR to the
+            // private files directory before starting Vulkan on Android.
+            std::string name = "pipelines-";
+            constexpr char hex[] = "0123456789abcdef";
+            for (uint8_t byte : properties.pipelineCacheUUID)
+            {
+                name += hex[byte >> 4];
+                name += hex[byte & 15];
+            }
+#ifdef __ANDROID__
+            pipelineFile = std::filesystem::temp_directory_path() / (name + ".bin");
+#else
+            pipelineFile = settings::besideSettings(name + ".bin");
+#endif
+            std::ifstream in(pipelineFile, std::ios::binary);
             const std::vector<char> data(std::istreambuf_iterator<char>(in), {});
             VkPipelineCacheCreateInfo info{VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO};
             info.initialDataSize = data.size();
@@ -1888,7 +1901,7 @@ namespace gh2
             std::vector<char> data(size);
             if (size == 0 || vkGetPipelineCacheData(device, pipelineCache, &size, data.data()) != VK_SUCCESS)
                 return;
-            std::ofstream out(settings::besideSettings("pipelines.bin"), std::ios::binary | std::ios::trunc);
+            std::ofstream out(pipelineFile, std::ios::binary | std::ios::trunc);
             out.write(data.data(), static_cast<std::streamsize>(size));
         }
 
@@ -3041,7 +3054,7 @@ namespace gh2
               s.createPass(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, false, false, s.targetPass) &&
               s.createDescriptorState() && s.createLayout()))
             return false;
-        s.openPipelineCache();
+        s.openPipelineCache(properties);
         if (!s.x360)
         {
             s.createPipelines();

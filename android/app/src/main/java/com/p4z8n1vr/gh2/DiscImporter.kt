@@ -2,7 +2,8 @@ package com.p4z8n1vr.gh2
 
 import android.app.Application
 import android.net.Uri
-import android.os.storage.StorageManager
+import android.os.Environment
+import android.os.FileObserver
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -15,21 +16,25 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 data class CopyProgress(val bytes: Long, val total: Long?)
 
 // Retain a single import across activity recreation without holding the Activity.
 class DiscImporter(private val app: Application) : AndroidViewModel(app) {
-    private val formats = setOf("iso", "bin", "chd")
-    private val directory = File(app.filesDir, "PUT_DISC_HERE")
-    private fun disc(format: String) = File(directory, "GH2.$format")
-    private fun staging(format: String) = File(app.filesDir, "incoming.$format")
-    private fun installed() = formats.map(::disc).filter { it.isFile }.maxByOrNull { it.lastModified() }
-
+    private val files = GameFiles(File(Environment.getExternalStorageDirectory(), "GH2"), app.filesDir)
+    val directory get() = files.root
+    private var observer: FileObserver? = null
+    private var scan: Job? = null
+    var access by mutableStateOf(false)
+        private set
+    var scanning by mutableStateOf(false)
+        private set
     private var job: Job? = null
     var image by mutableStateOf<File?>(null)
         private set
@@ -38,21 +43,70 @@ class DiscImporter(private val app: Application) : AndroidViewModel(app) {
     var error by mutableStateOf<Int?>(null)
         private set
 
-    init {
-        // Recover space if the process died during a multi-gigabyte copy.
-        formats.forEach { staging(it).delete() }
-        image = installed()
+    fun refresh() {
+        if (progress != null) return
+        access = Environment.isExternalStorageManager()
+        error = null
+        observer?.stopWatching()
+        scan?.cancel()
+        scanning = access
+        image = null
+        if (!access) return
+        scan = viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { files.prepare() }
+                val folders = listOf(directory, files.isoFolder).filter { it.isDirectory }
+                observer = object : FileObserver(folders, CLOSE_WRITE or MOVED_TO or MOVED_FROM or DELETE or CREATE or DELETE_SELF) {
+                    override fun onEvent(event: Int, path: String?) {
+                        if (path != null && (path.startsWith(".") ||
+                            (path != "ISO" && path.substringAfterLast('.').lowercase() !in files.formats))) return
+                        val source = this
+                        viewModelScope.launch {
+                            delay(350)
+                            if (observer === source && !(event == MOVED_TO && path == image?.name)) refresh()
+                        }
+                    }
+                }.also { it.startWatching() }
+                val (match, any) = withContext(Dispatchers.IO) {
+                    var any = false
+                    val match = files.candidates().firstOrNull { any = true; validate(it) }
+                    match to any
+                }
+                image = match
+                if (match == null && any) error = R.string.disc_error
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: LinkageError) {
+                error = R.string.library_error
+            } catch (e: Exception) {
+                error = R.string.folder_error
+            } finally {
+                if (currentCoroutineContext().isActive) scanning = false
+            }
+        }
+    }
+
+    override fun onCleared() {
+        observer?.stopWatching()
+    }
+
+    private fun validate(file: File): Boolean {
+        System.loadLibrary("SDL3")
+        System.loadLibrary("main")
+        return matchesBuild(file.absolutePath)
     }
 
     fun cancel() = job?.cancel()
 
     fun startImport(uri: Uri) {
-        if (progress != null) return
+        if (!access || progress != null) return
+        scan?.cancel()
+        scanning = false
         error = null
         progress = CopyProgress(0, null)
         job = viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { copyAndCheck(uri) }
+                image = withContext(Dispatchers.IO) { copyAndCheck(uri) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ImportFailure) {
@@ -64,13 +118,12 @@ class DiscImporter(private val app: Application) : AndroidViewModel(app) {
                 Log.w("Guitar Hero 2", "Disc import failed", e)
                 error = R.string.copy_error
             } finally {
-                image = installed()
                 progress = null
             }
         }
     }
 
-    private suspend fun copyAndCheck(uri: Uri) {
+    private suspend fun copyAndCheck(uri: Uri): File {
         val resolver = app.contentResolver
         val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         val (format, size) = resolver.query(uri, columns, null, null, null)?.use { cursor ->
@@ -80,14 +133,9 @@ class DiscImporter(private val app: Application) : AndroidViewModel(app) {
             val length = if (sizeColumn < 0 || cursor.isNull(sizeColumn)) null else cursor.getLong(sizeColumn)
             name.substringAfterLast('.', "").lowercase() to length?.takeIf { it > 0 }
         } ?: throw IOException()
-        if (format !in formats) throw ImportFailure(R.string.format_error)
-        if (size != null) {
-            val storage = app.getSystemService(StorageManager::class.java)
-            val volume = storage.getUuidForPath(app.filesDir)
-            if (size > storage.getAllocatableBytes(volume)) throw ImportFailure(R.string.space_error)
-        }
-
-        val tmp = staging(format)
+        if (format !in files.formats) throw ImportFailure(R.string.format_error)
+        if (size != null && size > directory.usableSpace) throw ImportFailure(R.string.space_error)
+        val tmp = File.createTempFile(".incoming", ".$format", directory)
         try {
             val input = resolver.openInputStream(uri) ?: throw IOException()
             input.use {
@@ -107,15 +155,9 @@ class DiscImporter(private val app: Application) : AndroidViewModel(app) {
                 }
             }
             currentCoroutineContext().ensureActive()
-            System.loadLibrary("SDL3")
-            System.loadLibrary("main")
-            if (!matchesBuild(tmp.absolutePath)) throw ImportFailure(R.string.disc_error)
-
+            if (!validate(tmp)) throw ImportFailure(R.string.disc_error)
             currentCoroutineContext().ensureActive()
-            directory.mkdirs()
-            // Both paths are on internal storage. Only publish a complete file.
-            if (!tmp.renameTo(disc(format))) throw IOException()
-            (formats - format).forEach { disc(it).delete() }
+            return files.publish(tmp, format)
         } finally {
             tmp.delete()
         }

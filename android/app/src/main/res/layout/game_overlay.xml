@@ -1,0 +1,13 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageButton
+        android:id="@+id/edit_controls"
+        android:layout_width="@dimen/editor_target"
+        android:layout_height="@dimen/editor_target"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="@dimen/editor_inset"
+        android:background="@drawable/editor_button"
+        android:src="@drawable/ic_edit"
+        android:contentDescription="@string/edit_controls" />
+</FrameLayout>

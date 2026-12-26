@@ -87,12 +87,18 @@ def check_apk(apk, tools, readelf):
     version = (APP.parent / "version.txt").read_text().strip()
     for key in ("package: name='com.p4z8n1vr.gh2'", f"versionCode='{count}'", f"versionName='{version}'",
                 "application-label:'Guitar Hero 2'", "minSdkVersion:'33'", "targetSdkVersion:'37'",
+                "uses-permission: name='android.permission.MANAGE_EXTERNAL_STORAGE'",
                 "launchable-activity: name='com.p4z8n1vr.gh2.MainActivity'",
                 "uses-feature: name='android.hardware.vulkan.version' version='4194304'"):
         require(key in manifest, f"Missing manifest value {key}")
     tree = subprocess.check_output([tools / "aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml", apk], text=True)
     activity = next((a for a in tree.split("E: activity (") if '"com.p4z8n1vr.gh2.GameActivity"' in a), "")
     require(re.search(r"android:screenOrientation\([^)]*\)=6\b", activity), "GameActivity needs sensorLandscape")
+    editor = next((a for a in tree.split("E: activity (") if '"com.p4z8n1vr.gh2.TouchEditorActivity"' in a), "")
+    for component in (activity, editor):
+        require('":game"' in component, "Game and editor must share the game process")
+    require(re.search(r"android:extractNativeLibs\([^)]*\)=.*(true|0xffffffff)", tree),
+            "Driver hooks must be extracted into nativeLibraryDir")
     check_jni(apk, tools)
     retail = (REPO / "assets/SLUS_214.47").read_bytes()
     with ZipFile(apk) as package:

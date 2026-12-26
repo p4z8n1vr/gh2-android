@@ -1,5 +1,4 @@
 <resources>
-    <color name="ink">#111014</color>
     <style name="LauncherTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ink</item>
         <item name="android:windowSplashScreenBackground">@color/ink</item>

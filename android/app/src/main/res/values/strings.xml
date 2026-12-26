@@ -1,16 +1,40 @@
 <resources>
     <string name="app_name" translatable="false">Guitar Hero 2</string>
-    <string name="game_title" translatable="false">Guitar\nHero 2</string>
-    <string name="disc_region" translatable="false">PS2  /  USA  ·  SLUS-21447</string>
-    <string name="import_help">Choose your US Guitar Hero II disc image (ISO, CHD or BIN). The app keeps a private copy on this device.</string>
-    <string name="choose">Choose disc image</string>
-    <string name="replace">Replace disc image</string>
-    <string name="copying">Importing disc image · %1$s copied</string>
-    <string name="ready">Ready to play · %1$s · %2$s</string>
+    <string name="disc_region">PLAYSTATION 2   /   USA</string>
+    <string name="game_id">SLUS-21447</string>
+    <string name="game_files">Game files</string>
+    <string name="import_help">Place your US disc image in the folder above or import an ISO, CHD or BIN file.</string>
+    <string name="access_help">Allow all files access so the game can create this folder, find your disc and save progress.</string>
+    <string name="grant">Allow file access</string>
+    <string name="settings_error">Open Android Settings and grant All files access to Guitar Hero 2.</string>
+    <string name="folder_error">Cannot use the GH2 folder. Check storage space and file access.</string>
+    <string name="choose">Import disc</string>
+    <string name="rescan">Rescan</string>
+    <string name="cancel">Cancel</string>
+    <string name="scanning">Checking disc images…</string>
+    <string name="copying">Importing disc · %1$s copied</string>
+    <string name="ready">%1$s · %2$s</string>
     <string name="play">Play</string>
     <string name="fast_boot">Skip intro</string>
-    <string name="hd_resolution">Render at 720p</string>
-    <string name="touch_controls">On-screen controls</string>
+    <string name="graphics">Graphics</string>
+    <string name="fps">Frame limit (FPS)</string>
+    <string name="height">Render resolution</string>
+    <string name="msaa">Anti-aliasing (MSAA)</string>
+    <string name="overlay">Performance overlay</string>
+    <string name="vsync">VSync</string>
+    <string name="wide">Widescreen</string>
+    <string name="display_help">Higher frame rates depend on your display, GPU and power settings.</string>
+    <string name="drivers">Vulkan driver</string>
+    <string name="system_driver">System driver</string>
+    <string name="driver_note">Optional custom drivers for compatible Adreno GPUs.</string>
+    <string name="install">Install driver ZIP</string>
+    <string name="driver_enable">Use %1$s</string>
+    <string name="driver_alert">Install a trusted driver?</string>
+    <string name="driver_warning">Drivers run native code with the same file access as this app. Only install a ZIP you trust for your GPU. An incompatible driver can prevent the game from starting.</string>
+    <string name="driver_error">Could not install this driver. Choose a compatible ARM64 ZIP containing meta.json and a Vulkan library.</string>
+    <string name="driver_busy">Installing driver…</string>
+    <string name="continue_action">Choose ZIP</string>
+    <string name="controls_title">How to play</string>
     <string-array name="touch_button_names">
         <item>Green fret, select</item>
         <item>Red fret, back</item>
@@ -23,7 +47,7 @@
         <item>Start, pause</item>
         <item>Whammy bar, slide right or tap for a full bend</item>
     </string-array>
-    <string name="controls">Green selects and red goes back. Hold one or more frets and tap ↑ or ↓ to strum. Slide right on Whammy to bend a sustained note. Tap ★ for Star Power. Gamepads and keyboards are also supported.</string>
+    <string name="controls">Green selects and red goes back. Hold one or more frets and tap ↑ or ↓ to strum. Slide right on Whammy to bend a sustained note. Tap ★ for Star Power. Tap the pencil in game to edit your layout. Connecting a gamepad hides the touch controls automatically.</string>
     <string name="format_error">Choose an ISO, CHD or BIN file.</string>
     <string name="space_error">Free up space for a full copy of the disc image and try again.</string>
     <string name="copy_error">Couldn’t copy the file. Check access and available storage, then try again.</string>

@@ -1,0 +1,20 @@
+<resources>
+    <color name="ink">#101015</color>
+    <color name="surface">#1D1C23</color>
+    <color name="raised">#2C2A33</color>
+    <color name="amber">#FFBA60</color>
+    <color name="muted">#CCC5D0</color>
+    <color name="accent">#603D21</color>
+    <color name="plum">#462237</color>
+    <color name="white">#FFFFFF</color>
+    <color name="editor_button">#99101018</color>
+    <color name="control_fill">#101018</color>
+    <color name="grid">#30FFFFFF</color>
+    <color name="green">#62E498</color>
+    <color name="red">#FF696C</color>
+    <color name="yellow">#FFE16A</color>
+    <color name="blue">#6DB8FF</color>
+    <color name="orange">#FFA755</color>
+    <color name="strum">#F0F1FF</color>
+    <color name="star">#B5F3FF</color>
+</resources>
