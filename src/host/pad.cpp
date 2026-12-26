@@ -16,7 +16,7 @@
 #include "dev/timing.h"
 #include "guest.h"
 #include "hook.h"
-#include "host/bindings.h"
+#include "host/android_touch.h"
 #include "host/input.h"
 #include "host/log.h"
 #include "host/song_log.h"
@@ -63,15 +63,14 @@ namespace gh2
                 // Its seat's guitar, idle until a device sits in it; a
                 // gamepad in a song lets go of D-Left, so GH2 reads it as
                 // the analog pad it is and plays it as one.
-                const HostPad pad = hostPad(port);
-                uint16_t pressed = static_cast<uint16_t>(pad.pressed | (pad.joypad ? 0u : pad::kLeft));
+                const HostPad pad = input::readGamePad(port);
                 if (port == 0)
                 {
                     if (timing::on())
                         timePress(pad);
                 }
                 // The stub wants buttons active low.
-                ps2_stubs::setPadOverrideState(static_cast<uint16_t>(~pressed), pad.lx, pad.ly, pad.rx, pad.ry);
+                ps2_stubs::setPadOverrideState(input::libpadButtons(pad), pad.lx, pad.ly, pad.rx, pad.ry);
                 ps2_stubs::scePadRead(rdram, ctx, runtime);
             }
             else

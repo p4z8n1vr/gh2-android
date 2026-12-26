@@ -260,6 +260,8 @@ internal class TouchControls @JvmOverloads constructor(
             reset()
             return true
         }
+        // Deliver slides between frets without waiting for the next UI frame.
+        if (!preview && event.actionMasked == MotionEvent.ACTION_DOWN) requestUnbufferedDispatch(event)
         val released = when (event.actionMasked) {
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> event.actionIndex
             else -> -1
@@ -290,12 +292,12 @@ internal class TouchControls @JvmOverloads constructor(
         val next = input.mask
         val bend = input.whammy
         if (next != held || bend != whammy) {
+            if (!preview) setButtons(next, bend)
             if (settings.haptics && ((next and held.inv()) != 0 || (bend > 0f && whammy == 0f))) {
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             }
             held = next
             whammy = bend
-            if (!preview) setButtons(next, bend)
             invalidate()
         }
         return true

@@ -3,6 +3,9 @@
 #include "addresses.h"
 #include "disc/ark.h"
 #include "guest.h"
+#include "host/android_touch.h"
+#include "Stubs/Pad.h"
+#include <jni.h>
 #include "ps2_runtime_macros.h"
 #include "ps2_recompiled_functions.h"
 #include "runtime/ps2_disc_image.h"
@@ -15,6 +18,57 @@
 #include <memory>
 #include <thread>
 #include <vector>
+
+extern "C" void Java_com_p4z8n1vr_gh2_TouchControls_setButtons(JNIEnv *, jobject, jint, jfloat);
+
+// Exercise the APK's JNI input and the runtime's real scePadRead without
+// rendering any venue frames or polling SDL between taps.
+static void checkTouchPort()
+{
+    using namespace gh2;
+    R5900Context state{};
+    auto *ctx = &state;
+    std::array<uint8_t, 512> ram{};
+    constexpr uint32_t data = 128;
+    SET_GPR_U32(ctx, 6, data);
+    ps2_stubs::scePadPortOpen(ram.data(), ctx, nullptr);
+    assert(GPR_U32(ctx, 2) == 1);
+    SET_GPR_U32(ctx, 6, 1);
+    ps2_stubs::scePadSetMainMode(ram.data(), ctx, nullptr);
+    SET_GPR_U32(ctx, 6, data);
+    auto send = [](int bits, float whammy = 0) {
+        Java_com_p4z8n1vr_gh2_TouchControls_setButtons(nullptr, nullptr, bits, whammy);
+    };
+    auto check = [&](uint16_t bits, int ly = 128) {
+        const HostPad port = input::readGamePad(0);
+        ps2_stubs::setPadOverrideState(input::libpadButtons(port), port.lx, port.ly, port.rx, port.ry);
+        ps2_stubs::scePadRead(ram.data(), ctx, nullptr);
+        assert(GPR_U32(ctx, 2) == 1 && ram[data + 1] == 0x73);
+        const uint16_t pressed = static_cast<uint16_t>(~(ram[data + 2] | (ram[data + 3] << 8)));
+        assert(pressed == (bits | pad::kLeft) && ram[data + 7] == ly);
+    };
+    send(1);
+    songScreen(SongScreen::kPlaying);
+    check(pad::kR2);
+    send(1 | 4 | 64, .5f);
+    send(2 | 8);
+    send(2 | 8 | 32);
+    send(0);
+    assert(input::readGamePad(1).pressed == 0);
+    assert(hostPad().pressed == 0);
+    check(pad::kR2 | pad::kTriangle | pad::kDown, 64);
+    check(pad::kCircle | pad::kCross | pad::kUp);
+    check(0);
+    send(16);
+    check(pad::kSquare);
+    check(pad::kSquare);
+    send(-1);
+    check(0);
+    songScreen(SongScreen::kOther);
+    ps2_stubs::scePadPortClose(ram.data(), ctx, nullptr);
+    ps2_stubs::clearPadOverrideState();
+    std::cout << "ARM64 touch to libpad passed" << std::endl;
+}
 
 static void checkLeafFunctions()
 {
@@ -121,6 +175,7 @@ int main(int argc, char **argv)
 {
     if (argc < 2 || argc > 3)
         return 2;
+    checkTouchPort();
     checkLeafFunctions();
     unsigned populated = 0;
     for (uint32_t i = 0; i < g_ps2RecompiledFunctionTableSlotCount; ++i)

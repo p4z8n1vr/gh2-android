@@ -1,8 +1,8 @@
-// The keyboard and every connected controller, read through SDL, each into
-// a seat's PS2 guitar.
+// SDL reads the keyboard and controllers. During songs the guest reads
+// Android touch input directly, independent of the Vulkan presentation rate.
 //
 // Each poll reads every device into its actions (sdl_devices.cpp, the
-// touch and keyboard through the layout in layouts.cpp), moves the seats by them (seats.cpp), or on the
+// keyboard through layouts.cpp), moves the seats by them (seats.cpp), or on the
 // Controllers screen shows them there instead (device_screen.cpp), then
 // gives each seat's port what its device holds. A seat reads one device and nothing else, so a
 // controller nobody holds (a resting whammy, a drifting stick) never plays.
@@ -17,7 +17,7 @@
 #include "input.h"
 
 #include "dev/timing.h"
-#include "host/bindings.h"
+#include "host/android_touch.h"
 #include "host/device.h"
 #include "host/device_screen.h"
 #include "host/devices.h"
@@ -41,7 +41,6 @@
 #include <utility>
 #include <vector>
 
-#include "host/android_touch.h"
 #include <jni.h>
 
 static gh2::input::TouchButtons s_touch;
@@ -65,16 +64,19 @@ namespace gh2
         std::atomic<int> s_practiceSteps{0};   // arrow presses not yet taken
         bool s_arrowWas[2] = {};               // left and right, the host thread's
 
-        // A song is up, holding the seats.
+        std::atomic<SongScreen> s_songScreen{SongScreen::kOther};
+
+        // The fretboard can be live before the first venue frame or while
+        // a venue is skipped. Keep input in playing mode throughout.
         bool songUp()
         {
-            return s_locked.load(std::memory_order_relaxed) || s_practicing.load(std::memory_order_relaxed);
+            return s_songScreen.load(std::memory_order_relaxed) == SongScreen::kPlaying ||
+                   s_locked.load(std::memory_order_relaxed) || s_practicing.load(std::memory_order_relaxed);
         }
         std::atomic<bool> s_playersStep{false};
         std::atomic<bool> s_menuJoins{false};
         std::atomic<bool> s_seatsHeld{false};
         std::atomic<int> s_dropSeat{-1};
-        std::atomic<SongScreen> s_songScreen{SongScreen::kOther};
         // The seats as the last poll left them, for any thread.
         std::atomic<bool> s_away[kSeats] = {};   // a seated device not plugged in
         std::atomic<bool> s_filled[kSeats] = {}; // a device in it, for seatPlugged
@@ -87,6 +89,7 @@ namespace gh2
 
         std::mutex s_mutex;
         HostPad s_pads[kSeats];
+        int s_touchSeat = 0;
         std::string s_seatNames[kSeats]; // for seatHas
         std::string s_seatLabels[kSeats];
         std::string s_seatDevices[kSeats]; // for seatDevice
@@ -149,25 +152,6 @@ namespace gh2
             return s_menuJoins.load(std::memory_order_relaxed) ? Mode::kJoin : Mode::kMenu;
         }
 
-        // Each action on a DualShock, as GH2's joypad layout takes it
-        // (config/beatmatch_controller.dta, joypad): frets L2 L1 R1 R2 X,
-        // star power on Select; tilt is a guitar's alone.
-        constexpr uint16_t kJoypadButtons[kActionCount] = {
-            pad::kL2, pad::kL1, pad::kR1, pad::kR2, pad::kCross, pad::kUp, pad::kDown, pad::kStart, pad::kSelect, 0, 0,
-        };
-
-        // The guitar's buttons, or with `joypad` a DualShock's.
-        HostPad padOf(const std::array<float, kActionCount> &held, bool joypad = false)
-        {
-            HostPad pad;
-            pad.joypad = joypad;
-            for (int a = 0; a < kActionCount; ++a)
-                if (held[a] > kHeld)
-                    pad.pressed |= joypad ? kJoypadButtons[a] : kActions[a].button;
-            pad.ly = static_cast<uint8_t>(std::lround(128.0f * (1.0f - held[kWhammy])));
-            return pad;
-        }
-
         // A guitar's buttons in a menu, green picking and red backing out;
         // with `joypad`, in a song's own menus GH2 reads as a DualShock's,
         // green as X and red as Triangle, the other frets nothing there.
@@ -206,8 +190,8 @@ namespace gh2
         std::vector<Read> reads;
         const bool *keys = SDL_GetKeyboardState(nullptr);
         std::array<bool, SDL_SCANCODE_COUNT> combined{};
-        float touchWhammy = 0;
-        if (s_open && s_touch.poll(combined, currentMode() == Mode::kPlaying, touchWhammy))
+        const Mode mode = currentMode();
+        if (s_open && mode != Mode::kPlaying && s_touch.pollMenu(combined))
         {
             for (size_t i = 0; i < combined.size(); ++i)
                 combined[i] = combined[i] || keys[i];
@@ -233,16 +217,11 @@ namespace gh2
                                    : padOf(r.held).pressed;
             }
         for (Read &r : reads)
-        {
-            if (r.keyboard())
-                r.held[kWhammy] = std::max(r.held[kWhammy], touchWhammy);
             r.buttons = padOf(r.held).pressed;
-        }
 
         // On the Controllers screen devices only show there. Leaving it,
         // nothing held there plays until let go: red held to leave would
         // back out of the menu under it.
-        const Mode mode = currentMode();
         if (mode == Mode::kControllers)
             screenPoll(reads, keys, s_modeWas != Mode::kControllers, s_seats);
         s_seats.leave(s_dropSeat.exchange(-1, std::memory_order_relaxed));
@@ -427,6 +406,7 @@ namespace gh2
                     menu.shown[static_cast<size_t>(a)] = shown(p1->gamepad, p1->profile[static_cast<size_t>(a)].front());
         std::lock_guard<std::mutex> lock(s_mutex);
         s_menu = menu;
+        s_touchSeat = to;
         const std::array<std::string, kSeats> devicesWas = std::to_array(s_seatDevices);
         for (int seat = 0; seat < kSeats; ++seat)
         {
@@ -504,6 +484,17 @@ namespace gh2
         return seat >= 0 && seat < kSeats ? s_pads[seat] : HostPad{};
     }
 
+    HostPad input::readGamePad(int seat)
+    {
+        std::lock_guard lock(s_mutex);
+        if (seat < 0 || seat >= kSeats)
+            return {};
+        HostPad result = s_pads[seat];
+        if (seat == s_touchSeat)
+            s_touch.applyTo(result);
+        return result;
+    }
+
     bool seatPlugged(int seat)
     {
         if (seat < 0 || seat >= kSeats)
@@ -537,6 +528,7 @@ namespace gh2
 
     void songScreen(SongScreen screen)
     {
+        s_touch.setPlaying(screen == SongScreen::kPlaying);
         s_songScreen.store(screen, std::memory_order_relaxed);
     }
 
