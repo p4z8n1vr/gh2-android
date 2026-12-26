@@ -67,8 +67,11 @@ lingkungan berikut dari penyimpanan rahasia lokal atau CI.
 | `GH2_KEY_ALIAS` | Alias kunci rilis |
 | `GH2_KEY_PASSWORD` | Kata sandi kunci rilis |
 
-Dengan konfigurasi lengkap, Gradle menghasilkan APK bertanda tangan di
-`app/build/outputs/apk/release/app-release.apk`. Tanpa keempat variabel,
+Dengan konfigurasi lengkap, Gradle menandatangani APK rilis dengan skema
+V1, V2, dan V3 di `app/build/outputs/apk/release/app-release.apk`.
+Jalankan `./verify-apk.py --release` untuk memeriksa ketiga skema.
+Pemeriksaan tanda tangan dimulai dari API 23 agar mencakup V1 dan V2.
+Versi minimum aplikasi tetap API 33. Tanpa keempat variabel,
 Gradle menghasilkan `app-release-unsigned.apk`. Konfigurasi yang hanya
 terisi sebagian akan ditolak. Simpan keystore di luar repositori.
 

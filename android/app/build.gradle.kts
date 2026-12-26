@@ -84,6 +84,9 @@ android {
             storePassword = signingEnv.getValue("GH2_KEYSTORE_PASSWORD")
             keyAlias = signingEnv.getValue("GH2_KEY_ALIAS")
             keyPassword = signingEnv.getValue("GH2_KEY_PASSWORD")
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
         buildTypes.getByName("release").signingConfig = releaseKey
     }

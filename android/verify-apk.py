@@ -68,7 +68,18 @@ def check_jni(apk, tools):
 def check_apk(apk, tools, readelf, unsigned):
     subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
     if not unsigned:
-        subprocess.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
+        command = [tools / "apksigner", "verify", "--verbose"]
+        release = apk.name == "app-release.apk"
+        if release:
+            # Include API 23 and 24 in verification so apksigner checks v1 and v2
+            # even when the manifest's minimum API already supports v3.
+            command.extend(["--min-sdk-version", "23"])
+        report = subprocess.check_output([*command, apk], text=True)
+        print(report, end="")
+        if release:
+            for scheme in ("v1", "v2", "v3"):
+                require(re.search(rf"^Verified using {scheme} scheme .*: true$", report, re.M),
+                        f"Missing or invalid {scheme} signature")
     manifest = subprocess.check_output([tools / "aapt2", "dump", "badging", apk], text=True)
     count = subprocess.check_output(["git", "rev-list", "--count", "HEAD"], cwd=REPO, text=True).strip()
     version = (APP.parent / "version.txt").read_text().strip()
