@@ -343,6 +343,9 @@ set(GHC_GAME_SOURCES
     src/host/sdl_devices.cpp
     src/host/seats.cpp
     src/host/boot_picture.cpp
+    src/host/frontend.cpp
+    src/host/gles_frontend.cpp
+    src/host/gles_renderer.cpp
     src/host/vulkan_frontend.cpp
     src/host/vma.cpp
     src/host/scene_renderer.cpp
@@ -394,7 +397,12 @@ ghc_shader(post.frag post_frag kPostFrag)
 ghc_shader(post.frag post_ms_frag kPostMsFrag -DMULTISAMPLED)
 ghc_shader(motion.vert motion_vert kMotionVert)
 ghc_shader(motion.frag motion_frag kMotionFrag)
-add_custom_target(GHClassic_shaders DEPENDS ${GHC_SHADER_HEADERS})
+find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+set(GHC_GLES_HEADER "${GHC_SHADER_DIR}/gles_shaders.h")
+add_custom_command(OUTPUT "${GHC_GLES_HEADER}"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gles_shaders.py" "${GHC_GLES_HEADER}"
+    DEPENDS tools/gles_shaders.py src/host/shaders/mesh.vert src/host/shaders/mesh.frag VERBATIM)
+add_custom_target(GHClassic_shaders DEPENDS ${GHC_SHADER_HEADERS} "${GHC_GLES_HEADER}")
 add_dependencies(GHClassic GHClassic_shaders)
 target_include_directories(GHClassic PRIVATE "${GHC_SHADER_DIR}")
 
@@ -416,7 +424,6 @@ file(READ src/content/guitar_copy.dta GHC_GUITAR_COPY_DTA)
 file(READ src/hub/preshow_picks.dta GHC_PRESHOW_PICKS_DTA)
 # The menus' rules (config/menus.toml), checked and written out for the
 # shared scripts (src/ui/dta/shared/) that apply them.
-find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
 file(MAKE_DIRECTORY "${GHC_DTA_DIR}")
 execute_process(
     COMMAND "${Python3_EXECUTABLE}" tools/menus.py config/menus.toml "${GHC_DTA_DIR}/menu_rules.dta"
@@ -583,6 +590,7 @@ target_link_libraries(GHClassic PRIVATE
     miniz
     ps2_runtime
     SDL3::SDL3
+    GLESv3
     volk::volk
     vk-bootstrap::vk-bootstrap
     GPUOpen::VulkanMemoryAllocator

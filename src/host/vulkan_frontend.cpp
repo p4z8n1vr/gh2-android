@@ -1,6 +1,5 @@
 #include "host/vulkan_frontend.h"
 
-#include "host/audio.h"
 #include "host/boot_picture.h"
 #include "dev/timing.h"
 #include "host/input.h"
@@ -133,26 +132,6 @@ namespace gh2
         std::optional<boot_picture::Picture> bootPicture;
         bool bootDrawn = false;
         std::chrono::nanoseconds gamePeriod{16667000};
-
-        // The game's frame rate from settings, as the runtime's vblank: one
-        // game frame a vblank.
-        void applyFrameRate(PS2Runtime &runtime)
-        {
-            float displayHz = 0.0f;
-            if (const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window)))
-                displayHz = mode->refresh_rate;
-            // No cap is as fast as the game thread goes: the scheduler's
-            // shortest period. With vsync, never past what the display shows.
-            float hz = static_cast<float>(settings::get(settings::kFrameRateCap));
-            if (hz == 0.0f)
-                hz = 1000.0f;
-            if (settings::get(settings::kVsync) && displayHz > 0.0f)
-                hz = std::min(hz, displayHz);
-            // frame_step replays at most four PS2 frames in one of ours.
-            hz = std::max(hz, 15.0f);
-            gamePeriod = std::chrono::nanoseconds(static_cast<int64_t>(1e9 / hz));
-            runtime.eeScheduler().setVBlankPeriod(gamePeriod);
-        }
 
         SceneRenderer scene;
 
@@ -615,11 +594,6 @@ namespace gh2
         State &s = *m_state;
         s.frameLog.open();
 
-        if (!SDL_Init(SDL_INIT_VIDEO))
-        {
-            std::cerr << "[sdl] init: " << SDL_GetError() << std::endl;
-            return false;
-        }
         SDL_WindowFlags flags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
         const int width = settings::get(settings::kWidescreen) ? kWindowWidthWide : kWindowWidth;
         s.window = SDL_CreateWindow(title, width, kWindowHeight, flags);
@@ -633,7 +607,10 @@ namespace gh2
         SDL_SyncWindow(s.window);
 
         // The window loaded the Vulkan library; volk takes its entry point.
-        volkInitializeCustom(reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr()));
+        const auto entry = reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr());
+        if (!entry)
+            return false;
+        volkInitializeCustom(entry);
         Uint32 extensionCount = 0;
         const char *const *extensions = SDL_Vulkan_GetInstanceExtensions(&extensionCount);
         auto instance = vkb::InstanceBuilder(vkGetInstanceProcAddr)
@@ -752,9 +729,7 @@ namespace gh2
         s.bootPicture = boot_picture::kept();
         if (!s.presentBootPicture())
             return false;
-        openInput();
-        openAudio();
-        s.applyFrameRate(runtime);
+        s.gamePeriod = applyFrameRate(runtime, s.window);
         return true;
     }
 
@@ -790,7 +765,7 @@ namespace gh2
             if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
                 s.swapchainStale = true;
             if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED || event.type == SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED)
-                s.applyFrameRate(runtime);
+                s.gamePeriod = applyFrameRate(runtime, s.window);
             if (event.type == SDL_EVENT_JOYSTICK_ADDED || event.type == SDL_EVENT_JOYSTICK_REMOVED)
                 devicesChanged = true;
         }
@@ -811,7 +786,7 @@ namespace gh2
                 return false;
             }
             s.swapchainStale = true;
-            s.applyFrameRate(runtime);
+            s.gamePeriod = applyFrameRate(runtime, s.window);
         }
         // The free camera looks about with the mouse, which stays in the
         // window, unseen, for as long as it flies.
@@ -1054,8 +1029,6 @@ namespace gh2
         if (!m_state)
             return;
         State &s = *m_state;
-        // A song still on gets its line while its GPU memory is all there.
-        song_log::quit();
         if (perf::logging())
             std::cerr << s.times.summary();
         if (s.device.device != VK_NULL_HANDLE)
@@ -1081,11 +1054,8 @@ namespace gh2
             vkb::destroy_surface(s.instance, s.surface);
         if (s.instance.instance != VK_NULL_HANDLE)
             vkb::destroy_instance(s.instance);
-        closeAudio();
-        closeInput();
         if (s.window)
             SDL_DestroyWindow(s.window);
-        SDL_Quit();
         m_state.reset();
     }
 }

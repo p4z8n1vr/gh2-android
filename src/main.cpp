@@ -2,7 +2,7 @@
 #include "disc/disc.h"
 #include "host/log.h"
 #include "host/song_log.h"
-#include "host/vulkan_frontend.h"
+#include "host/frontend.h"
 #include "settings/settings.h"
 #include "ui/fast_boot.h"
 #include "ps2_runtime.h"
@@ -48,6 +48,7 @@ int main(int argc, char *argv[])
     std::filesystem::path root, discPath, driver;
     std::string nativeDir;
     gh2::RenderSize renderSize;
+    auto renderer = gh2::Renderer::Auto;
     bool fastBoot = false, vsync = true, widescreen = true;
     int fps = 60, samples = 4, overlay = 0;
     for (int i = 1; i < argc; ++i)
@@ -61,6 +62,18 @@ int main(int argc, char *argv[])
             widescreen = false;
         else if (arg == "--data" && i + 1 < argc)
             root = argv[++i];
+        else if (arg == "--renderer" && i + 1 < argc)
+        {
+            const std::string choice = argv[++i];
+            if (choice == "auto")
+                renderer = gh2::Renderer::Auto;
+            else if (choice == "vulkan")
+                renderer = gh2::Renderer::Vulkan;
+            else if (choice == "opengl")
+                renderer = gh2::Renderer::OpenGL;
+            else
+                return fail("Unknown renderer.");
+        }
         else if (arg == "--driver" && i + 2 < argc)
         {
             nativeDir = argv[++i];
@@ -96,7 +109,7 @@ int main(int argc, char *argv[])
     std::atexit(closeLog);
     gh2::log::system();
 
-    if (!driver.empty())
+    if (renderer != gh2::Renderer::OpenGL && !driver.empty())
     {
         // Keep the module loaded for the lifetime of the game's process.
         // SDL must use the same vkGetInstanceProcAddr for every recreated surface.
@@ -107,7 +120,11 @@ int main(int argc, char *argv[])
         const auto directory = driver.parent_path().string() + "/";
         if (!open || !open(nativeDir.c_str(), directory.c_str(), driver.filename().c_str()) ||
             !SDL_SetHint(SDL_HINT_VULKAN_LIBRARY, module))
-            return fail("Custom Vulkan driver failed to load. Select System driver in the launcher.");
+        {
+            if (renderer == gh2::Renderer::Vulkan)
+                return fail("Custom Vulkan driver failed to load. Select System driver in the launcher.");
+            std::cerr << "[video] Custom driver unavailable, trying system Vulkan" << std::endl;
+        }
     }
     const auto apply = [](gh2::settings::Key key, int value) {
         if (gh2::settings::get(key) != value)
@@ -131,9 +148,9 @@ int main(int argc, char *argv[])
     // SDLActivity's Java-created thread has a small stack.
     auto instance = std::make_unique<PS2Runtime>();
     PS2Runtime &runtime = *instance;
-    runtime.setHostFrontend(std::make_unique<gh2::VulkanFrontend>(renderSize));
+    runtime.setHostFrontend(gh2::frontend(renderer, renderSize));
     if (!runtime.initialize("Guitar Hero 2"))
-        return fail("Guitar Hero 2 could not open its window. It needs a GPU with Vulkan.");
+        return fail("Could not start the selected renderer. Check GHClassic.log or change Graphics → Renderer.");
 
     // The disc serves cdrom0: in place of the ELF's directory.
     PS2Runtime::IoPaths discPaths = PS2Runtime::getIoPaths();

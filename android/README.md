@@ -1,6 +1,7 @@
 # Android guide
 
-Guitar Hero 2 runs as an ARM64 Android app with a Vulkan renderer. The launcher
+Guitar Hero 2 runs as an ARM64 Android app with Vulkan and OpenGL ES renderers.
+The launcher
 and game use separate processes so that each launch starts with fresh game
 state. The application ID is `com.p4z8n1vr.gh2`.
 
@@ -57,6 +58,7 @@ and pencil. Disconnect it to resume touch input.
 
 | Setting | Options |
 | --- | --- |
+| Renderer | Auto (default), Vulkan or OpenGL |
 | Frame limit | 30, 60 (default), 90 or 120 FPS |
 | Render resolution | Native display, 480p, 720p (default), 1080p or 1440p |
 | MSAA | Off, 2×, 4× (default) or 8×, subject to GPU support |
@@ -67,6 +69,19 @@ and pencil. Disconnect it to resume touch input.
 The launcher requests a compatible display mode. VSync, Android power policy,
 thermal limits and GPU load can reduce the actual frame rate. Use the FPS
 overlay to check frame pacing. Try 720p and lower MSAA if gameplay stutters.
+
+### Choosing a renderer
+
+**Graphics → Renderer** saves your selection for the next launch. **Auto**
+tries Vulkan 1.0 first and falls back to OpenGL ES 3.1 if Vulkan fails to
+initialize. If a custom driver cannot load, Auto tries system Vulkan first.
+An explicit selection uses only that renderer. To troubleshoot artifacts or
+a crash during play, change the renderer in the launcher and restart the game.
+
+**OpenGL** uses the system OpenGL ES driver and the PS2 lighting path.
+The launcher hides Vulkan driver controls and retains your selection for
+later. Xbox 360 lighting, post-processing and GPU pass timings are Vulkan
+features. Both renderers support display scaling, MSAA and the FPS overlay.
 
 ### Custom Vulkan drivers
 
@@ -154,13 +169,15 @@ Run from `android/` after building the corresponding variants.
 ./verify-apk.py --release
 ./test-arm64.sh
 ./test-vulkan.sh
+./test-gles.sh
 ```
 
 - Unit tests exercise touch input, layout persistence, file discovery, save migration, launch arguments and driver archive validation.
 - APK checks cover the manifest, version, signing schemes, JNI descriptors, ARM64 exports, 16 KiB alignment, shaders and exclusion of retail game files. Release verification starts at API 23 to check V1 and V2 as well as V3.
 - On Linux x86-64, the ARM64 test uses `qemu-aarch64` from qemu-user or `QEMU_AARCH64`. It checks translated dispatch, boot, input, saves, memory cards and chart handling. With `assets/GH2.iso` or an absolute path in `GHC_TEST_DISC`, it also validates the image and compares the in-memory archive index with `GEN/MAIN.HDR`. Optional tools `genisoimage` and `chdman` enable synthetic image tests.
 - The Vulkan test uses the Android shaders and a host Vulkan driver. It checks twelve offscreen frames, including reduced depth-format and sample-count support. It uses SDK Emulator SwiftShader when available, or a driver selected by `VK_DRIVER_FILES`.
+- The OpenGL ES test needs EGL and GLES development libraries. It uses a surfaceless EGL context to check depth, orientation, lighting, textures, screen copies, MSAA and presentation. Set `LIBGL_ALWAYS_SOFTWARE=1` to use Mesa software rendering.
 
-On a physical device, test permission changes, automatic disc detection,
+On a physical device, test all three renderer choices, permission changes, automatic disc detection,
 controller hot-plugging, editor save and resume, driver switching, audio sync,
 frame pacing and progress after a cold start.

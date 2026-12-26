@@ -53,11 +53,22 @@ class LauncherTest {
         val root = disc.parentFile!!
         val system = GameOptions().arguments(root, disc, "/libs", null).toList()
         assertEquals(listOf("--data", root.path, "--fps", "60", "--height", "720", "--msaa", "4",
-            "--overlay", "0", disc.path), system)
-        val custom = GameOptions(120, 1080, 2, 3, vsync = false, wide = false, fastBoot = true)
+            "--overlay", "0", "--renderer", "auto", disc.path), system)
+        val custom = GameOptions(120, 1080, 2, 3, vsync = false, wide = false, fastBoot = true,
+            renderer = Renderer.VULKAN)
         assertEquals(listOf("--data", root.path, "--fps", "120", "--height", "1080", "--msaa", "2",
-            "--overlay", "3", "--no-vsync", "--classic-aspect", "--fast-boot", "--driver", "/libs",
+            "--overlay", "3", "--renderer", "vulkan", "--no-vsync", "--classic-aspect", "--fast-boot", "--driver", "/libs",
             "/private/vk.so", disc.path), custom.arguments(root, disc, "/libs", File("/private/vk.so")).toList())
+    }
+
+    @Test fun openGlSkipsTheVulkanDriver() {
+        val root = File("/storage/emulated/0/GH2")
+        val disc = root.resolve("disc.iso")
+        val options = GameOptions(renderer = Renderer.fromPreference("opengl"))
+        val args = options.arguments(root, disc, "/libs", File("/private/vk.so"))
+        assertEquals(listOf("--renderer", "opengl", disc.path), args.takeLast(3))
+        assertEquals(Renderer.AUTO, Renderer.fromPreference(null))
+        assertEquals(Renderer.AUTO, Renderer.fromPreference("unknown"))
     }
 
     private fun archive(name: String, library: ByteArray, metadata: ByteArray = "{}".toByteArray()) =

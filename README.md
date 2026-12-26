@@ -2,13 +2,13 @@
 
 An experimental ARM64 port of the US PlayStation 2 release of *Guitar Hero II*.
 PS2Recomp translates the game executable to C++ at build time. The Android
-runtime uses SDL3 and Vulkan, with a Kotlin launcher built in Jetpack Compose
-and Material 3.
+runtime uses SDL3 with Vulkan or OpenGL ES. The Kotlin launcher uses Jetpack
+Compose and Material 3.
 
 | Requirement | Supported configuration |
 | --- | --- |
 | Android | Android 13 or later, 64-bit ARM |
-| Graphics | Vulkan 1.0 or later |
+| Graphics | Vulkan 1.0+ or OpenGL ES 3.1+ |
 | Game | US PS2 release, `SLUS-21447`, in ISO, BIN or CHD format |
 | Input | Touchscreen, gamepad or keyboard |
 
@@ -22,7 +22,11 @@ and Material 3.
 Touch controls use automatic strumming. Tap a fret to play, tap several
 together for a chord or hold to sustain a note.
 
-Start with the system Vulkan driver and the default 60 FPS cap. The launcher
+Under **Graphics → Renderer**, **Auto** tries Vulkan first and switches to
+OpenGL ES if Vulkan fails to initialize. Select **Vulkan** or **OpenGL** to
+use a specific renderer on every launch.
+
+Start with the default 60 FPS cap. The launcher
 also offers 30, 90 and 120 FPS limits, render resolution, anti-aliasing, VSync,
 widescreen, a performance overlay and optional custom drivers for compatible
 Adreno devices. Actual frame rates depend on the device.

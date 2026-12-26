@@ -17,6 +17,8 @@
     <string name="play">Play</string>
     <string name="fast_boot">Skip intro</string>
     <string name="graphics">Graphics</string>
+    <string name="renderer">Renderer</string>
+    <string name="renderer_help">Auto tries Vulkan first and switches to OpenGL ES 3.1 if Vulkan cannot start.</string>
     <string name="fps">Frame limit (FPS)</string>
     <string name="height">Render resolution</string>
     <string name="msaa">Anti-aliasing (MSAA)</string>

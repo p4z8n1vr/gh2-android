@@ -8,6 +8,9 @@
         <item>@color/blue</item><item>@color/orange</item><item>@color/strum</item>
         <item>@color/strum</item><item>@color/star</item><item>@color/strum</item><item>@color/star</item>
     </array>
+    <string-array name="renderer_labels">
+        <item>Auto</item><item>Vulkan</item><item>OpenGL</item>
+    </string-array>
     <string-array name="fps_labels">
         <item>30</item><item>60</item><item>90</item><item>120</item>
     </string-array>

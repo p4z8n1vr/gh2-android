@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun loadOptions() = GameOptions(
+        renderer = Renderer.fromPreference(prefs.getString("renderer", null)),
         fps = prefs.getInt("fps", 60),
         height = prefs.getInt("height", if (prefs.getBoolean("hd", true)) 720 else 0),
         samples = prefs.getInt("samples", 4),
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
     )
 
     private fun saveOptions(options: GameOptions) = prefs.edit {
+        putString("renderer", options.renderer.argument)
         putInt("fps", options.fps)
         putInt("height", options.height)
         putInt("samples", options.samples)
@@ -105,7 +107,8 @@ class MainActivity : ComponentActivity() {
                 }
                 val graphics: @Composable () -> Unit = {
                     GraphicsPanel(options) { options = it; saveOptions(it) }
-                    DriverPanel(drivers) { driverPicker.launch(arrayOf("*/*")) }
+                    if (options.renderer != Renderer.OPENGL)
+                        DriverPanel(drivers) { driverPicker.launch(arrayOf("*/*")) }
                 }
                 Surface(Modifier.fillMaxSize()) {
                     BoxWithConstraints(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
@@ -209,6 +212,10 @@ private fun DiscPanel(importer: DiscImporter, blocked: Boolean, grant: () -> Uni
 @Composable
 private fun GraphicsPanel(options: GameOptions, update: (GameOptions) -> Unit) {
     Panel(R.string.graphics) {
+        Choice(R.string.renderer, R.array.renderer_labels, Renderer.entries, options.renderer) {
+            update(options.copy(renderer = it))
+        }
+        Note(stringResource(R.string.renderer_help))
         Choice(R.string.fps, R.array.fps_labels, listOf(30, 60, 90, 120), options.fps) { update(options.copy(fps = it)) }
         Note(stringResource(R.string.display_help))
         Choice(R.string.height, R.array.height_labels, listOf(0, 480, 720, 1080, 1440), options.height) {
@@ -224,7 +231,7 @@ private fun GraphicsPanel(options: GameOptions, update: (GameOptions) -> Unit) {
 }
 
 @Composable
-private fun Choice(title: Int, labels: Int, values: List<Int>, selected: Int, change: (Int) -> Unit) {
+private fun <T> Choice(title: Int, labels: Int, values: List<T>, selected: T, change: (T) -> Unit) {
     val names = stringArrayResource(labels)
     Column {
         Text(stringResource(title), style = MaterialTheme.typography.titleSmall)

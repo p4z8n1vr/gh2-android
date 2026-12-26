@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect the packaged Android entry points and the Vulkan shader outputs."""
+"""Inspect the packaged Android entry points and graphics backends."""
 
 import argparse
 import json
@@ -46,6 +46,8 @@ def check_native(readelf, name, data):
     require(not missing, f"{name} is missing {missing}")
     if name == "libmain.so":
         require("Shared library: [libSDL3.so]" in elf, "Game library is not linked with SDL3")
+        require("Shared library: [libGLESv3.so]" in elf, "OpenGL ES renderer missing")
+        require("Shared library: [libvulkan.so]" not in elf, "Vulkan must load dynamically")
     print(f"{name} passed ARM64, 16 KiB alignment and export checks")
 
 
@@ -89,7 +91,7 @@ def check_apk(apk, tools, readelf):
                 "application-label:'Guitar Hero 2'", "minSdkVersion:'33'", "targetSdkVersion:'37'",
                 "uses-permission: name='android.permission.MANAGE_EXTERNAL_STORAGE'",
                 "launchable-activity: name='com.p4z8n1vr.gh2.MainActivity'",
-                "uses-feature: name='android.hardware.vulkan.version' version='4194304'"):
+                "uses-feature-not-required: name='android.hardware.vulkan.version' version='4194304'"):
         require(key in manifest, f"Missing manifest value {key}")
     tree = subprocess.check_output([tools / "aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml", apk], text=True)
     activity = next((a for a in tree.split("E: activity (") if '"com.p4z8n1vr.gh2.GameActivity"' in a), "")
