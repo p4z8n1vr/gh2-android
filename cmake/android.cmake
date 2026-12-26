@@ -65,8 +65,12 @@ function(ghc_android_game)
     set_target_properties(GHClassic PROPERTIES OUTPUT_NAME main CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN YES)
     set_target_properties(ps2_runtime ps2_iop PROPERTIES CXX_STANDARD 23)
-    # The recompiled guest needs optimization even in a debuggable APK.
+    # The EE dispatcher and IOP run on the hot path as well as the
+    # generated guest. Keep assertions and source lines in debug APKs.
     target_compile_options(GHClassic PRIVATE "$<$<CONFIG:Debug>:-O1;-gline-tables-only>")
+    foreach(runtime IN ITEMS ps2_runtime ps2_iop)
+        target_compile_options(${runtime} PRIVATE "$<$<CONFIG:Debug>:-O2;-gline-tables-only>")
+    endforeach()
     # Discard the unused android_main (which calls main) in debug builds too.
     target_link_options(GHClassic PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,--gc-sections"
         "-Wl,-z,max-page-size=16384")
