@@ -1,19 +1,40 @@
-# Guitar Hero 2 untuk Android
+# Guitar Hero 2 for Android
 
-Port rekompilasi statis untuk Android 13 ke atas dengan ARM64 dan Vulkan.
-Launcher Kotlin memakai Jetpack Compose dan Material 3. Gim berjalan layar
-penuh dalam mode landscape. Paket Android memakai ID `com.p4z8n1vr.gh2`.
+An experimental ARM64 port of the US PlayStation 2 release of *Guitar Hero II*.
+PS2Recomp translates the game executable to C++ at build time. The Android
+runtime uses SDL3 and Vulkan, with a Kotlin launcher built in Jetpack Compose
+and Material 3.
 
-Baca [panduan Android](android/README.md) untuk menyiapkan SDK, melakukan
-build, menandatangani APK, mengimpor cakram, dan mengatur kontrol sentuh.
+| Requirement | Supported configuration |
+| --- | --- |
+| Android | Android 13 or later, 64-bit ARM |
+| Graphics | Vulkan 1.0 or later |
+| Game | US PS2 release, `SLUS-21447`, in ISO, BIN or CHD format |
+| Input | Touchscreen, gamepad or keyboard |
 
-Build memerlukan `assets/SLUS_214.47` dari cakram PS2 versi AS milik Anda.
-Gunakan citra cakram yang sesuai untuk bermain. Simpan keduanya di luar Git.
+## Start playing
+
+1. Install the APK and open **Guitar Hero 2**.
+2. Tap **Allow file access**, grant **All files access** in Android Settings, then return to the app.
+3. Place your own disc image in `/storage/emulated/0/GH2/` or use **Import disc** to copy it there. The launcher checks the executable and archive before enabling **Play**.
+4. Tap **Play** to enter landscape mode. Use the pencil icon to edit the touchscreen layout. Connecting a gamepad hides the overlay, and disconnecting it restores the controls.
+
+Start with the system Vulkan driver and the default 60 FPS cap. The launcher
+also offers 30, 90 and 120 FPS limits, render resolution, anti-aliasing, VSync,
+widescreen, a performance overlay and optional custom drivers for compatible
+Adreno devices. Actual frame rates depend on the device.
+
+See the [Android guide](android/README.md) for save locations, controls,
+driver compatibility, build instructions, APK signing and tests.
+Building requires your own `assets/SLUS_214.47`. Keep disc images, the
+original executable, generated code and signing credentials out of Git.
 
 ## Credits
 
-Port Android ini berasal dari [GHClassic](https://github.com/noahbaxter/GHClassic) karya Noah Baxter dan menggunakan karya berikut.
+This port builds on [GHClassic](https://github.com/noahbaxter/GHClassic) by Noah Baxter.
 
+- [SDL3](https://github.com/libsdl-org/SDL) for Android integration, audio and input
+- [AdrenoTools](https://github.com/bylaws/libadrenotools) for optional Vulkan driver loading
 - [PS2Recomp](https://github.com/ran-j/PS2Recomp) ([fork](https://github.com/noahbaxter/PS2Recomp/tree/ghrecomp))
 - [luisfelipe1004](https://github.com/luisfelipe1004): [performance patches](https://github.com/noahbaxter/GHClassic/compare/a04cdbfc...d3485bef) for steady frame pacing
 - Project Deluge: debug builds of GH1, GH2 and Rocks the 80s that the function names come from, matched onto the retail executable
