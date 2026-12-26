@@ -19,6 +19,9 @@ and Material 3.
 3. Place your own disc image in `/storage/emulated/0/GH2/` or use **Import disc** to copy it there. The launcher checks the executable and archive before enabling **Play**.
 4. Tap **Play** to enter landscape mode. Use the pencil icon to edit the touchscreen layout. Connecting a gamepad hides the overlay, and disconnecting it restores the controls.
 
+Touch controls use automatic strumming. Tap a fret to play, tap several
+together for a chord or hold to sustain a note.
+
 Start with the system Vulkan driver and the default 60 FPS cap. The launcher
 also offers 30, 90 and 120 FPS limits, render resolution, anti-aliasing, VSync,
 widescreen, a performance overlay and optional custom drivers for compatible

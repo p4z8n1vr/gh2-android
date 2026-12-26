@@ -17,30 +17,46 @@ namespace gh2::input
         static constexpr unsigned kStrums = (1u << 5) | (1u << 6);
         static constexpr unsigned kExtras = (1u << 7) | (1u << 8);
         std::mutex mutex;
-        bool playing = false;
+        bool playing = false, gamepad = false;
         unsigned held = 0, blocked = 0, pending = 0;
         float bend = 0, peak = 0;
 
-        // Save the exact fret mask at each strum edge. Bound the backlog
-        // after a stall so old notes cannot play long after the UI recovers.
-        std::array<unsigned, 4> strikes{};
+        // Store complete chords and their rising edges between guest reads.
+        // A bounded queue keeps a stall from replaying a long backlog.
+        struct Strike
+        {
+            unsigned buttons, edges;
+        };
+        std::array<Strike, 4> strikes{};
         size_t first = 0, count = 0;
-        unsigned lastStrum = 0;
+        unsigned lastButtons = 0;
+
+        void enqueue(unsigned buttons, unsigned edges)
+        {
+            if (count == strikes.size())
+            {
+                first = (first + 1) % strikes.size();
+                --count;
+            }
+            strikes[(first + count) % strikes.size()] = {buttons, edges};
+            ++count;
+        }
 
         void clearPending()
         {
-            pending = lastStrum = 0;
+            pending = lastButtons = 0;
             first = count = 0;
             peak = 0;
         }
 
     public:
-        void setPlaying(bool on)
+        void setPlaying(bool on, bool asGamepad)
         {
             std::lock_guard lock(mutex);
             if (playing == on)
                 return;
             playing = on;
+            gamepad = asGamepad;
             clearPending();
             // Allow pre-held frets at song start, but don't strum with a
             // menu arrow or select Resume with a fret held across pause.
@@ -70,16 +86,36 @@ namespace gh2::input
 
             peak = std::max(peak, bend);
             pending |= down & kExtras;
+            if (gamepad)
+            {
+                // Android delivers each finger separately. Merge additions
+                // to an unread chord, but preserve releases and fresh taps.
+                const unsigned frets = held & kFrets;
+                if (down & kFrets)
+                {
+                    if (count)
+                    {
+                        Strike &prev = strikes[(first + count - 1) % strikes.size()];
+                        if ((prev.buttons & frets) == prev.buttons && !(prev.buttons & down))
+                        {
+                            prev.buttons = frets;
+                            prev.edges |= down & kFrets;
+                            return;
+                        }
+                    }
+                    enqueue(frets, down & kFrets);
+                }
+                else if (!frets && (down & kStrums))
+                    enqueue(down & kStrums, down & kStrums); // Open note.
+                return;
+            }
+
+            // A guitar seat can still use touch after its device disconnects.
             if (down & kFrets)
                 pending = (pending & ~kFrets) | (held & kFrets);
             if (down & kStrums)
             {
-                if (count == strikes.size())
-                {
-                    first = (first + 1) % strikes.size();
-                    --count;
-                }
-                strikes[(first + count++) % strikes.size()] = held & ~blocked & (kFrets | kStrums);
+                enqueue(held & ~blocked & (kFrets | kStrums), down & kStrums);
                 pending &= ~kFrets;
             }
         }
@@ -110,16 +146,25 @@ namespace gh2::input
             pending &= ~kExtras;
             if (count)
             {
-                const unsigned strike = strikes[first];
-                buttons = (buttons & kExtras) | (strike & kFrets);
-                // A second tap on the same arrow needs a released sample
-                // even if both taps happened between guest reads.
-                if (!(lastStrum & strike))
+                const Strike strike = strikes[first];
+                buttons &= kExtras;
+                if (lastButtons & strike.edges)
                 {
-                    buttons |= strike & kStrums;
+                    // Repeated taps on a fret need a release between reads.
+                    // Keep the other fingers of a sustained chord down.
+                    buttons |= strike.buttons & kFrets & ~strike.edges;
+                }
+                else
+                {
+                    buttons |= strike.buttons;
                     first = (first + 1) % strikes.size();
                     --count;
                 }
+            }
+            else if (gamepad)
+            {
+                // Only a fresh arrow press with no frets can play an open.
+                buttons &= ~kStrums;
             }
             else
             {
@@ -127,7 +172,7 @@ namespace gh2::input
                     buttons |= pending & kFrets;
                 pending &= ~kFrets;
             }
-            lastStrum = buttons & kStrums;
+            lastButtons = buttons & (kFrets | kStrums);
 
             // TouchLayout order has Star Power before Start.
             constexpr Action actions[] = {

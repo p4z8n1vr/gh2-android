@@ -35,9 +35,12 @@ cache stay in app-private storage. Clearing app data removes them.
 
 ## Controls
 
-Use the arrows to navigate. Green selects and red goes back. Hold one or more
-frets and tap ↑ or ↓ to strum. Slide right on **Whammy** to bend sustained
-notes. Tap ★ for Star Power or **Start** to pause.
+Use the arrows to navigate. Green selects and red goes back. During songs,
+touch controls use the game’s native gamepad mode. Tap a fret to play a note
+automatically. Tap multiple frets together for a chord, hold for a sustain,
+or release and tap again for repeated notes. For open notes, tap ↑ or ↓ with
+no frets held. Slide right on **Whammy** to bend sustained notes. Tap ★ for
+Star Power or **Start** to pause. Touch scores use the gamepad category.
 
 Tap the pencil at the top of the game screen to open **Customize controls**.
 Drag a button to move it. Tap it to adjust its size (50–175%), position,

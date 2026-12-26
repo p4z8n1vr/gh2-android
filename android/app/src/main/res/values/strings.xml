@@ -47,7 +47,7 @@
         <item>Start, pause</item>
         <item>Whammy bar, slide right or tap for a full bend</item>
     </string-array>
-    <string name="controls">Green selects and red goes back. Hold one or more frets and tap ↑ or ↓ to strum. Slide right on Whammy to bend a sustained note. Tap ★ for Star Power. Tap the pencil in game to edit your layout. Connecting a gamepad hides the touch controls automatically.</string>
+    <string name="controls">Green selects and red goes back. Tap a fret to play a note automatically. Tap several together for a chord, or hold for a sustain. Use ↑ or ↓ to navigate or play an open note. Slide right on Whammy to bend a sustained note. Tap ★ for Star Power. Tap the pencil in game to edit your layout. Connecting a gamepad hides the touch controls automatically.</string>
     <string name="format_error">Choose an ISO, CHD or BIN file.</string>
     <string name="space_error">Free up space for a full copy of the disc image and try again.</string>
     <string name="copy_error">Couldn’t copy the file. Check access and available storage, then try again.</string>

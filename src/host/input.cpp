@@ -94,7 +94,9 @@ namespace gh2
         std::string s_seatLabels[kSeats];
         std::string s_seatDevices[kSeats]; // for seatDevice
         std::vector<Handover> s_handovers; // for takeHandovers
-        bool s_seatPads[kSeats] = {};
+        // Before the first SDL poll, Android starts with P1 on touch.
+        bool s_seatPads[kSeats] = {true};
+        bool s_touchPrimary = true;
         MenuControls s_menu;
         bool s_flying = false;
         HostFly s_fly;
@@ -191,7 +193,8 @@ namespace gh2
         const bool *keys = SDL_GetKeyboardState(nullptr);
         std::array<bool, SDL_SCANCODE_COUNT> combined{};
         const Mode mode = currentMode();
-        if (s_open && mode != Mode::kPlaying && s_touch.pollMenu(combined))
+        const bool touchMenu = s_open && mode != Mode::kPlaying && s_touch.pollMenu(combined);
+        if (touchMenu)
         {
             for (size_t i = 0; i < combined.size(); ++i)
                 combined[i] = combined[i] || keys[i];
@@ -245,14 +248,28 @@ namespace gh2
         // Each seat's mode, pad or guitar, as its controller sits (seats.h).
         // GH2 reads a seat in pad mode as a DualShock only in a song: its
         // menus answer the guitar whatever holds it.
-        s_seats.setModes(reads, songUp());
+        const bool inGame = songUp();
+        s_seats.setModes(reads, inGame);
         // The keyboard alone in P1's seat plays by its own mode line, kept
         // through a song as a seat's is.
-        if (!songUp() && keyboardPlaysPad() != s_keyboardPad)
+        if (!inGame && keyboardPlaysPad() != s_keyboardPad)
         {
             s_keyboardPad = !s_keyboardPad;
             std::cerr << "[input] keyboard: " << (s_keyboardPad ? "pad" : "guitar") << " mode" << std::endl;
         }
+        // Touch uses GH2's own JoypadGuitarController: pressing a fret plays
+        // the note. A physical keyboard keeps its configured instrument.
+        // Choose before the song and keep it stable through pause and resume.
+        const std::vector<MenuKey> menuKeys = keyboardMenuKeys();
+        if (!inGame && s_open)
+        {
+            if (touchMenu)
+                s_touchPrimary = true;
+            else if (keys && std::any_of(menuKeys.begin(), menuKeys.end(), [&](const MenuKey &key) { return keys[key.key]; }))
+                s_touchPrimary = false;
+        }
+        const bool fallbackPad = s_seats[0].none() && (s_touchPrimary || s_keyboardPad);
+
         // A device just seated, or just off the Controllers screen, plays
         // from when it lets go of what it held. Anywhere but a song playing
         // it is in a menu, where its green picks and red backs out, a song's
@@ -261,8 +278,7 @@ namespace gh2
         HostPad pads[kSeats];
         for (int seat = 0; seat < kSeats; ++seat)
         {
-            const bool keyboardAlone = seat == 0 && s_seats[0].none() && s_keyboardPad;
-            const bool joypad = (s_seats.pad(seat) || keyboardAlone) && songUp();
+            const bool joypad = (s_seats.pad(seat) || (seat == 0 && fallbackPad)) && inGame;
             if (seated[seat] && !s_seats.holding(*seated[seat]))
             {
                 pads[seat] = padOf(seated[seat]->held, joypad);
@@ -306,7 +322,6 @@ namespace gh2
         // The keyboard in a menu, on the port it drives, reads its menu keys
         // and never its layout (menu_layer.h). In a song its layout plays and
         // only Esc (as Start) is one of these.
-        const std::vector<MenuKey> menuKeys = keyboardMenuKeys();
         for (const Read &r : reads)
             if (r.keyboard())
             {
@@ -417,7 +432,7 @@ namespace gh2
             s_seatDevices[seat] = !s_seats[seat].none() ? s_seats[seat].text()
                                   : seat == 0         ? DeviceId::keyboard().text()
                                                       : "";
-            s_seatPads[seat] = s_seats.pad(seat);
+            s_seatPads[seat] = s_seats.pad(seat) || (seat == 0 && fallbackPad);
             // Another device in a seat straight from one, not from another
             // seat: the seat's player on another controller, who stays who
             // they are (takeHandovers). A seat traded is its players moving.
@@ -490,6 +505,11 @@ namespace gh2
         if (seat < 0 || seat >= kSeats)
             return {};
         HostPad result = s_pads[seat];
+        // The guest can read before the renderer polls after a screen change.
+        // Never reinterpret the previous menu's buttons as a gamepad chord.
+        const bool joypad = s_seatPads[seat] && songUp();
+        if (result.joypad != joypad)
+            result = HostPad{.joypad = joypad};
         if (seat == s_touchSeat)
             s_touch.applyTo(result);
         return result;
@@ -528,7 +548,8 @@ namespace gh2
 
     void songScreen(SongScreen screen)
     {
-        s_touch.setPlaying(screen == SongScreen::kPlaying);
+        std::lock_guard lock(s_mutex);
+        s_touch.setPlaying(screen == SongScreen::kPlaying, s_seatPads[s_touchSeat]);
         s_songScreen.store(screen, std::memory_order_relaxed);
     }
 

@@ -25,7 +25,7 @@ int main()
 
     // Enter a song holding a fret. A menu arrow is not a strum.
     touch.set(green | down);
-    touch.setPlaying(true);
+    touch.setPlaying(true, false);
     assert(!touch.pollMenu(keys));
     assert(read().pressed == pad::kR2);
     touch.set(green);
@@ -77,13 +77,60 @@ int main()
     // Holding a fret into pause cannot activate the menu. Pending strums
     // are discarded and the next press works immediately.
     touch.set(green | up);
-    touch.setPlaying(false);
+    touch.setPlaying(false, false);
     assert(!touch.pollMenu(keys));
     touch.set(0);
     touch.set(red);
     keys = {};
     assert(touch.pollMenu(keys) && keys[SDL_SCANCODE_ESCAPE] && !keys[SDL_SCANCODE_RETURN]);
     touch.set(0);
-    touch.setPlaying(true);
-    assert(read().pressed == 0);
+    touch.setPlaying(true, true);
+    const auto readPad = [&] { return read({.joypad = true}).pressed; };
+    assert(readPad() == 0);
+
+    // Native gamepad frets trigger notes on button-down, without a D-pad
+    // pulse. All fingers of an unread chord must arrive in one sample.
+    touch.set(green);
+    touch.set(green | yellow);
+    touch.set(green | yellow | orange);
+    constexpr unsigned chord = pad::kL2 | pad::kR1 | pad::kCross;
+    assert(readPad() == chord);
+    assert(readPad() == chord);
+    touch.set(green | yellow);
+    touch.set(green | yellow | orange);
+    assert(readPad() == (pad::kL2 | pad::kR1));
+    assert(readPad() == chord);
+    touch.set(0);
+    assert(readPad() == 0);
+
+    // Two fast taps on the same fret need a released sample between them.
+    for (int i = 0; i < 2; ++i)
+    {
+        touch.set(red);
+        touch.set(0);
+    }
+    assert(readPad() == pad::kL1);
+    assert(readPad() == 0);
+    assert(readPad() == pad::kL1);
+    assert(readPad() == 0);
+
+    touch.set(blue | down);
+    assert(readPad() == pad::kR2);
+    touch.set(down);
+    assert(readPad() == 0);
+    touch.set(0);
+    touch.set(up);
+    touch.set(0);
+    assert(readPad() == pad::kUp);
+    assert(readPad() == 0);
+
+    touch.set(green);
+    touch.set(-1);
+    assert(readPad() == 0);
+    touch.set(orange);
+    touch.setPlaying(false, true);
+    assert(!touch.pollMenu(keys));
+    touch.set(0);
+    touch.setPlaying(true, true);
+    assert(readPad() == 0);
 }
