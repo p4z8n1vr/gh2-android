@@ -9,3 +9,6 @@
 	path = android/SDL
 	url = https://github.com/libsdl-org/SDL.git
 	shallow = true
+[submodule "android/adrenotools"]
+	path = android/adrenotools
+	url = https://github.com/bylaws/libadrenotools.git

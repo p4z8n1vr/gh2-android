@@ -74,3 +74,14 @@ function(ghc_android_game)
     target_link_options(GHClassic PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,--gc-sections"
         "-Wl,-z,max-page-size=16384")
 endfunction()
+
+# Keep the optional Adreno loader out of libmain and the launcher process.
+function(gh2_driver)
+    set(BUILD_SHARED_LIBS OFF)
+    add_subdirectory(android/adrenotools EXCLUDE_FROM_ALL)
+    add_library(gh2vulkan SHARED android/app/src/main/cpp/driver.cpp)
+    target_link_libraries(gh2vulkan PRIVATE adrenotools dl log)
+    target_link_options(gh2vulkan PRIVATE "-Wl,--exclude-libs,ALL")
+    add_dependencies(gh2vulkan main_hook hook_impl)
+endfunction()
+gh2_driver()

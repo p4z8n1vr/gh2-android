@@ -15,11 +15,7 @@ check(gitOutput("rev-parse", "--is-shallow-repository") == "false") {
 val commitCount = gitOutput("rev-list", "--count", "HEAD").toInt()
 val signingEnv = listOf("GH2_KEYSTORE", "GH2_KEYSTORE_PASSWORD", "GH2_KEY_ALIAS", "GH2_KEY_PASSWORD")
     .associateWith { providers.environmentVariable(it).orNull?.takeIf(String::isNotBlank) }
-val signRelease = signingEnv.values.any { it != null }
-if (signRelease) {
-    val missing = signingEnv.filterValues { it == null }.keys
-    check(missing.isEmpty()) { "Incomplete release signing configuration. Missing ${missing.joinToString()}" }
-}
+val signRelease = signingEnv.values.all { it != null }
 val jobs = providers.environmentVariable("CMAKE_BUILD_PARALLEL_LEVEL").orElse("2")
 val recompile = tasks.register<Exec>("recompile") {
     group = "build"
@@ -66,7 +62,7 @@ android {
         versionName = providers.fileContents(rootProject.layout.projectDirectory.file("version.txt")).asText.get().trim()
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild.cmake {
-            targets += listOf("GHClassic", "SDL3-shared")
+            targets += listOf("GHClassic", "SDL3-shared", "gh2vulkan", "main_hook", "hook_impl")
             arguments += listOf(
                 "-DANDROID_STL=c++_static",
                 "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
@@ -78,17 +74,29 @@ android {
         }
     }
 
-    if (signRelease) {
-        val releaseKey = signingConfigs.create("release") {
+    // AdrenoTools needs the hook libraries extracted under nativeLibraryDir.
+    packaging.jniLibs.useLegacyPackaging = true
+    val releaseKey = if (signRelease) {
+        signingConfigs.create("release") {
             storeFile = repo.resolve(signingEnv.getValue("GH2_KEYSTORE")!!)
             storePassword = signingEnv.getValue("GH2_KEYSTORE_PASSWORD")
             keyAlias = signingEnv.getValue("GH2_KEY_ALIAS")
             keyPassword = signingEnv.getValue("GH2_KEY_PASSWORD")
-            enableV1Signing = true
-            enableV2Signing = true
-            enableV3Signing = true
         }
-        buildTypes.getByName("release").signingConfig = releaseKey
+    } else {
+        logger.warn("GH2 release credentials incomplete. Using the local debug certificate.")
+        signingConfigs.getByName("debug")
+    }
+    releaseKey.apply {
+        enableV1Signing = true
+        enableV2Signing = true
+        enableV3Signing = true
+    }
+    buildTypes.getByName("release") {
+        signingConfig = releaseKey
+        isMinifyEnabled = true
+        isShrinkResources = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
     externalNativeBuild.cmake {

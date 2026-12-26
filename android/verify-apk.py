@@ -19,6 +19,9 @@ REQUIRED = {
         "Java_com_p4z8n1vr_gh2_DiscImporter_matchesBuild",
         "Java_com_p4z8n1vr_gh2_TouchControls_setButtons",
     },
+    "libgh2vulkan.so": {"vkGetInstanceProcAddr", "gh2OpenVulkan"},
+    "libhook_impl.so": {"init_hook_param"},
+    "libmain_hook.so": {"android_dlopen_ext"},
     "libSDL3.so": {"JNI_OnLoad"},
 }
 JNI_METHODS = {
@@ -65,21 +68,20 @@ def check_jni(apk, tools):
     print("Kotlin JNI method descriptors passed")
 
 
-def check_apk(apk, tools, readelf, unsigned):
+def check_apk(apk, tools, readelf):
     subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
-    if not unsigned:
-        command = [tools / "apksigner", "verify", "--verbose"]
-        release = apk.name == "app-release.apk"
-        if release:
-            # Include API 23 and 24 in verification so apksigner checks v1 and v2
-            # even when the manifest's minimum API already supports v3.
-            command.extend(["--min-sdk-version", "23"])
-        report = subprocess.check_output([*command, apk], text=True)
-        print(report, end="")
-        if release:
-            for scheme in ("v1", "v2", "v3"):
-                require(re.search(rf"^Verified using {scheme} scheme .*: true$", report, re.M),
-                        f"Missing or invalid {scheme} signature")
+    command = [tools / "apksigner", "verify", "--verbose"]
+    release = apk.name == "app-release.apk"
+    if release:
+        # Include API 23 and 24 in verification so apksigner checks v1 and v2
+        # even when the manifest's minimum API already supports v3.
+        command.extend(["--min-sdk-version", "23"])
+    report = subprocess.check_output([*command, apk], text=True)
+    print(report, end="")
+    if release:
+        for scheme in ("v1", "v2", "v3"):
+            require(re.search(rf"^Verified using {scheme} scheme .*: true$", report, re.M),
+                    f"Missing or invalid {scheme} signature")
     manifest = subprocess.check_output([tools / "aapt2", "dump", "badging", apk], text=True)
     count = subprocess.check_output(["git", "rev-list", "--count", "HEAD"], cwd=REPO, text=True).strip()
     version = (APP.parent / "version.txt").read_text().strip()
@@ -157,9 +159,8 @@ def main():
     ndk = Path(re.search(r"^CMAKE_ANDROID_NDK:[^=]+=(.+)$", cache.read_text(), re.M)[1])
     sdk = Path(os.environ.get("ANDROID_HOME", ndk.parents[1]))
     readelf = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-    unsigned = args.release and apk.name.endswith("-unsigned.apk")
-    require(not unsigned or not os.environ.get("GH2_KEYSTORE"), "Expected a signed release APK")
-    check_apk(apk, sdk / "build-tools/37.0.0", readelf, unsigned)
+    require(not apk.name.endswith("-unsigned.apk"), "Expected a signed APK")
+    check_apk(apk, sdk / "build-tools/37.0.0", readelf)
     check_shaders(cache.parent, ndk / "shader-tools/linux-x86_64")
     check_dispatch(cache.parent)
     print(f"{apk.relative_to(REPO)} passed")

@@ -789,7 +789,7 @@ namespace gh2
                 s.releaseSurface();
             if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
                 s.swapchainStale = true;
-            if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
+            if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED || event.type == SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED)
                 s.applyFrameRate(runtime);
             if (event.type == SDL_EVENT_JOYSTICK_ADDED || event.type == SDL_EVENT_JOYSTICK_REMOVED)
                 devicesChanged = true;

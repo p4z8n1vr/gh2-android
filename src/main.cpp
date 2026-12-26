@@ -12,6 +12,7 @@
 #include <SDL3/SDL_main.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -39,26 +40,46 @@ namespace
 
 int main(int argc, char *argv[])
 {
-    const char *files = SDL_GetAndroidInternalStoragePath();
-    if (!files || chdir(files) != 0 || setenv("TMPDIR", files, 1) != 0)
+    const char *privateDir = SDL_GetAndroidInternalStoragePath();
+    if (!privateDir || setenv("TMPDIR", privateDir, 1) != 0)
         return fail("Could not open private storage.");
-    gh2::settings::useDataDir(files);
-    gh2::log::open(gh2::settings::userDataPath("GHClassic.log"));
-    std::atexit(closeLog);
-    gh2::log::system();
+    SDL_SetHint(SDL_HINT_PREFERRED_LOCALES, "en_US");
 
-    std::filesystem::path discPath;
+    std::filesystem::path root, discPath, driver;
+    std::string nativeDir;
     gh2::RenderSize renderSize;
-    bool fastBoot = false;
+    bool fastBoot = false, vsync = true, widescreen = true;
+    int fps = 60, samples = 4, overlay = 0;
     for (int i = 1; i < argc; ++i)
     {
         const std::string arg = argv[i];
         if (arg == "--fast-boot")
             fastBoot = true;
-        else if (arg == "--720p")
+        else if (arg == "--no-vsync")
+            vsync = false;
+        else if (arg == "--classic-aspect")
+            widescreen = false;
+        else if (arg == "--data" && i + 1 < argc)
+            root = argv[++i];
+        else if (arg == "--driver" && i + 2 < argc)
         {
-            renderSize.mode = gh2::RenderSize::kHeight;
-            renderSize.height = 720;
+            nativeDir = argv[++i];
+            driver = argv[++i];
+        }
+        else if (arg == "--fps" && i + 1 < argc)
+            fps = std::clamp(std::atoi(argv[++i]), 30, 120);
+        else if (arg == "--msaa" && i + 1 < argc)
+            samples = std::clamp(std::atoi(argv[++i]), 1, 8);
+        else if (arg == "--overlay" && i + 1 < argc)
+            overlay = std::clamp(std::atoi(argv[++i]), 0, 3);
+        else if (arg == "--height" && i + 1 < argc)
+        {
+            const int height = std::atoi(argv[++i]);
+            if (height > 0)
+            {
+                renderSize.mode = gh2::RenderSize::kHeight;
+                renderSize.height = std::clamp(height, 480, 1440);
+            }
         }
         else if (arg.starts_with('/') && discPath.empty())
             discPath = arg;
@@ -66,9 +87,38 @@ int main(int argc, char *argv[])
             return fail("Invalid launcher arguments.");
     }
     if (discPath.empty())
-        return fail("Import a Guitar Hero II (USA, PS2) disc from the launcher.");
-    if (gh2::settings::get(gh2::settings::kFastBoot) != fastBoot)
-        gh2::settings::set(gh2::settings::kFastBoot, fastBoot);
+        return fail("Select a Guitar Hero II (USA, PS2) disc in the launcher.");
+    if (!root.is_absolute() || chdir(root.c_str()) != 0 || access(root.c_str(), W_OK) != 0)
+        return fail("Cannot open the GH2 folder. Check All files access and try again.");
+
+    gh2::settings::useDataDir(root.string());
+    gh2::log::open(gh2::settings::userDataPath("GHClassic.log"));
+    std::atexit(closeLog);
+    gh2::log::system();
+
+    if (!driver.empty())
+    {
+        // Keep the module loaded for the lifetime of the game's process.
+        // SDL must use the same vkGetInstanceProcAddr for every recreated surface.
+        constexpr const char *module = "libgh2vulkan.so";
+        auto *loader = SDL_LoadObject(module);
+        using Open = bool (*)(const char *, const char *, const char *);
+        const auto open = loader ? reinterpret_cast<Open>(SDL_LoadFunction(loader, "gh2OpenVulkan")) : nullptr;
+        const auto directory = driver.parent_path().string() + "/";
+        if (!open || !open(nativeDir.c_str(), directory.c_str(), driver.filename().c_str()) ||
+            !SDL_SetHint(SDL_HINT_VULKAN_LIBRARY, module))
+            return fail("Custom Vulkan driver failed to load. Select System driver in the launcher.");
+    }
+    const auto apply = [](gh2::settings::Key key, int value) {
+        if (gh2::settings::get(key) != value)
+            gh2::settings::set(key, value);
+    };
+    apply(gh2::settings::kFrameRateCap, fps);
+    apply(gh2::settings::kPerfOverlay, overlay);
+    apply(gh2::settings::kVsync, vsync);
+    apply(gh2::settings::kWidescreen, widescreen);
+    apply(gh2::settings::kMsaa, samples);
+    apply(gh2::settings::kFastBoot, fastBoot);
     if (fastBoot)
         gh2::fast_boot::enable();
     std::cerr << "[settings] " << gh2::settings::describe() << std::endl;

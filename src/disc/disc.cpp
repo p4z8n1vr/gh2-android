@@ -66,14 +66,6 @@ namespace gh2::disc
 
     }
 
-    static std::filesystem::path folder()
-    {
-        std::error_code error;
-        const std::filesystem::path dir(settings::userDataPath(kFolder));
-        std::filesystem::create_directories(dir, error);
-        return dir;
-    }
-
     std::vector<uint8_t> bootElf(const std::filesystem::path &image, std::string &why)
     {
         std::unique_ptr<DiscImage> disc = DiscImage::open(image, why);
@@ -106,15 +98,22 @@ namespace gh2::disc
 
     std::vector<std::filesystem::path> images()
     {
-        const std::filesystem::path dir = folder();
         std::vector<std::filesystem::path> images;
-        std::error_code error;
-        for (const auto &entry : std::filesystem::directory_iterator(dir, error))
+        const std::filesystem::path root(settings::userDataPath(""));
+        for (const auto &dir : {root, root / "ISO"})
         {
-            std::string ext = entry.path().extension().string();
-            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
-            if (entry.is_regular_file(error) && (ext == ".iso" || ext == ".chd" || ext == ".bin"))
-                images.push_back(entry.path());
+            std::error_code error;
+            for (const auto &entry : std::filesystem::directory_iterator(dir, error))
+            {
+                std::string ext = entry.path().extension().string();
+                std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
+                if (ext != ".iso" && ext != ".chd" && ext != ".bin")
+                    continue;
+                if (entry.path().filename() == "save.bin" || entry.path().filename() == "pipelines.bin")
+                    continue;
+                if (entry.is_regular_file(error))
+                    images.push_back(entry.path());
+            }
         }
         // settings.ini's [disc] prefer first, then by name.
         const std::string preferred = settings::get(settings::kDiscPrefer) == settings::kIso ? ".iso" : ".chd";
