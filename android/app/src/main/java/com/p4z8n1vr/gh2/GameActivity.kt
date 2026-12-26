@@ -5,7 +5,7 @@ import android.content.pm.ActivityInfo
 import android.hardware.input.InputManager
 import android.os.Bundle
 import android.os.Process
-import android.view.InputDevice
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -34,14 +34,14 @@ class GameActivity : SDLActivity(), InputManager.InputDeviceListener {
             val preferred = rates.filter { it >= fps - 0.5f }.minOrNull() ?: rates.maxOrNull()
             if (preferred != null) window.attributes = window.attributes.apply { preferredRefreshRate = preferred }
         }
-        val content = findViewById<FrameLayout>(android.R.id.content)
-        overlay = layoutInflater.inflate(R.layout.game_overlay, content, false) as FrameLayout
+        // Place the overlay directly above SDL's SurfaceView in the same layout.
+        overlay = layoutInflater.inflate(R.layout.game_overlay, mLayout, false) as FrameLayout
         controls = TouchControls(this)
-        overlay.addView(controls, 0)
+        overlay.addView(controls, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         overlay.findViewById<View>(R.id.edit_controls).setOnClickListener {
             startActivity(Intent(this, TouchEditorActivity::class.java))
         }
-        content.addView(overlay)
+        mLayout.addView(overlay)
     }
 
     override fun onResume() {
@@ -66,9 +66,7 @@ class GameActivity : SDLActivity(), InputManager.InputDeviceListener {
 
     private fun updateControls() {
         val connected = inputs.inputDeviceIds.any { id ->
-            val device = inputs.getInputDevice(id) ?: return@any false
-            !device.isVirtual && (device.supportsSource(InputDevice.SOURCE_GAMEPAD) ||
-                device.supportsSource(InputDevice.SOURCE_JOYSTICK))
+            inputs.getInputDevice(id)?.isPlayableGamepad() == true
         }
         if (connected && overlay.isVisible) controls.reset()
         overlay.isVisible = !connected
