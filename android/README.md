@@ -89,7 +89,15 @@ pada Linux x86-64 dengan `qemu-aarch64` dari qemu-user di PATH. Variabel
 `QEMU_AARCH64` dapat menunjuk ke lokasinya. Tes menautkan objek ARM64
 hasil rekompilasi yang dipakai APK dengan runtime EE dan IOP. Tes memuat
 ELF lokal, memeriksa 229.160 entri fungsi, lalu menjalankan `_start`
-hingga `Archive::Read` tanpa jendela, audio, atau modifikasi gim dari host.
+hingga `Archive::Read` tanpa jendela atau audio.
+
+Jika ada `assets/GH2.iso`, skrip juga menjalankan validator launcher dan
+melakukan boot dengan pembaca arsip bawaan port. Saat mencapai `InitSystem`,
+tes membandingkan ukuran setiap bagian dan seluruh entri indeks di memori
+PS2 dengan `GEN/MAIN.HDR` pada cakram. Untuk memakai citra lain, atur
+`GHC_TEST_DISC` ke jalur absolut ISO, BIN, atau CHD. Berkas dibaca langsung
+dari komputer tanpa dimasukkan ke APK.
+
 Jika `genisoimage` tersedia, skrip menguji validasi impor dan boot dengan
 ISO dan BIN sementara, lalu memeriksa isi indeks uji di memori PS2.
 Pasang `chdman` dari MAME Tools untuk menyertakan CHD. Data uji hanya

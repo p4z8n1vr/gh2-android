@@ -1,9 +1,11 @@
 // Link the APK's generated objects, dispatch table and EE/IOP runtime.
 // Stop at archive loading, before any of the actual game data is needed.
 #include "addresses.h"
+#include "disc/ark.h"
 #include "guest.h"
 #include "ps2_runtime_macros.h"
 #include "ps2_recompiled_functions.h"
+#include "runtime/ps2_disc_image.h"
 
 #include <array>
 #include <cassert>
@@ -12,6 +14,7 @@
 #include <iostream>
 #include <memory>
 #include <thread>
+#include <vector>
 
 static void checkLeafFunctions()
 {
@@ -59,7 +62,7 @@ namespace
     uint32_t archive = 0;
 
     // Archive::Read after the game's _start, static constructors, main,
-    // IOPandCDInit, FileInit and DataInit. No game-layer overrides here.
+    // IOPandCDInit, FileInit and DataInit.
     void onArchiveRead(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime)
     {
         assert(ctx->pc == 0x2ac8e8 && GPR_U32(ctx, 31) == 0x2ac600);
@@ -71,21 +74,44 @@ namespace
         runtime->requestStop();
     }
 
-    // InitSystem follows ArchiveInit. Check the guest's own STLport vectors
-    // against the one-part index generated in android_disc_test.py.
+    // InitSystem follows ArchiveInit. Compare the guest's STLport vectors
+    // with the disc bytes independently of the host's parsed archive index.
     void afterArchive(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime)
     {
         assert(ctx->pc == 0x2a8038 && GPR_U32(ctx, 31) == 0x2a83d8);
         assert(withImage && archive);
         const auto word = [ram](uint32_t at) { return gh2::load<uint32_t>(ram, at); };
-        assert(word(archive) == 1);
+        auto *disc = ps2ConfiguredDisc();
+        DiscImage::Extent header;
+        assert(disc && disc->find("GEN/MAIN.HDR", header) && header.size <= 32u * 1024u * 1024u);
+        std::vector<uint8_t> data(header.size);
+        assert(disc->readExtent(header, 0, data.data(), data.size()) == data.size());
+        size_t at = 0;
+        const auto next = [&] {
+            uint32_t value;
+            assert(at + sizeof(value) <= data.size());
+            std::memcpy(&value, data.data() + at, sizeof(value));
+            at += sizeof(value);
+            return value;
+        };
+        assert(next() == 3);
+        assert(next() == word(archive));
+        const auto parts = next();
         const uint32_t sizes = word(archive + 4);
-        assert(sizes && word(archive + 8) == sizes + 4 && word(sizes) == 2048);
+        assert(sizes && parts && word(archive + 8) == sizes + 4ull * parts);
+        for (uint32_t i = 0; i < parts; ++i)
+            assert(word(sizes + 4 * i) == next());
+        const auto strings = next();
+        at += strings;
+        const auto slots = next();
+        at += 4ull * slots;
+        const auto entries = next();
         const uint32_t start = word(archive + 0x14);
-        assert(start && word(archive + 0x18) == start + 20);
-        const std::array<uint32_t, 5> entry = {0, 0, 1, 16, 0};
-        for (unsigned i = 0; i < entry.size(); ++i)
-            assert(word(start + i * 4) == entry[i]);
+        const auto bytes = 20ull * entries;
+        assert(entries && start && start + bytes <= PS2_RAM_SIZE && at + bytes <= data.size());
+        assert(word(archive + 0x18) == start + bytes);
+        assert(std::memcmp(ram + start, data.data() + at, bytes) == 0);
+        std::cout << "Guest archive matches " << entries << " file records" << std::endl;
         reached = true;
         runtime->requestStop();
     }
@@ -113,6 +139,8 @@ int main(int argc, char **argv)
         PS2Runtime::setIoPaths(paths);
     }
     assert(runtime->loadELF(argv[1]));
+    if (withImage)
+        gh2::ark::install(*runtime, gh2::kSlus21447);
     assert(runtime->cpu().pc == gh2::kSlus21447.entry);
     assert(runtime->lookupFunction(runtime->cpu().pc) == _start_0x100bf0);
     assert(runtime->lookupFunction(0x100000) == ps2_main_0x100000);

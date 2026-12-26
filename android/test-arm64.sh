@@ -36,10 +36,16 @@ echo 'ARM64 touch tests passed'
 objects="$base/CMakeFiles/GHClassic.dir"
 # Only the generated game code participates in the target's unity build.
 "$cc" "${flags[@]}" -Wl,--threads=1,-s tests/android_recomp_test.cpp tests/android_headless_raylib.cpp \
+    "$objects"/src/disc/{ark,crypt,volume}.cpp.o \
     "$objects"/Unity/*.o "$objects/register_functions.cpp.o" \
     "$base"/lib/PS2Recomp/ps2xRuntime/libps2_runtime.a "$base"/lib/PS2Recomp/ps2xIOP/libps2_iop.a \
     "$base"/lib/libchdr/{*.a,deps/*/*.a} -o "$out/recomp"
 timeout 120s "$qemu" "$out/recomp" build/android-recomp/retail.elf
+disc=${GHC_TEST_DISC:-assets/GH2.iso}
+if [[ -n "${GHC_TEST_DISC:-}" && ! -f "$disc" ]]; then
+    echo "Cannot read test disc $disc" >&2
+    exit 1
+fi
 
 # Run the existing controller, save and chart regressions with Android's
 # libc++ as well. These targets need neither a display nor a game disc.
@@ -55,14 +61,20 @@ miniz=(lib/libchdr/deps/miniz-*)
     src/custom/stage/{band,stage,venue}.cpp src/formats/{md5,midi,sng}.cpp -o "$out/chart"
 "$qemu" "$out/chart"
 
-if command -v genisoimage >/dev/null; then
+if [[ -f "$disc" ]] || command -v genisoimage >/dev/null; then
     retail=$(sha1sum build/android-recomp/retail.elf | cut -d' ' -f1)
     "$cc" "${flags[@]}" -DPS2X_HAS_CHD=1 -DGHC_RETAIL_SHA1="\"$retail\"" \
         -Iandroid/app/src/main/cpp -I"$base/dta" -Ilib/libchdr/include \
         tests/android_disc_test.cpp src/disc/{disc,volume,sha1}.cpp src/content/games.cpp \
         "$base"/lib/PS2Recomp/ps2xRuntime/libps2_runtime.a "$base"/lib/libchdr/{*.a,deps/*/*.a} \
         -o "$out/disc"
-    python3 tests/android_disc_test.py "$qemu" "$out/disc" "$out/recomp"
+    if [[ -f "$disc" ]]; then
+        "$qemu" "$out/disc" "$disc" accept
+        timeout 120s "$qemu" "$out/recomp" build/android-recomp/retail.elf "$disc"
+    fi
+    if command -v genisoimage >/dev/null; then
+        python3 tests/android_disc_test.py "$qemu" "$out/disc" "$out/recomp"
+    fi
 else
     echo 'Skipping disc validation tests because genisoimage is unavailable.' >&2
 fi
