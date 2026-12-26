@@ -58,8 +58,10 @@ function(ghc_android_game)
         DEPENDS "${table}" "${packer}" VERBATIM)
     set_source_files_properties("${packed}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
         SKIP_PRECOMPILE_HEADERS ON)
-    add_library(GHClassic SHARED ${GHC_GENERATED_SOURCES} "${packed}" ${GHC_GAME_SOURCES}
-        android/app/src/main/cpp/disc_check.cpp)
+    # Keep JNI separate from the generated batches reused by the boot test.
+    set(bridge android/app/src/main/cpp/disc_check.cpp)
+    set_source_files_properties("${bridge}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+    add_library(GHClassic SHARED ${GHC_GENERATED_SOURCES} "${packed}" ${GHC_GAME_SOURCES} "${bridge}")
     set_target_properties(GHClassic PROPERTIES OUTPUT_NAME main CXX_VISIBILITY_PRESET hidden
         VISIBILITY_INLINES_HIDDEN YES)
     set_target_properties(ps2_runtime ps2_iop PROPERTIES CXX_STANDARD 23)

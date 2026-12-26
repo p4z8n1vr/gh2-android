@@ -20,6 +20,10 @@ REQUIRED = {
     },
     "libSDL3.so": {"JNI_OnLoad"},
 }
+JNI_METHODS = {
+    ("DiscImporter", "matchesBuild", "(Ljava/lang/String;)Z"),
+    ("TouchControls", "setButtons", "(IF)V"),
+}
 
 
 def require(condition, problem):
@@ -41,6 +45,25 @@ def check_native(readelf, name, data):
     print(f"{name} passed ARM64, 16 KiB alignment and export checks")
 
 
+def check_jni(apk, tools):
+    # A short JNI export name does not encode its argument types. Verify
+    # that the packaged Kotlin declarations agree with the native methods.
+    found = set()
+    with subprocess.Popen([tools / "dexdump", "-n", apk], stdout=subprocess.PIPE, text=True,
+                          errors="replace") as process:
+        for line in process.stdout:
+            if "(in Lorg/ghclassic/android/" not in line:
+                continue
+            owner = line.rsplit("/", 1)[1].split(";", 1)[0]
+            name = next(process.stdout, "").partition(":")[2].strip().strip("'")
+            descriptor = next(process.stdout, "").partition(":")[2].strip().strip("'")
+            if "NATIVE" in next(process.stdout, ""):
+                found.add((owner, name, descriptor))
+        require(process.wait() == 0, "Could not read the APK's DEX files")
+    require(JNI_METHODS == found, f"Unexpected native declarations: {JNI_METHODS ^ found}")
+    print("Kotlin JNI method descriptors passed")
+
+
 def check_apk(apk, tools, readelf, unsigned):
     subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
     if not unsigned:
@@ -50,6 +73,7 @@ def check_apk(apk, tools, readelf, unsigned):
                 "launchable-activity: name='org.ghclassic.android.MainActivity'",
                 "uses-feature: name='android.hardware.vulkan.version' version='4194304'"):
         require(key in manifest, f"Missing manifest value {key}")
+    check_jni(apk, tools)
     retail = (REPO / "assets/SLUS_214.47").read_bytes()
     with ZipFile(apk) as package:
         found = set()
