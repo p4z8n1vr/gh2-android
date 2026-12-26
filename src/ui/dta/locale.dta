@@ -4,7 +4,7 @@
 ; MEMORY CARD slot 1. MemcardMgr's localize adds _ps2 to the token the
 ; dialog names. Each is the disc's wording with the least changed: the card
 ; is the save file or the drive, or goes where the sentence stands without
-; it, the console is the system, and the game is Guitar Hero Classic. Above
+; it, the console is the system, and the game is Guitar Hero 2. Above
 ; each is the disc's (ui/eng/locale.dta, SLUS-21447).
 ;
 ; The game has no card now, so the dialogs for a missing, changed, full or
@@ -20,42 +20,42 @@
 (mc_checking_ps2 "Checking status of save file. Do not remove drive, reset, or switch off system.")
 
 ; "Loading Guitar Hero II data. Do not remove memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}, reset, or switch off the console."
-(load_loading_ps2 "Loading Guitar Hero Classic data. Do not remove drive, reset, or switch off the system.")
+(load_loading_ps2 "Loading Guitar Hero 2 data. Do not remove drive, reset, or switch off the system.")
 
 ; "No Guitar Hero II save data present on memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}. Guitar Hero II uses an Autosave feature. {REQ_SPACE} of free space is required to save game data. Do you want to create a save file now?"
-(bootup_create_save_check_ps2 "No Guitar Hero Classic save data present. Guitar Hero Classic uses an Autosave feature. {REQ_SPACE} of free space is required to save game data. Do you want to create a save file now?")
+(bootup_create_save_check_ps2 "No Guitar Hero 2 save data present. Guitar Hero 2 uses an Autosave feature. {REQ_SPACE} of free space is required to save game data. Do you want to create a save file now?")
 
 ; "Creating Guitar Hero II save file. Do not remove memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}, reset, or switch off console."
-(bootup_create_save_ps2 "Creating Guitar Hero Classic save file. Do not remove drive, reset, or switch off system.")
+(bootup_create_save_ps2 "Creating Guitar Hero 2 save file. Do not remove drive, reset, or switch off system.")
 
 ; "Caution! Guitar Hero II uses an Autosave feature. Insertion of a memory card (8MB)(for PlayStation®2) beyond this point may cause data to be overwritten. Continue without saving?"
-(bootup_caution_ps2 "Caution! Guitar Hero Classic uses an Autosave feature. Continue without saving?")
+(bootup_caution_ps2 "Caution! Guitar Hero 2 uses an Autosave feature. Continue without saving?")
 
 ; "Caution! No Guitar Hero II save data found on memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}. {REQ_SPACE} of free space is required to save game data. Continue without saving?"
-(bootup_caution_nodata_ps2 "Caution! No Guitar Hero Classic save data found. {REQ_SPACE} of free space is required to save game data. Continue without saving?")
+(bootup_caution_nodata_ps2 "Caution! No Guitar Hero 2 save data found. {REQ_SPACE} of free space is required to save game data. Continue without saving?")
 
 ; "Corrupt data detected on memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}. {REQ_SPACE} of free space is required to save game data. Replace the corrupt file and create a new save file?"
 (bootup_corrupt_data_ps2 "Corrupt data detected. {REQ_SPACE} of free space is required to save game data. Replace the corrupt file and create a new save file?")
 
 ; "SAVE ERROR: A Guitar Hero II save file already exists on the memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}. Select REPLACE to create a brand new save file, or LOAD to use that save data."
-(bootup_replace_save_check_ps2 "SAVE ERROR: A Guitar Hero Classic save file already exists. Select REPLACE to create a brand new save file, or LOAD to use that save data.")
+(bootup_replace_save_check_ps2 "SAVE ERROR: A Guitar Hero 2 save file already exists. Select REPLACE to create a brand new save file, or LOAD to use that save data.")
 
 ; Saving
 
 ; "Saving Guitar Hero II data. Do not remove memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}, reset, or switch off console."
-(save_saving_ps2 "Saving Guitar Hero Classic data. Do not remove drive, reset, or switch off system.")
+(save_saving_ps2 "Saving Guitar Hero 2 data. Do not remove drive, reset, or switch off system.")
 
 ; "SAVE ERROR: Data was not saved successfully to the memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}. Retry or Continue without saving?"
 (save_error_ps2 "SAVE ERROR: Data was not saved successfully. Retry or Continue without saving?")
 
 ; "SAVE ERROR: Guitar Hero II data already exists on the memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}. Overwrite previous data?"
-(file_exists_error_ps2 "SAVE ERROR: Guitar Hero Classic data already exists. Overwrite previous data?")
+(file_exists_error_ps2 "SAVE ERROR: Guitar Hero 2 data already exists. Overwrite previous data?")
 
 ; "WARNING: Saving will overwrite any existing Guitar Hero II data on the memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}. Are you sure you want to save?"
-(mc_save_confirm_ps2 "WARNING: Saving will overwrite any existing Guitar Hero Classic data. Are you sure you want to save?")
+(mc_save_confirm_ps2 "WARNING: Saving will overwrite any existing Guitar Hero 2 data. Are you sure you want to save?")
 
 ; "Before deleting a band, your current progress must be saved to a memory card (8MB)(for PlayStation®2). Any existing Guitar Hero II data may be overwritten."
-(pre_delete_confirm_ps2 "Before deleting a band, your current progress must be saved. Any existing Guitar Hero Classic data may be overwritten.")
+(pre_delete_confirm_ps2 "Before deleting a band, your current progress must be saved. Any existing Guitar Hero 2 data may be overwritten.")
 
 ; Loading
 
@@ -66,15 +66,15 @@
 (mc_corrupt_error_ps2 "LOAD FAILED: Corrupt data detected. Try loading again?")
 
 ; "No Guitar Hero II data on memory card (8MB)(for PlayStation®2) in MEMORY CARD slot {SLOT}. Do you wish to insert a memory card (8MB)(for PlayStation®2) containing Guitar Hero II data and try loading again?"
-(mc_nodata_error_ps2 "No Guitar Hero Classic data. Do you wish to try loading again?")
+(mc_nodata_error_ps2 "No Guitar Hero 2 data. Do you wish to try loading again?")
 
 ; No card, a changed card, no room
 
 ; "No memory card (8MB)(for PlayStation®2) detected in MEMORY CARD slot {SLOT}. Guitar Hero II uses an Autosave feature. {REQ_SPACE} of space is required to save game data. Do you want to start the game without saving?"
-(bootup_nocard_ps2 "No save file detected. Guitar Hero Classic uses an Autosave feature. {REQ_SPACE} of space is required to save game data. Do you want to start the game without saving?")
+(bootup_nocard_ps2 "No save file detected. Guitar Hero 2 uses an Autosave feature. {REQ_SPACE} of space is required to save game data. Do you want to start the game without saving?")
 
 ; "No memory card (8MB)(for PlayStation®2) inserted in MEMORY CARD slot {SLOT}. Guitar Hero II uses an Autosave feature. {REQ_SPACE} of space is required to save game data. Do you want to start the game without saving?"
-(bootup_save_card_removed_ps2 "No save file detected. Guitar Hero Classic uses an Autosave feature. {REQ_SPACE} of space is required to save game data. Do you want to start the game without saving?")
+(bootup_save_card_removed_ps2 "No save file detected. Guitar Hero 2 uses an Autosave feature. {REQ_SPACE} of space is required to save game data. Do you want to start the game without saving?")
 
 ; "SAVE ERROR: No memory card (8MB)(for PlayStation®2) detected in MEMORY CARD slot {SLOT}. Do you wish to continue the game without saving?"
 (no_card_error_ps2 "SAVE ERROR: No save file detected. Do you wish to continue the game without saving?")

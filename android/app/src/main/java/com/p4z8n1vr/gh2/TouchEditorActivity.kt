@@ -1,4 +1,4 @@
-package org.ghclassic.android
+package com.p4z8n1vr.gh2
 
 import android.content.Context
 import android.os.Bundle

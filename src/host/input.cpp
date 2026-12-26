@@ -51,7 +51,7 @@
 static gh2::input::TouchButtons s_touch;
 
 extern "C" JNIEXPORT void JNICALL
-Java_org_ghclassic_android_TouchControls_setButtons(JNIEnv *, jobject, jint buttons, jfloat whammy)
+Java_com_p4z8n1vr_gh2_TouchControls_setButtons(JNIEnv *, jobject, jint buttons, jfloat whammy)
 {
     s_touch.set(buttons, whammy);
 }

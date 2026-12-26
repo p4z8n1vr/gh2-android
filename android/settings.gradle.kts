@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "GHClassic"
+rootProject.name = "Guitar Hero 2"
 include(":app")

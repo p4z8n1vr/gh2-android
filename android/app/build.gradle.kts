@@ -4,6 +4,22 @@ plugins {
 }
 
 val repo = rootDir.parentFile
+fun gitOutput(vararg args: String) = providers.exec {
+    workingDir(repo)
+    commandLine("git", *args)
+}.standardOutput.asText.get().trim()
+
+check(gitOutput("rev-parse", "--is-shallow-repository") == "false") {
+    "Full Git history is required for versionCode. Run git fetch --unshallow."
+}
+val commitCount = gitOutput("rev-list", "--count", "HEAD").toInt()
+val signingEnv = listOf("GH2_KEYSTORE", "GH2_KEYSTORE_PASSWORD", "GH2_KEY_ALIAS", "GH2_KEY_PASSWORD")
+    .associateWith { providers.environmentVariable(it).orNull?.takeIf(String::isNotBlank) }
+val signRelease = signingEnv.values.any { it != null }
+if (signRelease) {
+    val missing = signingEnv.filterValues { it == null }.keys
+    check(missing.isEmpty()) { "Incomplete release signing configuration. Missing ${missing.joinToString()}" }
+}
 val jobs = providers.environmentVariable("CMAKE_BUILD_PARALLEL_LEVEL").orElse("2")
 val recompile = tasks.register<Exec>("recompile") {
     group = "build"
@@ -34,7 +50,7 @@ tasks.configureEach {
 }
 
 android {
-    namespace = "org.ghclassic.android"
+    namespace = "com.p4z8n1vr.gh2"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -45,11 +61,11 @@ android {
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = "org.ghclassic.android"
+        applicationId = "com.p4z8n1vr.gh2"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.9.2"
+        versionCode = commitCount
+        versionName = "0.1.0"
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild.cmake {
             targets += listOf("GHClassic", "SDL3-shared")
@@ -63,6 +79,16 @@ android {
                 "-DCMAKE_JOB_POOL_COMPILE=compile",
             )
         }
+    }
+
+    if (signRelease) {
+        val releaseKey = signingConfigs.create("release") {
+            storeFile = repo.resolve(signingEnv.getValue("GH2_KEYSTORE")!!)
+            storePassword = signingEnv.getValue("GH2_KEYSTORE_PASSWORD")
+            keyAlias = signingEnv.getValue("GH2_KEY_ALIAS")
+            keyPassword = signingEnv.getValue("GH2_KEY_PASSWORD")
+        }
+        buildTypes.getByName("release").signingConfig = releaseKey
     }
 
     externalNativeBuild.cmake {

@@ -2,6 +2,7 @@
 """Inspect the packaged Android entry points and the Vulkan shader outputs."""
 
 import argparse
+import json
 import os
 import re
 import struct
@@ -15,8 +16,8 @@ APP = REPO / "android/app"
 REQUIRED = {
     "libmain.so": {
         "SDL_main",
-        "Java_org_ghclassic_android_DiscImporter_matchesBuild",
-        "Java_org_ghclassic_android_TouchControls_setButtons",
+        "Java_com_p4z8n1vr_gh2_DiscImporter_matchesBuild",
+        "Java_com_p4z8n1vr_gh2_TouchControls_setButtons",
     },
     "libSDL3.so": {"JNI_OnLoad"},
 }
@@ -52,7 +53,7 @@ def check_jni(apk, tools):
     with subprocess.Popen([tools / "dexdump", "-n", apk], stdout=subprocess.PIPE, text=True,
                           errors="replace") as process:
         for line in process.stdout:
-            if "(in Lorg/ghclassic/android/" not in line:
+            if "(in Lcom/p4z8n1vr/gh2/" not in line:
                 continue
             owner = line.rsplit("/", 1)[1].split(";", 1)[0]
             name = next(process.stdout, "").partition(":")[2].strip().strip("'")
@@ -69,10 +70,15 @@ def check_apk(apk, tools, readelf, unsigned):
     if not unsigned:
         subprocess.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
     manifest = subprocess.check_output([tools / "aapt2", "dump", "badging", apk], text=True)
-    for key in ("package: name='org.ghclassic.android'", "minSdkVersion:'33'", "targetSdkVersion:'37'",
-                "launchable-activity: name='org.ghclassic.android.MainActivity'",
+    count = subprocess.check_output(["git", "rev-list", "--count", "HEAD"], cwd=REPO, text=True).strip()
+    for key in ("package: name='com.p4z8n1vr.gh2'", f"versionCode='{count}'", "versionName='0.1.0'",
+                "application-label:'Guitar Hero 2'", "minSdkVersion:'33'", "targetSdkVersion:'37'",
+                "launchable-activity: name='com.p4z8n1vr.gh2.MainActivity'",
                 "uses-feature: name='android.hardware.vulkan.version' version='4194304'"):
         require(key in manifest, f"Missing manifest value {key}")
+    tree = subprocess.check_output([tools / "aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml", apk], text=True)
+    activity = next((a for a in tree.split("E: activity (") if '"com.p4z8n1vr.gh2.GameActivity"' in a), "")
+    require(re.search(r"android:screenOrientation\([^)]*\)=6\b", activity), "GameActivity needs sensorLandscape")
     check_jni(apk, tools)
     retail = (REPO / "assets/SLUS_214.47").read_bytes()
     with ZipFile(apk) as package:
@@ -124,11 +130,13 @@ def check_dispatch(folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--release", action="store_true", help="Check the unsigned release build")
+    parser.add_argument("--release", action="store_true", help="Check the release build")
     args = parser.parse_args()
     variant = "release" if args.release else "debug"
-    name = "app-release-unsigned.apk" if args.release else "app-debug.apk"
-    apk = APP / "build/outputs/apk" / variant / name
+    folder = APP / "build/outputs/apk" / variant
+    metadata = folder / "output-metadata.json"
+    require(metadata.is_file(), f"Build :app:assemble{variant.title()} first")
+    apk = folder / json.loads(metadata.read_text())["elements"][0]["outputFile"]
     require(apk.is_file(), f"Build :app:assemble{variant.title()} first")
     dirs = (APP / ".cxx" / ("RelWithDebInfo" if args.release else "Debug")).glob("*/arm64-v8a")
     cache = max((d / "CMakeCache.txt" for d in dirs if (d / "build.ninja").is_file()),
@@ -137,7 +145,9 @@ def main():
     ndk = Path(re.search(r"^CMAKE_ANDROID_NDK:[^=]+=(.+)$", cache.read_text(), re.M)[1])
     sdk = Path(os.environ.get("ANDROID_HOME", ndk.parents[1]))
     readelf = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-    check_apk(apk, sdk / "build-tools/37.0.0", readelf, args.release)
+    unsigned = args.release and apk.name.endswith("-unsigned.apk")
+    require(not unsigned or not os.environ.get("GH2_KEYSTORE"), "Expected a signed release APK")
+    check_apk(apk, sdk / "build-tools/37.0.0", readelf, unsigned)
     check_shaders(cache.parent, ndk / "shader-tools/linux-x86_64")
     check_dispatch(cache.parent)
     print(f"{apk.relative_to(REPO)} passed")

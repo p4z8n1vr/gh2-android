@@ -1,4 +1,4 @@
-# GH Classic untuk Android ARM64
+# Guitar Hero 2 untuk Android ARM64
 
 Port eksperimental ini memakai Vulkan dan SDL3. PS2Recomp menerjemahkan kode
 Guitar Hero II versi AS untuk PS2 ke C++ di komputer saat build. NDK lalu
@@ -52,19 +52,40 @@ Vulkan 1.0 atau lebih baru. Pasang APK debug dari direktori `android`.
 "$ANDROID_HOME/platform-tools/adb" install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Untuk build teroptimasi jalankan `./gradlew :app:assembleRelease`. APK di
-`app/build/outputs/apk/release/` perlu ditandatangani dengan kunci Android
-Anda sebelum dipasang. Repositori tidak menyimpan kunci rilis.
+Versi aplikasi dimulai dari `0.1.0`. Gradle menghitung `versionCode` dengan
+`git rev-list --count HEAD`. Gunakan riwayat Git lengkap. Pada clone dangkal,
+jalankan `git fetch --unshallow` sebelum build.
+
+## Signing APK rilis
+
+Sebelum menjalankan `./gradlew :app:assembleRelease`, isi keempat variabel
+lingkungan berikut dari penyimpanan rahasia lokal atau CI.
+
+| Variabel | Isi |
+| --- | --- |
+| `GH2_KEYSTORE` | Lokasi keystore absolut atau relatif terhadap akar repositori |
+| `GH2_KEYSTORE_PASSWORD` | Kata sandi keystore |
+| `GH2_KEY_ALIAS` | Alias kunci rilis |
+| `GH2_KEY_PASSWORD` | Kata sandi kunci rilis |
+
+Dengan konfigurasi lengkap, Gradle menghasilkan APK bertanda tangan di
+`app/build/outputs/apk/release/app-release.apk`. Tanpa keempat variabel,
+Gradle menghasilkan `app-release-unsigned.apk`. Konfigurasi yang hanya
+terisi sebagian akan ditolak. Simpan keystore di luar repositori.
+
+Aplikasi memakai ID `com.p4z8n1vr.gh2`. Android memasangnya terpisah dari
+versi lama. Impor kembali cakram di aplikasi baru. Save dan pengaturan lama
+tidak ikut berpindah secara otomatis.
 
 ## Mainkan
 
-1. Buka **GH Classic** dan ketuk **Pilih berkas cakram**. Sediakan ruang
+1. Buka **Guitar Hero 2** dan ketuk **Pilih berkas cakram**. Sediakan ruang
    kosong sebesar citra cakram. Launcher menyalin berkas ke penyimpanan
    internal aplikasi dan memeriksa executable serta bagian arsip `GEN/MAIN`.
    Saat mengganti cakram, salinan lama dipertahankan sampai pemeriksaan
    salinan baru berhasil.
 2. Pilih kontrol sentuh, opsi untuk melewati intro, dan resolusi 720p sesuai
-   kebutuhan. Ketuk **Mainkan**. Gim berjalan dalam proses terpisah.
+   kebutuhan. Ketuk **Mainkan**. Gim berjalan dalam proses terpisah dan otomatis masuk mode landscape.
 3. Di menu, gunakan panah untuk bergerak, hijau untuk memilih, dan merah
    untuk kembali. Saat bermain, tahan satu atau beberapa fret lalu ketuk
    ↑ atau ↓ untuk memetik. Geser ke kanan pada **Whammy** untuk mengubah
@@ -75,7 +96,7 @@ Citra cakram berada di `files/PUT_DISC_HERE/`, sedangkan `save.bin`,
 `settings.ini` dan `GHClassic.log` berada di `files/` aplikasi. Menghapus
 data aplikasi atau mencopot aplikasi juga menghapus berkas pribadi ini.
 Untuk membaca log pada build debug, jalankan
-`adb shell run-as org.ghclassic.android cat files/GHClassic.log`.
+`adb shell run-as com.p4z8n1vr.gh2 cat files/GHClassic.log`.
 
 ## Atur kontrol sentuh
 
@@ -103,7 +124,7 @@ menguji tata letak, penyimpanan pengaturan, dan kombinasi input sentuh.
 Di Linux x86-64, jalankan `./verify-apk.py` dari direktori `android` untuk
 memeriksa tanda tangan debug, manifest, ABI, alignment halaman 16 KiB,
 simbol JNI, shader Vulkan dan memastikan ELF asli tidak ada dalam APK.
-Gunakan `./verify-apk.py --release` untuk APK rilis yang belum ditandatangani.
+Gunakan `./verify-apk.py --release` untuk APK rilis.
 
 Setelah build debug, jalankan `./test-arm64.sh` dari direktori `android`
 pada Linux x86-64 dengan `qemu-aarch64` dari qemu-user di PATH. Variabel

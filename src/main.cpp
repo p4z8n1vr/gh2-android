@@ -1,4 +1,4 @@
-// GH Classic's entry point: the player's GH2 disc, and options for unattended
+// Guitar Hero 2's entry point: the player's GH2 disc, and options for unattended
 // runs.
 //
 //   GHClassic [disc] [--content <disc>]... [--mods <dir>] [--scenario <file>] [--hidden] [--mute] [--speed <x>]
@@ -117,7 +117,7 @@ namespace
     {
         std::cerr << message << std::endl;
         if (!options.hidden)
-            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "GH Classic", message.c_str(), nullptr);
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Guitar Hero 2", message.c_str(), nullptr);
         return 1;
     }
 }
@@ -348,8 +348,8 @@ int main(int argc, char *argv[])
     PS2Runtime &runtime = *instance;
     runtime.setHostOptions(hostOptions);
     runtime.setHostFrontend(std::make_unique<gh2::VulkanFrontend>(renderSize));
-    if (!runtime.initialize("Guitar Hero Classic"))
-        return fail(hostOptions, "GH Classic could not open its window. It needs a GPU with Vulkan.");
+    if (!runtime.initialize("Guitar Hero 2"))
+        return fail(hostOptions, "Guitar Hero 2 could not open its window. It needs a GPU with Vulkan.");
 
     // The disc serves cdrom0: in place of the ELF's directory.
     PS2Runtime::IoPaths discPaths = PS2Runtime::getIoPaths();

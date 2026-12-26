@@ -1,4 +1,4 @@
-package org.ghclassic.android
+package com.p4z8n1vr.gh2
 
 import android.app.Application
 import android.net.Uri
@@ -58,10 +58,10 @@ class DiscImporter(private val app: Application) : AndroidViewModel(app) {
             } catch (e: ImportFailure) {
                 error = e.messageId
             } catch (e: LinkageError) {
-                Log.e("GHClassic", "Could not load game libraries", e)
+                Log.e("Guitar Hero 2", "Could not load game libraries", e)
                 error = R.string.library_error
             } catch (e: Exception) {
-                Log.w("GHClassic", "Disc import failed", e)
+                Log.w("Guitar Hero 2", "Disc import failed", e)
                 error = R.string.copy_error
             } finally {
                 image = installed()

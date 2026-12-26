@@ -1,5 +1,6 @@
-package org.ghclassic.android
+package com.p4z8n1vr.gh2
 
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.os.Process
 import android.view.ViewGroup.LayoutParams
@@ -7,6 +8,11 @@ import org.libsdl.app.SDLActivity
 
 class GameActivity : SDLActivity() {
     private var controls: TouchControls? = null
+
+    // SDL otherwise switches resizable Vulkan windows to FULL_USER after launch.
+    override fun setOrientationBis(w: Int, h: Int, resizable: Boolean, hint: String?) {
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

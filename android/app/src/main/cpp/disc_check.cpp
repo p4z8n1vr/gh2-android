@@ -6,7 +6,7 @@
 // Use the same image reader and retail executable check as the game. A bad
 // replacement must never remove a player's working copy.
 extern "C" JNIEXPORT jboolean JNICALL
-Java_org_ghclassic_android_DiscImporter_matchesBuild(JNIEnv *env, jobject, jstring path)
+Java_com_p4z8n1vr_gh2_DiscImporter_matchesBuild(JNIEnv *env, jobject, jstring path)
 {
     const char *file = env->GetStringUTFChars(path, nullptr);
     if (!file)
