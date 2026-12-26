@@ -41,16 +41,6 @@ namespace gh2
     void pollInput(bool devicesChanged);
     void closeInput();
 
-    // Of the GHClassic windows open, the first up, or else the last focused,
-    // reads the controllers, focused or not; the others read nothing
-    // pressed. A hidden run opens no input at all. Call when this window
-    // gains focus.
-    void takeControllers();
-    // A scripted run never takes them, at launch or on focus: a window that
-    // opens over the player's (as a new one does on KDE) leaves their
-    // controllers alone. Before openInput.
-    void leaveControllers();
-
     // Up to four players; GH2 has two ports' worth of screens, so two join.
     constexpr int kSeats = 4;
     constexpr int kPlayers = 2;
@@ -86,42 +76,7 @@ namespace gh2
     };
     void songScreen(SongScreen screen);
 
-    // A scenario's controllers that are not plugged in, by name. Each plays
-    // as a real one does, through its layout, the seat rules and the
-    // Controllers screen, in a hidden run too. Held until the next set, none
-    // to let go: the controls its layout gives the actions of those libpad
-    // bits, and raw buttons by number. Callable from any thread.
-    void addScriptedDevice(const std::string &name);
-    void removeScriptedDevice(const std::string &name); // unplugged
-    // A scenario's menu binding, as a line of [menu keyboard] or
-    // [menu gamepad] has it ("key F", "pad y, pad b"), for this run alone.
-    // Callable from any thread; the next poll sets it.
-    void bindScriptedMenu(bool keyboard, const std::string &action, const std::string &sources);
-    void setScriptedDevice(const std::string &name, uint16_t pressed, const std::vector<int> &buttons = {});
-    // A scenario's controller plugged into SDL as a real one shows up: a
-    // virtual joystick with that USB vendor and product and SDL joystick
-    // type (SDL_JoystickType). A gamepad has SDL's gamepad buttons and axes
-    // and layout (SDL gives a virtual one a layout only typed so), the rest
-    // 16 buttons, 6 axes and a hat. It goes through everything a real one
-    // does (the catalogue, its layout, the seats, the Controllers screen, a
-    // replug) in a hidden run too, its input.ini section kept in memory.
-    // Callable from any thread; the next poll plugs it in or pulls it out.
-    void addVirtualController(const std::string &name, uint16_t vendor, uint16_t product, int type);
-    void removeVirtualController(const std::string &name);
-    // Its controls held until the next set, none to let go: a gamepad
-    // button by SDL's name (a, back, dpdown), "button<n>", "hat<n><up|
-    // down|left|right>", or an axis pushed all the way, by SDL's gamepad
-    // name or "axis<n>", then + or - (righty-, axis2+).
-    void setVirtualController(const std::string &name, const std::vector<std::string> &controls);
-    bool hasVirtualController(const std::string &name);
-    // A scenario's key, SDL's scancode, held on the keyboard until let go;
-    // in a hidden run, from the first, the keyboard is there. Callable from
-    // any thread.
-    void setScriptedKey(int scancode, bool down);
-    // Whether that seat reads the device of that name: a scripted one's, a
-    // real one's as the log names it, or "keyboard" for the keyboard
-    // standing in for it or for P1 with no controller. Callable from any
-    // thread.
+    // True when the given controller occupies this seat.
     bool seatHas(int seat, const std::string &name);
     // What a player is shown for it: its guitar's layout ("Wii guitar
     // (raphnet)"), else its name; "" for none. Callable from any thread.
@@ -179,7 +134,4 @@ namespace gh2
     bool flying();
     // The keys as the last poll saw them, and the travel since the last take.
     HostFly takeFly();
-    // A scripted run's: the keys held on top of the player's until the
-    // next, and travel added once.
-    void setScriptedFly(const HostFly &fly);
 }

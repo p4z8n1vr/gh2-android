@@ -29,12 +29,8 @@ class GameActivity : SDLActivity() {
     }
 
     override fun getArguments() = buildList {
-        add("--fullscreen")
         if (intent.getBooleanExtra(FAST_BOOT, false)) add("--fast-boot")
-        if (intent.getBooleanExtra(HD, false)) {
-            add("--res")
-            add("720p")
-        }
+        if (intent.getBooleanExtra(HD, false)) add("--720p")
         intent.getStringExtra(DISC)?.let { add(it) }
     }.toTypedArray()
 

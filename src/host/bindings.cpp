@@ -354,9 +354,8 @@ namespace gh2::input
 
         return !ini::writeReplacing(path, [&](std::ofstream &out) {
             if (kept.empty())
-                out << "; GH Classic's controls. Each section lists what its device is bound to\n"
-                       "; already. To change a line, remove its ; and edit it, or run\n"
-                       "; GHClassic --bind to set a device up by pressing its controls.\n"
+                out << "; Guitar Hero 2's controls. Each section lists what its device is bound to\n"
+                       "; already. To change a line, remove its ; and edit it.\n"
                        ";\n"
                        ";   key 1                  a keyboard key, by name (Right Shift)\n"
                        ";   button 0               a controller button\n"

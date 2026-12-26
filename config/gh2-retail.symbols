@@ -1,4 +1,4 @@
-# Retail function names, from tools/match_symbols.py. Regenerate, do not edit.
+# Retail function names for the US executable. Generated from the matching debug symbols.
 00100000 main
 00100058 ProgressiveScanCheck__Fv
 00100240 __3AppiPPc

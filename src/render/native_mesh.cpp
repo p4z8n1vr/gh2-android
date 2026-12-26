@@ -8,7 +8,6 @@
 
 #include "render/native_mesh.h"
 
-#include "dev/draw_dump.h"
 #include "guest.h"
 #include "milo/layout.h"
 #include "ps2_runtime.h"
@@ -233,8 +232,6 @@ namespace gh2
                 trackEnviron(rdram, ctx, runtime, mesh, draw.environment);
                 const std::string name = objectName(rdram, mesh);
                 draw.strings = name == "strings.mesh";
-                if (drawDumpPending())
-                    draw.name = name;
                 const Frame &frame = building();
                 if (frame.casting >= 0)
                 {

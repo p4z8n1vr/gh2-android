@@ -15,16 +15,8 @@ namespace gh2
     // as it is pulled.
     using AudioSource = void (*)(float *out, size_t frames);
 
-    // The frontend's side: the default output device, or muted, a thread
-    // pulling at the same rate and discarding it, so the synth still runs.
-    // --audio-device: the playback device whose name has this in it, in
-    // place of the default one.
-    void setAudioDevice(const std::string &name);
-    // A stepped clock (a recording's, runtime/host_clock.h) has no thread:
-    // its stepper mixes the sound up to each time with mixAudioTo().
-    void openAudio(bool mute);
+    void openAudio();
     void closeAudio();
-    void mixAudioTo(std::chrono::steady_clock::time_point to);
 
     // What is pulled. Silence until one is set; settable any time.
     void setAudioSource(AudioSource source);

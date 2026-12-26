@@ -13,7 +13,6 @@ namespace gh2::settings
     enum Key
     {
         kWidescreen,
-        kFullscreen,   // as the window last was: kept as it goes in or out, by key or the OS
         kFrameRateCap, // game frames per second, 0 for no cap; never above the display's rate with kVsync
         kVsync,        // presents wait for the display's refresh (FIFO); off, they show at once and may tear
         kMipmaps,   // smaller copies for textures the game shipped without
@@ -46,7 +45,6 @@ namespace gh2::settings
         kNoteSpeedHard, // and on hard and expert
         kHighwayLength, // how far up the track a gem first shows: the game's 110
         kDiscPrefer, // kChd or kIso: the image taken when the disc folder has both
-        kCheckUpdates, // a newer release offered when the game starts
         kBand,       // whose backing band plays: the venue's game's, or one game's everywhere
         kDepthOfField, // the PS2's blur behind what a camera shot looks at
         kBandShadows,  // the band's shadows in GH1's venues: none, the room's as GH1 drew them, or GH2's own
@@ -196,10 +194,7 @@ namespace gh2::settings
     // settings.ini. Before the first get or set.
     void usePath(const std::string &path);
 
-    // Keep everything in `dir` in place of the user data directory: saves,
-    // settings, bindings, cards and the log. "stable" is the stable track's
-    // own, which a development build of either track can share. Before the
-    // first userDataPath.
+    // Set the private storage directory before any settings are loaded.
     void useDataDir(const std::string &dir);
 
     // `file` in the user data directory, which is made if missing.

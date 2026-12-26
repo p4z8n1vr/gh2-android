@@ -9,9 +9,7 @@ namespace gh2::custom
 {
     namespace
     {
-        // A letter and the combining accent after it (U+0300 on, as macOS
-        // writes file names) as Latin-1's one letter: each accent's bases
-        // and what they make.
+        // Compose supported combining accents into Latin-1 characters.
         struct Accent
         {
             uint32_t mark;

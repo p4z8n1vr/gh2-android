@@ -71,7 +71,6 @@
 #include "ui/song_progress.h"
 #include "ui/slider_scale.h"
 #include "movie/movie.h"
-#include "dev/cheats.h"
 #include "gameplay/engine/hopo_lock.h"
 #include "lefty_guitarist.h"
 #include "highway/note_speed.h"
@@ -96,11 +95,7 @@
 #include "render/texture_capture.h"
 #include "save/card.h"
 #include "save/save.h"
-#include "dev/scenario.h"
-#include "dev/scripted_play.h"
 #include "script.h"
-#include "dev/seed.h"
-#include "dev/transplant.h"
 #include "synth/synth.h"
 #include "settings/video_options.h"
 #include "gameplay/engine/star_power_overlap.h"
@@ -242,17 +237,9 @@ namespace
         gh2::locale::install(runtime, gh2::kSlus21447);
         gh2::games::install(runtime, gh2::kSlus21447);
         gh2::campaigns::install(runtime, gh2::kSlus21447);
-#ifdef GHC_PLAYER_BUILD
         gh2::installNoAutoplay(runtime, gh2::kSlus21447);
-#else
-        gh2::scenario::install(runtime, gh2::kSlus21447);
-        gh2::scripted_play::install(runtime, gh2::kSlus21447);
-#endif
         gh2::song_log::installClock(runtime, gh2::kSlus21447);
-        gh2::transplant::install(runtime, gh2::kSlus21447);
-        gh2::cheats::install(runtime, gh2::kSlus21447);
         gh2::fast_boot::install(runtime, gh2::kSlus21447);
-        gh2::seed::install(runtime, gh2::kSlus21447);
     }
 }
 

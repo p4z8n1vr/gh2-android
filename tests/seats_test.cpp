@@ -1,5 +1,4 @@
-// Who sits where as devices press: tools/ghc.py ci builds and runs it; it
-// exits 1 on any failed check.
+// Check how seats change when controllers connect, press buttons and leave.
 
 #include "host/seats.h"
 

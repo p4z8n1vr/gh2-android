@@ -47,8 +47,6 @@ namespace gh2::timing
     // --present-mode and --swap-images, to measure with: a VkPresentModeKHR
     // in place of FIFO, and the swapchain's least images. -1 leaves each.
     inline int presentMode = -1, swapImages = -1;
-    // --fullscreen: the window starts fullscreen.
-    inline bool fullscreen = false;
     // Nanoseconds on SDL's clock, the one its events are stamped with.
     uint64_t now();
     void sample(Stat stat, double value);

@@ -1,6 +1,5 @@
 #include "host/scene_renderer.h"
 
-#include "dev/draw_dump.h"
 #include "host/log.h"
 #include "host/mesh_push.h"
 #include "milo/layout.h"
@@ -970,7 +969,7 @@ namespace gh2
 
         // The next time: the frame's start, then the end of each span up to
         // `through`, those the frame has none of ending where they begin.
-        // Outside a render pass: MoltenVK times a pass at its ends alone.
+        // Measure the whole render pass.
         void stamp(VkCommandBuffer cmd, uint64_t serial, uint32_t through)
         {
             for (; times[serial % kFrameSlots] != VK_NULL_HANDLE && stamped <= through; ++stamped)
@@ -1865,10 +1864,7 @@ namespace gh2
             check(vkCreatePipelineCache(device, &info, nullptr, &pipelineCache), "pipeline cache");
         }
 
-        // Every pipeline made up front, so none is compiled mid-song the
-        // first time its material shows: the 360's first few cost up to 8 ms
-        // of a frame each on an M4 Pro, and 10 to 50 on AMD's Windows driver.
-        // The cache is then left for the next run.
+        // Create pipelines before gameplay to avoid first-use stalls.
         void createPipelines()
         {
             const auto start = std::chrono::steady_clock::now();
@@ -3548,7 +3544,6 @@ namespace gh2
             if (shadowOf[i] >= 0)
                 push.flags |= kFlagShadow;
         }
-        writeDrawDump(frame, pushes.data(), data.mapped, x360Draws.data(), kShadingVec4s);
         // Transient meshes into this frame's ring, before anything binds it.
         if (!s.streamTransients(frame, x360Draws, pushes, serial))
             return false;

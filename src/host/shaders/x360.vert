@@ -24,9 +24,6 @@ layout(push_constant) uniform Push
     int envBase;
 } pc;
 
-#ifndef GHC_ANDROID
-out float gl_ClipDistance[1];
-#endif
 
 layout(set = 1, binding = 0, std430) readonly buffer FrameData
 {
@@ -73,9 +70,6 @@ void main()
     }
     gl_Position = pc.mvp * pos;
     // As mesh.vert: nearer than the camera's near plane is clipped.
-#ifndef GHC_ANDROID
-    gl_ClipDistance[0] = (1.0 - float(pc.flags >> 24u) / 200.0) * gl_Position.w - gl_Position.z;
-#endif
     vWorldPos = (world * pos).xyz;
     vNormal = normal;
     vTangent = tangent;

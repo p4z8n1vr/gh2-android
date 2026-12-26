@@ -22,7 +22,7 @@ namespace gh2::custom
         namespace fs = std::filesystem;
 
         // The index's first line, changed with its fields.
-        constexpr const char *kIndexVersion = "# GH Classic songs index 10";
+        constexpr const char *kIndexVersion = "# Guitar Hero 2 songs index 10";
 
         std::string flat(std::string s)
         {
@@ -103,13 +103,13 @@ namespace gh2::custom
             {"", false},
             {"These folders have no chart (notes.mid or notes.chart).", false},
             {"These charts are corrupted and can't be read.", true},
-            {"These charts have no part GH Classic plays (guitar, co-op guitar, rhythm or bass).", false},
+            {"These charts have no part Guitar Hero 2 plays (guitar, co-op guitar, rhythm or bass).", false},
             {"These songs have no audio (.ogg, .opus, .mp3, .wav or .aiff).", false},
-            {"These songs' audio is corrupted or in a format GH Classic can't play.", true},
+            {"These songs' audio is corrupted or in a format Guitar Hero 2 can't play.", true},
             {"These .sng packages can't be read.", true},
         };
         std::ofstream out(file, std::ios::trunc);
-        out << "# Songs in your chart folders that GH Classic cannot play, and why. Rewritten by each scan.\n";
+        out << "# Songs in your chart folders that Guitar Hero 2 cannot play, and why. Rewritten by each scan.\n";
         for (size_t kind = 1u; kind < std::size(kKinds); ++kind)
         {
             bool any = false;

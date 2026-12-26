@@ -7,10 +7,6 @@
 
 #include "runtime/ps2_disc_image.h"
 
-#include <SDL3/SDL.h>
-#ifdef GHC_EUROPE_PATCH
-#include <zstd.h>
-#endif
 
 #include <algorithm>
 #include <cctype>
@@ -68,53 +64,12 @@ namespace gh2::disc
             return nullptr;
         }
 
-        constexpr const char *kEuropeElf = "SLES_544.42";
-#ifdef GHC_EUROPE_PATCH
-        // tools/disc.py patch's, made by the build from both executables.
-        constexpr uint8_t kEuropePatchBytes[] = {
-#include "europe_patch.inc"
-        };
-        constexpr const uint8_t *kEuropePatch = kEuropePatchBytes;
-#else
-        constexpr const uint8_t *kEuropePatch = nullptr;
-#endif
-
-        // Europe's executable rebuilt as USA's, the patch's zstd frame
-        // decoded with it as the prefix (zstd --patch-from), else empty.
-        std::vector<uint8_t> fromEurope(const std::vector<uint8_t> &elf)
-        {
-#ifdef GHC_EUROPE_PATCH
-            const unsigned long long size = ZSTD_getFrameContentSize(kEuropePatch, sizeof kEuropePatchBytes);
-            if (size > (64u << 20))
-                return {};
-            std::vector<uint8_t> usa(size);
-            ZSTD_DCtx *context = ZSTD_createDCtx();
-            size_t made = ZSTD_DCtx_refPrefix(context, elf.data(), elf.size());
-            if (!ZSTD_isError(made))
-                made = ZSTD_decompressDCtx(context, usa.data(), usa.size(), kEuropePatch, sizeof kEuropePatchBytes);
-            ZSTD_freeDCtx(context);
-            if (ZSTD_isError(made) || made != usa.size())
-                return {};
-            return usa;
-#else
-            (void)elf;
-            return {};
-#endif
-        }
     }
 
-    bool portable()
+    static std::filesystem::path folder()
     {
-        const char *base = SDL_GetBasePath();
         std::error_code error;
-        return base && std::filesystem::is_directory(std::filesystem::path(base) / kFolder, error);
-    }
-
-    std::filesystem::path folder()
-    {
-        const std::filesystem::path dir = portable() ? std::filesystem::path(SDL_GetBasePath()) / kFolder
-                                                     : std::filesystem::path(settings::userDataPath(kFolder));
-        std::error_code error;
+        const std::filesystem::path dir(settings::userDataPath(kFolder));
         std::filesystem::create_directories(dir, error);
         return dir;
     }
@@ -139,19 +94,6 @@ namespace gh2::disc
         // multi-gigabyte archive instead of the small retail executable.
         std::vector<uint8_t> elf = readFile(*disc, boot, 32u * 1024u * 1024u);
         const std::string sha1 = sha1Hex(elf.data(), elf.size());
-        // Europe's disc boots its own build of the game, which the patch
-        // turns into the USA one the code is recompiled from.
-        if (sha1 != GHC_RETAIL_SHA1 && boot.find(kEuropeElf) != std::string::npos)
-        {
-            elf = fromEurope(elf);
-            if (elf.empty() || sha1Hex(elf.data(), elf.size()) != GHC_RETAIL_SHA1)
-            {
-                why = kEuropePatch ? "Guitar Hero II (Europe, Australia), but damaged or modified (SHA-1 " + sha1 + ")"
-                                   : "Guitar Hero II (Europe, Australia), which this build can't play";
-                return {};
-            }
-            return elf;
-        }
         if (sha1 != GHC_RETAIL_SHA1)
         {
             why = game == "gh2" ? "Guitar Hero II, but damaged or modified (SHA-1 " + sha1 + ")"
@@ -185,35 +127,5 @@ namespace gh2::disc
             return rank(a) != rank(b) ? rank(a) < rank(b) : a < b;
         });
         return images;
-    }
-
-    std::filesystem::path find()
-    {
-        for (const std::filesystem::path &image : images())
-        {
-            std::string why;
-            if (!bootElf(image, why).empty())
-                return image;
-            std::cerr << "[disc] " << image.filename().string() << ": " << why << std::endl;
-        }
-        return {};
-    }
-
-    std::string missing()
-    {
-        std::string text =
-            "No Guitar Hero II (PS2) disc found. Please place your disc image (.iso, .chd or .bin) into\n" +
-            folder().string() + "\nthen restart GH Classic.";
-        std::vector<std::string> found;
-        for (const std::filesystem::path &image : images())
-            if (const std::string game = gameOf(image); extraName(game))
-                found.push_back(game);
-        if (found.empty())
-            return text;
-        text += "\n\nContent discs found:";
-        for (const auto &[id, name] : kExtras)
-            if (std::find(found.begin(), found.end(), id) != found.end())
-                text += std::string("\n") + name;
-        return text;
     }
 }

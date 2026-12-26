@@ -188,10 +188,8 @@ namespace gh2::input
         }
     }
 
-    // A seat's device back from a replug: the same identity, or on Linux,
-    // where its /dev/input node can change, one of its model in no other seat
-    // and not there when it went: an idle twin is not it, from the poll it
-    // goes on.
+    // On reconnect the device path can change. Match only an unclaimed
+    // device of the same model that appeared since the disconnect.
     void Seats::follow(const std::vector<Read> &reads, bool readingNone)
     {
         for (int seat = 0; seat < kSeats; ++seat)

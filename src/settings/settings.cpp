@@ -1,11 +1,7 @@
 #include "settings/settings.h"
 
-#include "build_info.h"
-#include "disc/disc.h"
 #include "settings/ini.h"
 #include "settings_template.h"
-
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <array>
@@ -53,7 +49,6 @@ namespace gh2::settings
 
         const Entry kEntries[kKeyCount] = {
             {"widescreen", Type::kBool, 0, 1, 1, 0},
-            {"fullscreen", Type::kBool, 0, 1, 1, 0},
             {"frame_rate_cap", Type::kInt, 0, 500, 1, 60},
             {"vsync", Type::kBool, 0, 1, 1, 1},
             // Most of GH2's textures have no mip chain (443 of 470 loaded into
@@ -67,15 +62,8 @@ namespace gh2::settings
             // Off: a sphere that holds only part of its mesh hides what still
             // shows (flashpot_4.mesh in battle's fail sequence).
             {"frustum_cull", Type::kBool, 0, 1, 1, 1},
-            // 5 ms: finer is below what a player can feel. 0 by default, as
-            // reset sets it: calibration is the player's own setup. A frame
-            // reaches the screen two or three refreshes after it is drawn
-            // (FIFO presentation, two frames in flight); Noah's Mac matched
-            // at video 80 with audio 80, 2026-10-10.
+            // Calibrate video and audio separately for the device.
             {"video_ms", Type::kInt, -500, 500, 5, 0},
-            // 0 by default, as video. The port's own delay on macOS, SDL's
-            // CoreAudio queue, is about 43 ms (the song clock is held to the
-            // mixed audio, synth.cpp); not measured on Windows or Linux yet.
             {"audio_ms", Type::kInt, -500, 500, 5, 0},
             // OptionData's (retail 0x10d2e0), which the save carried.
             {"band_volume", Type::kInt, 0, 11, 1, 11},
@@ -117,7 +105,6 @@ namespace gh2::settings
             // With both in PUT_DISC_HERE. A .chd is smaller; an .iso reads
             // faster, which only shows with the game run far above 1x.
             {"prefer", Type::kChoice, 0, 1, 1, kChd, "chd iso"},
-            {"check_updates", Type::kBool, 0, 1, 1, 1},
             {"band", Type::kChoice, 0, 3, 1, kBandVenue, "venue gh2 gh1 gh2x"},
             {"depth_of_field", Type::kBool, 0, 1, 1, 1},
             {"gh1_band_shadows", Type::kChoice, 0, 2, 1, kShadowsGh2, "off classic gh2"},
@@ -388,46 +375,9 @@ namespace gh2::settings
         s_dataDir = dir;
     }
 
-    // A portable install keeps it all beside the executable. Otherwise each
-    // track has a directory of its own. The project was ghrecomp: its
-    // directory, when it is the only one, is moved over whole the first time.
     std::string userDataPath(const std::string &file)
     {
-        static const std::string dir = []
-        {
-            if (!s_dataDir.empty() && s_dataDir != "stable")
-            {
-                std::error_code error;
-                std::filesystem::create_directories(s_dataDir, error);
-                return (std::filesystem::path(s_dataDir) / "").string();
-            }
-            if (s_dataDir.empty() && disc::portable())
-                return std::string(SDL_GetBasePath());
-            const bool own = build::kExperimental && s_dataDir.empty();
-            char *pref = SDL_GetPrefPath("", own ? "GHClassicExperimental" : "GHClassic");
-            if (!pref)
-                return std::string();
-            const std::string made = pref;
-            SDL_free(pref);
-            namespace fs = std::filesystem;
-            std::error_code error;
-            const fs::path current = fs::path(made).parent_path();
-            const fs::path old = current.parent_path() / "ghrecomp";
-            if (!build::kExperimental && fs::is_directory(old, error) && fs::is_empty(current, error))
-            {
-                fs::remove(current, error);
-                fs::rename(old, current, error);
-                if (error)
-                {
-                    std::cerr << "[settings] could not move " << old << ": " << error.message() << std::endl;
-                    fs::create_directories(current, error);
-                }
-                else
-                    std::cerr << "[settings] moved " << old << " to " << current << std::endl;
-            }
-            return made;
-        }();
-        return dir + file;
+        return (std::filesystem::path(s_dataDir) / file).string();
     }
 
     std::string besideSettings(const std::string &file)

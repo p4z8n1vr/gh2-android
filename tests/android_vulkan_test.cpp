@@ -1,5 +1,4 @@
 #include "host/scene_renderer.h"
-#include "dev/draw_dump.h"
 #include "host/log.h"
 #include "render/camera.h"
 #include "render/vector_fonts.h"
@@ -31,7 +30,6 @@ namespace gh2
     {
         return true;
     }
-    void writeDrawDump(const Frame &, const PushConstants *, const Vec4 *, const char *, uint32_t) {}
     int settings::get(settings::Key)
     {
         return 0;

@@ -71,7 +71,8 @@ def check_apk(apk, tools, readelf, unsigned):
         subprocess.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
     manifest = subprocess.check_output([tools / "aapt2", "dump", "badging", apk], text=True)
     count = subprocess.check_output(["git", "rev-list", "--count", "HEAD"], cwd=REPO, text=True).strip()
-    for key in ("package: name='com.p4z8n1vr.gh2'", f"versionCode='{count}'", "versionName='0.1.0'",
+    version = (APP.parent / "version.txt").read_text().strip()
+    for key in ("package: name='com.p4z8n1vr.gh2'", f"versionCode='{count}'", f"versionName='{version}'",
                 "application-label:'Guitar Hero 2'", "minSdkVersion:'33'", "targetSdkVersion:'37'",
                 "launchable-activity: name='com.p4z8n1vr.gh2.MainActivity'",
                 "uses-feature: name='android.hardware.vulkan.version' version='4194304'"):

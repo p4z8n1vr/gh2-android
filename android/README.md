@@ -16,9 +16,9 @@ Siapkan dua berkas dari salinan gim Anda sendiri.
 
 Jangan menambahkan executable, citra cakram, hasil rekompilasi, atau APK ke Git.
 
-## Build di Linux
+## Build Android
 
-Gunakan Git, Python 3.11+, CMake host 3.25+, Ninja, serta compiler C dan C++
+Untuk build pada host Linux, gunakan Git, Python 3.11+, CMake host 3.25+, Ninja, serta compiler C dan C++
 untuk membuat alat rekompilasi. Build Android menggunakan Gradle Wrapper
 9.9.4, AGP 9.5.3, Kotlin 2.5.0 dan Compose BOM 2026.12.00. JDK yang dipakai
 untuk pengujian adalah JDK 27. Compiler NDK menggunakan C++23.
@@ -38,8 +38,7 @@ cd android
 
 Gradle menjalankan `:app:recompile` sebelum konfigurasi CMake. Tahap ini
 bisa dijalankan tersendiri dengan `./gradlew :app:recompile`. Keluaran di
-`build/android-recomp/output` (relatif ke akar repositori) terpisah dari
-build desktop. Log analisis dan rekompilasi ada di `build/logs`.
+`build/android-recomp/output` relatif terhadap akar repositori. Log analisis dan rekompilasi ada di `build/logs`.
 Build pertama memerlukan koneksi untuk dependensi dan mengompilasi ribuan
 fungsi. Bawaan build native adalah dua pekerjaan paralel. Atur
 `CMAKE_BUILD_PARALLEL_LEVEL=1` jika RAM terbatas.
@@ -52,7 +51,7 @@ Vulkan 1.0 atau lebih baru. Pasang APK debug dari direktori `android`.
 "$ANDROID_HOME/platform-tools/adb" install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Versi aplikasi dimulai dari `0.1.0`. Gradle menghitung `versionCode` dengan
+Versi aplikasi di `android/version.txt` dimulai dari `0.1.0`. Gradle menghitung `versionCode` dengan
 `git rev-list --count HEAD`. Gunakan riwayat Git lengkap. Pada clone dangkal,
 jalankan `git fetch --unshallow` sebelum build.
 

@@ -24,7 +24,6 @@ namespace gh2::games
 #include "releases.inc"
         };
 
-        // tools/ghc.py's content_games gives a dev run the same order.
         constexpr const char *kOrder[] = {"gh80s", "gh1", "gh2x"};
         constexpr const char *kEngine = "gh2";
 

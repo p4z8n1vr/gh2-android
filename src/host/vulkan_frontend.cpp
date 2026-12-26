@@ -1,20 +1,16 @@
 #include "host/vulkan_frontend.h"
 
-#include "dev/cheats.h"
 #include "host/audio.h"
 #include "host/boot_picture.h"
-#include "dev/draw_dump.h"
 #include "dev/timing.h"
 #include "host/input.h"
 #include "host/perf.h"
-#include "host/record.h"
 #include "host/scene_renderer.h"
 #include "host/song_log.h"
 #include "movie/screen.h"
 #include "render/frame.h"
 #include "render/texture_store.h"
 #include "runtime/ee_scheduler.h"
-#include "runtime/host_clock.h"
 #include "settings/settings.h"
 #include "settings/video_options.h"
 
@@ -33,7 +29,6 @@
 #include <ctime>
 #include <fstream>
 #include <iostream>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <thread>
@@ -43,41 +38,11 @@ namespace gh2
 {
     namespace
     {
-        std::mutex s_shotMutex;
-        std::string s_shotRequest;
-        bool s_shotWriting = false; // taken from the request, not yet on disk
-
         constexpr uint32_t kFramesInFlight = 2;
         // The window opens at the picture's shape: 16:9 with widescreen, else 4:3.
         constexpr int kWindowHeight = 720;
         constexpr int kWindowWidthWide = 1280;
         constexpr int kWindowWidth = 960;
-
-        // A stepped clock (a recording's, runtime/host_clock.h): until the
-        // game has done all it does at the clock's time and waits on it,
-        // with the time it waits for. False if the run stops meanwhile.
-        bool settle(PS2Runtime &runtime, std::chrono::steady_clock::time_point &waitsFor)
-        {
-            while (!ps2x::host_clock::settled(waitsFor))
-            {
-                if (runtime.isStopRequested())
-                    return false;
-                std::this_thread::sleep_for(std::chrono::microseconds(50));
-            }
-            return true;
-        }
-
-        // The stepped clock on to `to`, stopping at each time the game waits
-        // for before it, for the game to do what it does there.
-        void stepTo(PS2Runtime &runtime, std::chrono::steady_clock::time_point to)
-        {
-            for (std::chrono::steady_clock::time_point waitsFor; settle(runtime, waitsFor);)
-            {
-                ps2x::host_clock::stepTo(std::min(waitsFor, to));
-                if (waitsFor >= to)
-                    return;
-            }
-        }
 
         bool check(VkResult result, const char *what)
         {
@@ -106,9 +71,6 @@ namespace gh2
 
     struct VulkanFrontend::State
     {
-        bool hidden = false;
-        std::filesystem::path shotDir;
-        uint32_t shotEvery = 0;
         uint64_t presented = 0;
 
         SDL_Window *window = nullptr;
@@ -164,14 +126,12 @@ namespace gh2
         VmaAllocation readbackMemory = VK_NULL_HANDLE;
         VkDeviceSize readbackSize = 0;
 
-        std::chrono::steady_clock::time_point nextHiddenFrame{};
         Frame shown;                                 // the game frame last drawn
         movie::Picture moviePicture;                 // the movie's, while one plays
         // The last boot's first picture, shown until the game draws one of
         // its own (host/boot_picture.h); and whether this boot's is kept.
         std::optional<boot_picture::Picture> bootPicture;
         bool bootDrawn = false;
-        std::chrono::microseconds frameWait{8333};   // half a display period
         std::chrono::nanoseconds gamePeriod{16667000};
 
         // The game's frame rate from settings, as the runtime's vblank: one
@@ -179,9 +139,8 @@ namespace gh2
         void applyFrameRate(PS2Runtime &runtime)
         {
             float displayHz = 0.0f;
-            if (!hidden)
-                if (const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window)))
-                    displayHz = mode->refresh_rate;
+            if (const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window)))
+                displayHz = mode->refresh_rate;
             // No cap is as fast as the game thread goes: the scheduler's
             // shortest period. With vsync, never past what the display shows.
             float hz = static_cast<float>(settings::get(settings::kFrameRateCap));
@@ -193,8 +152,6 @@ namespace gh2
             hz = std::max(hz, 15.0f);
             gamePeriod = std::chrono::nanoseconds(static_cast<int64_t>(1e9 / hz));
             runtime.eeScheduler().setVBlankPeriod(gamePeriod);
-            if (displayHz > 0.0f)
-                frameWait = std::chrono::microseconds(static_cast<int64_t>(500000.0f / displayHz));
         }
 
         SceneRenderer scene;
@@ -293,12 +250,7 @@ namespace gh2
         FrameLog frameLog;
         perf::Times times;
 
-        // The perf_overlay setting's panel into the top left corner of the
-        // picture at `picture` in `image`: the window's, over the scene once
-        // it is there, so render_scale leaves the panel its size, or a hidden
-        // run's target, where its shots show it. As large to the eye at any
-        // size the picture is.
-        bool recordOverlay(VkCommandBuffer cmd, Slot &into, VkImage image, const VkRect2D &picture, bool windows)
+        bool recordOverlay(VkCommandBuffer cmd, Slot &into, VkImage image, const VkRect2D &picture)
         {
             uint32_t width = 0, height = 0;
             const uint32_t scale = std::max(1u, (picture.extent.height + 240u) / 480u);
@@ -311,18 +263,17 @@ namespace gh2
                 return false;
             uint8_t *mapped = static_cast<uint8_t *>(into.uploadMapped);
             std::memcpy(mapped, pixels.data(), pixels.size());
-            // Most desktop surfaces are BGRA. Android often exposes RGBA.
-            if (windows && (swapchain.image_format == VK_FORMAT_B8G8R8A8_UNORM ||
-                            swapchain.image_format == VK_FORMAT_B8G8R8A8_SRGB))
+            if (swapchain.image_format == VK_FORMAT_B8G8R8A8_UNORM ||
+                swapchain.image_format == VK_FORMAT_B8G8R8A8_SRGB)
                 for (size_t i = 0; i < pixels.size(); i += 4)
                     std::swap(mapped[i], mapped[i + 2]);
             vmaFlushAllocation(allocator, into.uploadMemory, 0, pixels.size());
             // The window's image is being written already, by the blit this
             // goes over.
             imageBarrier(cmd, image,
-                         windows ? VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                         windows ? VK_ACCESS_TRANSFER_WRITE_BIT : VK_ACCESS_TRANSFER_READ_BIT,
+                         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                         VK_ACCESS_TRANSFER_WRITE_BIT,
                          VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
             VkBufferImageCopy copy{};
             copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
@@ -330,10 +281,6 @@ namespace gh2
                                 picture.offset.y + static_cast<int32_t>(edge), 0};
             copy.imageExtent = {width, height, 1};
             vkCmdCopyBufferToImage(cmd, into.upload, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
-            if (!windows)
-                imageBarrier(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                             VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-                             VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
             return true;
         }
 
@@ -342,7 +289,6 @@ namespace gh2
             int width = 0, height = 0;
             SDL_GetWindowSizeInPixels(window, &width, &height);
             vkb::SwapchainBuilder builder(device, surface);
-#ifdef __ANDROID__
             VkSurfaceCapabilitiesKHR capabilities{};
             if (!check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device.physical_device.physical_device, surface,
                                                                  &capabilities), "surface capabilities"))
@@ -354,7 +300,6 @@ namespace gh2
             if (!(capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR) &&
                 (capabilities.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR))
                 builder.set_composite_alpha_flags(VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR);
-#endif
             // UNORM, so the guest's display-referred colours pass through as is.
             // Vsync off: immediate, else mailbox (no tearing, still not
             // waiting), else FIFO, the one every driver has.
@@ -370,14 +315,6 @@ namespace gh2
                 .set_old_swapchain(swapchain);
             if (timing::swapImages > 0)
                 builder.set_desired_min_image_count(static_cast<uint32_t>(timing::swapImages));
-#ifdef __APPLE__
-            // MoltenVK frees an image only once its last present is on the
-            // display, so a full swapchain is that many refreshes from the
-            // present call to the screen: 48.7 ms with three at 60 Hz, 32.0
-            // with two.
-            else
-                builder.set_desired_min_image_count(2u);
-#endif
             auto built = builder.build();
             if (!built)
             {
@@ -450,7 +387,6 @@ namespace gh2
             swapchain = {};
         }
 
-#ifdef __ANDROID__
         // A resumed Activity can have a new ANativeWindow even when the
         // size did not change. Keep the Vulkan device and all scene data.
         void releaseSurface()
@@ -462,7 +398,6 @@ namespace gh2
             SDL_Vulkan_DestroySurface(instance.instance, surface, nullptr);
             surface = VK_NULL_HANDLE;
         }
-#endif
 
         bool ensureTarget(uint32_t width, uint32_t height)
         {
@@ -601,35 +536,13 @@ namespace gh2
                                   rect.offset.y + static_cast<int32_t>(rect.extent.height), 1};
             vkCmdBlitImage(cmd, target, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image,
                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
-            if (overlay && !recordOverlay(cmd, slot, image, rect, true))
+            if (overlay && !recordOverlay(cmd, slot, image, rect))
                 return false;
 
             imageBarrier(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
                          VK_ACCESS_TRANSFER_WRITE_BIT, 0, VK_PIPELINE_STAGE_TRANSFER_BIT,
                          VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
             return true;
-        }
-
-        // Harness screenshots, as binary PPM; scripts/arm.sh converts them.
-        // A requested one is named, the periodic ones numbered.
-        void writeShot(const std::string &requested)
-        {
-            void *mapped = nullptr;
-            if (vmaMapMemory(allocator, readbackMemory, &mapped) != VK_SUCCESS)
-                return;
-            vmaInvalidateAllocation(allocator, readbackMemory, 0, VK_WHOLE_SIZE);
-            char numbered[32];
-            std::snprintf(numbered, sizeof(numbered), "frame_%06llu.ppm", static_cast<unsigned long long>(presented));
-            const std::string name = requested.empty() ? numbered : "shot_" + requested + ".ppm";
-            if (FILE *file = std::fopen((shotDir / name).string().c_str(), "wb"))
-            {
-                std::fprintf(file, "P6\n%u %u\n255\n", targetWidth, targetHeight);
-                const uint8_t *pixels = static_cast<const uint8_t *>(mapped);
-                for (VkDeviceSize i = 0; i < readbackSize; i += 4)
-                    std::fwrite(pixels + i, 1, 3, file);
-                std::fclose(file);
-            }
-            vmaUnmapMemory(allocator, readbackMemory);
         }
 
         // The target as read back, for the next boot (host/boot_picture.h).
@@ -691,31 +604,7 @@ namespace gh2
             return true;
         }
 
-        // --record's frame (host/record.h), shown at that aspect and drawn at
-        // `at` on the game's clock, `fresh` if the game made it new.
-        void writeRecord(float aspect, std::chrono::steady_clock::time_point at, bool fresh)
-        {
-            void *mapped = nullptr;
-            if (vmaMapMemory(allocator, readbackMemory, &mapped) != VK_SUCCESS)
-                return;
-            vmaInvalidateAllocation(allocator, readbackMemory, 0, VK_WHOLE_SIZE);
-            record::frame(static_cast<const uint8_t *>(mapped), targetWidth, targetHeight, aspect, at, gamePeriod,
-                          fresh);
-            vmaUnmapMemory(allocator, readbackMemory);
-        }
     };
-
-    void requestShot(const std::string &name)
-    {
-        std::lock_guard<std::mutex> lock(s_shotMutex);
-        s_shotRequest = name;
-    }
-
-    bool shotPending()
-    {
-        std::lock_guard<std::mutex> lock(s_shotMutex);
-        return !s_shotRequest.empty() || s_shotWriting;
-    }
 
     VulkanFrontend::VulkanFrontend(RenderSize renderSize) : m_renderSize(renderSize) {}
     VulkanFrontend::~VulkanFrontend() = default;
@@ -725,32 +614,13 @@ namespace gh2
         m_state = std::make_unique<State>();
         State &s = *m_state;
         s.frameLog.open();
-        const PS2Runtime::HostOptions &options = runtime.hostOptions();
-        s.hidden = options.hidden;
-        s.shotDir = options.shotDir;
-        setDrawDumpDir(options.shotDir);
-        s.shotEvery = options.shotEvery;
 
-        // MoltenVK is in the app bundle, where SDL's own search does not look.
-        // A path also keeps SDL from taking volk's vkGetInstanceProcAddr
-        // pointer, which the executable exports, for the loader's function.
-#ifdef __APPLE__
-        const char *bundle = SDL_GetBasePath();
-        const std::string moltenVk = std::string(bundle ? bundle : "") + "../Frameworks/libMoltenVK.dylib";
-        SDL_SetHint(SDL_HINT_VULKAN_LIBRARY, moltenVk.c_str());
-        // Its errors and warnings, not the 150 lines of extensions and GPU
-        // features it lists as information at every start. One set in the
-        // environment stays.
-        setenv("MVK_CONFIG_LOG_LEVEL", "2", 0);
-#endif
         if (!SDL_Init(SDL_INIT_VIDEO))
         {
             std::cerr << "[sdl] init: " << SDL_GetError() << std::endl;
             return false;
         }
         SDL_WindowFlags flags = SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-        if (s.hidden)
-            flags |= SDL_WINDOW_HIDDEN;
         const int width = settings::get(settings::kWidescreen) ? kWindowWidthWide : kWindowWidth;
         s.window = SDL_CreateWindow(title, width, kWindowHeight, flags);
         if (!s.window)
@@ -758,32 +628,9 @@ namespace gh2
             std::cerr << "[sdl] window: " << SDL_GetError() << std::endl;
             return false;
         }
-        if (timing::fullscreen || (!s.hidden && settings::get(settings::kFullscreen)))
-        {
-            SDL_SetWindowFullscreen(s.window, true);
-            SDL_SyncWindow(s.window);
-        }
-#ifndef __ANDROID__
-        // Also the Dock icon on macOS, which shows it as given, so it gets the
-        // version already shaped like a macOS icon (tools/make_icons.sh). A
-        // missing one leaves SDL's default.
-#ifdef __APPLE__
-        constexpr const char *kIcon = "icon_macos.png";
-#else
-        constexpr const char *kIcon = "icon.png";
-#endif
-        const char *base = SDL_GetBasePath();
-        const std::string iconPath = std::string(base ? base : "") + kIcon;
-        if (SDL_Surface *icon = SDL_LoadPNG(iconPath.c_str()))
-        {
-            SDL_SetWindowIcon(s.window, icon);
-            SDL_DestroySurface(icon);
-        }
-        else
-        {
-            std::cerr << "[sdl] icon: " << SDL_GetError() << std::endl;
-        }
-#endif
+
+        SDL_SetWindowFullscreen(s.window, true);
+        SDL_SyncWindow(s.window);
 
         // The window loaded the Vulkan library; volk takes its entry point.
         volkInitializeCustom(reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr()));
@@ -818,12 +665,6 @@ namespace gh2
         VkPhysicalDeviceFeatures wanted{};
         wanted.sampleRateShading = VK_TRUE;
         const bool everySample = physical.value().enable_features_if_present(wanted);
-#ifndef __ANDROID__
-        // The near plane's clip in mesh.vert and x360.vert.
-        VkPhysicalDeviceFeatures clip{};
-        clip.shaderClipDistance = VK_TRUE;
-        physical.value().enable_features_if_present(clip);
-#endif
         const bool displayTiming = timing::on() && physical.value().enable_extension_if_present("VK_GOOGLE_display_timing");
         auto device = vkb::DeviceBuilder(physical.value()).build();
         if (!device)
@@ -845,22 +686,14 @@ namespace gh2
                           VK_VERSION_MINOR(v), VK_VERSION_PATCH(v), (v >> 22) & 0x3ffu, (v >> 14) & 0xffu);
             std::cerr << line << std::endl;
         }
-#if defined(__APPLE__) || defined(__linux__)
         if (displayTiming)
         {
             s.pastTiming = reinterpret_cast<PFN_vkGetPastPresentationTimingGOOGLE>(
                 vkGetDeviceProcAddr(s.device.device, "vkGetPastPresentationTimingGOOGLE"));
-#ifdef __APPLE__
-            s.driverClockAhead = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - timing::now();
-#else
             timespec ts{};
             clock_gettime(CLOCK_MONOTONIC, &ts);
             s.driverClockAhead = static_cast<uint64_t>(ts.tv_sec) * 1000000000ull + static_cast<uint64_t>(ts.tv_nsec) - timing::now();
-#endif
         }
-#else
-        (void)displayTiming;
-#endif
         volkLoadDevice(s.device.device);
         s.queue = s.device.get_queue(vkb::QueueType::graphics).value();
         s.queueFamily = s.device.get_queue_index(vkb::QueueType::graphics).value();
@@ -914,17 +747,13 @@ namespace gh2
         std::cerr << "[video] msaa " << samples << "x" << std::endl;
         if (!s.scene.initialize(s.device.device, s.allocator, static_cast<VkSampleCountFlagBits>(samples), everySample))
             return false;
-        if (!s.hidden && !s.createSwapchain())
+        if (!s.createSwapchain())
             return false;
-        if (!s.hidden)
-            s.bootPicture = boot_picture::kept();
+        s.bootPicture = boot_picture::kept();
         if (!s.presentBootPicture())
             return false;
-        // A hidden run is scripted; the player's controller stays out of it.
-        if (!s.hidden)
-            openInput();
-        openAudio(options.mute);
-        s.nextHiddenFrame = ps2x::host_clock::now();
+        openInput();
+        openAudio();
         s.applyFrameRate(runtime);
         return true;
     }
@@ -945,10 +774,6 @@ namespace gh2
         }
         // Stepped, the frame is whatever the game made by this time, and
         // the input it reads next is taken while it waits.
-        const bool stepped = ps2x::host_clock::stepped();
-        std::chrono::steady_clock::time_point waitsFor;
-        if (stepped && !settle(runtime, waitsFor))
-            return true;
         SDL_Event event;
         bool devicesChanged = false;
         while (SDL_PollEvent(&event))
@@ -960,37 +785,15 @@ namespace gh2
                 notePressEvent(event.common.timestamp);
             if (event.type == SDL_EVENT_QUIT)
                 return false;
-#ifdef __ANDROID__
             if (event.type == SDL_EVENT_WINDOW_MINIMIZED)
                 s.releaseSurface();
-#endif
             if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
                 s.swapchainStale = true;
             if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
                 s.applyFrameRate(runtime);
             if (event.type == SDL_EVENT_JOYSTICK_ADDED || event.type == SDL_EVENT_JOYSTICK_REMOVED)
                 devicesChanged = true;
-            if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
-                takeControllers();
-            // Kept for the next launch, however it went in or out.
-            if ((event.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN || event.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN) &&
-                !s.hidden && settings::get(settings::kFullscreen) != (event.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN))
-                settings::set(settings::kFullscreen, event.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN);
-            // Fullscreen: Cmd+F on macOS, F11 elsewhere. Not Alt+Enter, since
-            // Enter is Start on the keyboard.
-            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && s.window)
-            {
-#ifdef __APPLE__
-                const bool toggle = event.key.key == SDLK_F && (event.key.mod & SDL_KMOD_GUI);
-#else
-                const bool toggle = event.key.key == SDLK_F11;
-#endif
-                if (toggle)
-                    SDL_SetWindowFullscreen(s.window, !(SDL_GetWindowFlags(s.window) & SDL_WINDOW_FULLSCREEN));
-                cheats::key(event.key.key);
-            }
         }
-#ifdef __ANDROID__
         if (s.surface == VK_NULL_HANDLE)
         {
             // SDL blocks its event pump and pauses audio in the background.
@@ -1010,7 +813,6 @@ namespace gh2
             s.swapchainStale = true;
             s.applyFrameRate(runtime);
         }
-#endif
         // The free camera looks about with the mouse, which stays in the
         // window, unseen, for as long as it flies.
         if (s.window && flying() != s.mouseKept)
@@ -1034,8 +836,6 @@ namespace gh2
         const uint64_t t3 = timed ? timing::now() : 0u;
 
         uint32_t imageIndex = 0;
-        const bool present = !s.hidden;
-        if (present)
         {
             if (s.swapchainStale)
             {
@@ -1045,13 +845,11 @@ namespace gh2
             }
             const VkResult acquired = vkAcquireNextImageKHR(s.device.device, s.swapchain.swapchain, UINT64_MAX,
                                                             slot.imageAvailable, VK_NULL_HANDLE, &imageIndex);
-#ifdef __ANDROID__
             if (acquired == VK_ERROR_SURFACE_LOST_KHR)
             {
                 s.releaseSurface();
                 return true;
             }
-#endif
             if (acquired == VK_ERROR_OUT_OF_DATE_KHR)
             {
                 s.swapchainStale = true;
@@ -1067,25 +865,19 @@ namespace gh2
         // display, and a frame held through them is that much older when it
         // is shown. A window takes the newest, waiting up to two game
         // frames for one, so a present follows each publish and the game
-        // sets the pace; taking the newest without waiting showed a third
-        // of the frames twice and dropped as many. A hidden run takes each
-        // in order, or stepped, the newest made by now without waiting. With
-        // none, the last is shown again.
+        // sets the pace.
         bool isNew = false;
         if (!moviePlaying)
-            isNew = present ? frames().latest(s.shown, std::chrono::duration_cast<std::chrono::microseconds>(
-                                                           s.gamePeriod * 2))
-                    : stepped ? frames().latest(s.shown, {})
-                              : frames().next(s.shown, s.frameWait);
+            isNew = frames().latest(s.shown, std::chrono::duration_cast<std::chrono::microseconds>(s.gamePeriod * 2));
         const Frame &frame = s.shown;
         // The boot's first frame that draws anything ends the kept picture,
-        // and is kept for the next boot: a window's, not a hidden test run's.
+        // and is kept for the next boot.
         bool keepThis = false;
         if (!s.bootDrawn && !moviePlaying && isNew && !frame.draws.empty())
         {
             s.bootDrawn = true;
             s.bootPicture.reset();
-            keepThis = !s.hidden;
+            keepThis = true;
         }
         const bool kept = !moviePlaying && s.bootPicture.has_value();
         const float displayAspect = moviePlaying ? 4.0f / 3.0f : kept ? s.bootPicture->aspect : frame.displayAspect;
@@ -1094,18 +886,13 @@ namespace gh2
         if (timed)
         {
             timing::span(timing::kWaitFence, tFence, t3);
-            if (present)
-                timing::span(timing::kWaitAcquire, t3, t4);
+            timing::span(timing::kWaitAcquire, t3, t4);
             timing::span(timing::kWaitFrame, t4, tTaken);
             timing::sample(timing::kShownAgain, isNew ? 0.0 : 1.0);
             if (isNew)
                 timing::sample(timing::kQueueBehind, static_cast<double>(frames().waiting()));
         }
 
-        // Every draw goes through the game's cameras and nothing is tied to
-        // the guest's pixels, so the scene can be drawn at any size. A hidden
-        // run drawing at the window's keeps the guest's, so its shots compare
-        // with the reference's.
         uint32_t width = frame.width;
         uint32_t height = frame.height;
         if (moviePlaying)
@@ -1123,7 +910,7 @@ namespace gh2
             height = m_renderSize.height;
             width = static_cast<uint32_t>(std::lround(height * frame.displayAspect / 2.0f)) * 2u;
         }
-        else if (m_renderSize.mode == RenderSize::kWindow && present)
+        else if (m_renderSize.mode == RenderSize::kWindow)
         {
             // The render_scale setting draws it larger or smaller; the blit
             // to the window brings it to size.
@@ -1137,14 +924,6 @@ namespace gh2
         vkResetFences(s.device.device, 1, &slot.done);
 
         ++s.presented;
-        std::string requested;
-        {
-            std::lock_guard<std::mutex> lock(s_shotMutex);
-            requested.swap(s_shotRequest);
-            s_shotWriting = !requested.empty();
-        }
-        const bool shot = !s.shotDir.empty() &&
-                          (!requested.empty() || (s.shotEvery != 0u && s.presented % s.shotEvery == 0u));
 
         VkCommandBuffer cmd = slot.cmd;
         vkResetCommandBuffer(cmd, 0);
@@ -1158,22 +937,15 @@ namespace gh2
                          : !s.scene.record(cmd, frame, s.target, s.targetWidth, s.targetHeight, s.presented))
             return false;
         const LogClock::time_point recordEnd = LogClock::now();
-        if (!moviePlaying && !present &&
-            !s.recordOverlay(cmd, slot, s.target, {{0, 0}, {s.targetWidth, s.targetHeight}}, false))
-            return false;
 
-        const bool recording = record::wanted();
-        // A hidden frame's own slot on the game's clock, which a late wake
-        // does not move; a shown one's, when it is drawn.
-        const auto drawnAt = present ? ps2x::host_clock::now() : s.nextHiddenFrame;
-        if (shot || recording || keepThis)
+        if (keepThis)
         {
             VkBufferImageCopy copy{};
             copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
             copy.imageExtent = {s.targetWidth, s.targetHeight, 1};
             vkCmdCopyImageToBuffer(cmd, s.target, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, s.readback, 1, &copy);
         }
-        if (present && !s.blitToSwapchain(cmd, slot, s.swapchainImages[imageIndex], displayAspect, !moviePlaying))
+        if (!s.blitToSwapchain(cmd, slot, s.swapchainImages[imageIndex], displayAspect, !moviePlaying))
             return false;
         vkEndCommandBuffer(cmd);
         const uint64_t tRecorded = timed ? timing::now() : 0u;
@@ -1182,14 +954,11 @@ namespace gh2
         VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};
         submit.commandBufferCount = 1;
         submit.pCommandBuffers = &cmd;
-        if (present)
-        {
-            submit.waitSemaphoreCount = 1;
-            submit.pWaitSemaphores = &slot.imageAvailable;
-            submit.pWaitDstStageMask = &waitStage;
-            submit.signalSemaphoreCount = 1;
-            submit.pSignalSemaphores = &s.renderFinished[imageIndex];
-        }
+        submit.waitSemaphoreCount = 1;
+        submit.pWaitSemaphores = &slot.imageAvailable;
+        submit.pWaitDstStageMask = &waitStage;
+        submit.signalSemaphoreCount = 1;
+        submit.pSignalSemaphores = &s.renderFinished[imageIndex];
         if (!check(vkQueueSubmit(s.queue, 1, &submit, slot.done), "submit"))
             return false;
         const uint64_t t5 = timed ? timing::now() : 0u;
@@ -1199,7 +968,6 @@ namespace gh2
             timing::span(timing::kSubmit, tRecorded, t5);
         }
 
-        if (present)
         {
             VkPresentInfoKHR info{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
             VkPresentTimeGOOGLE presentTime{++s.presentId, 0u};
@@ -1212,17 +980,12 @@ namespace gh2
             info.pSwapchains = &s.swapchain.swapchain;
             info.pImageIndices = &imageIndex;
             const VkResult presented = vkQueuePresentKHR(s.queue, &info);
-#ifdef __ANDROID__
             // A compositor-rotated image can remain suboptimal every frame.
             // SDL's pixel-size event tells us when to resize.
             if (presented == VK_ERROR_SURFACE_LOST_KHR)
                 s.releaseSurface();
             else if (presented == VK_ERROR_OUT_OF_DATE_KHR)
                 s.swapchainStale = true;
-#else
-            if (presented == VK_ERROR_OUT_OF_DATE_KHR || presented == VK_SUBOPTIMAL_KHR)
-                s.swapchainStale = true;
-#endif
         }
         s.times.add(isNew || moviePlaying, static_cast<float>(State::FrameLog::ms(waitEnd - acquireEnd)),
                     static_cast<float>(State::FrameLog::ms(recordEnd - recordStart)),
@@ -1244,11 +1007,10 @@ namespace gh2
         if (timed)
         {
             const uint64_t t6 = timing::now();
-            if (present)
-                timing::span(timing::kPresentCall, t5, t6);
+            timing::span(timing::kPresentCall, t5, t6);
             if (isNew && frame.publishedNs != 0u)
                 timing::span(timing::kFrameAge, frame.publishedNs, t6);
-            if (s.pastTiming && present && s.surface != VK_NULL_HANDLE)
+            if (s.pastTiming && s.surface != VK_NULL_HANDLE)
             {
                 // What the driver says of presents now shown, each against
                 // when its present call returned and its frame was published.
@@ -1277,39 +1039,13 @@ namespace gh2
             }
         }
 
-        if (shot || recording || keepThis)
+        if (keepThis)
             vkWaitForFences(s.device.device, 1, &slot.done, VK_TRUE, UINT64_MAX);
         if (keepThis)
             s.keepBootPicture(displayAspect);
-        if (shot)
-            s.writeShot(requested);
-        if (recording)
-            s.writeRecord(displayAspect, drawnAt, isNew || moviePlaying);
-        if (!requested.empty())
-        {
-            std::lock_guard<std::mutex> lock(s_shotMutex);
-            s_shotWriting = false;
-        }
 
         s.slot = (s.slot + 1u) % kFramesInFlight;
 
-        // Stepped, the frame's sound, then the clock on to the next frame:
-        // the game's own rate, however long this one took to make.
-        if (stepped)
-        {
-            s.nextHiddenFrame += s.gamePeriod;
-            mixAudioTo(s.nextHiddenFrame);
-            stepTo(runtime, s.nextHiddenFrame);
-        }
-        // No swapchain paces a hidden window, so hold it to the game's rate.
-        else if (!present)
-        {
-            s.nextHiddenFrame += s.gamePeriod;
-            const auto now = ps2x::host_clock::now();
-            if (s.nextHiddenFrame < now)
-                s.nextHiddenFrame = now;
-            std::this_thread::sleep_until(ps2x::host_clock::real(s.nextHiddenFrame));
-        }
         return true;
     }
 
@@ -1320,7 +1056,6 @@ namespace gh2
         State &s = *m_state;
         // A song still on gets its line while its GPU memory is all there.
         song_log::quit();
-        record::finish();
         if (perf::logging())
             std::cerr << s.times.summary();
         if (s.device.device != VK_NULL_HANDLE)

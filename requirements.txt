@@ -1,13 +1,7 @@
-# Build tools, installed into build/venv by tools/ghc.py.
-cmake==4.4.3
-ninja==1.13.2
-# Europe's executable patch (tools/disc.py patch); 3.14 has it as compression.zstd.
-backports.zstd==1.8.0; python_version < "3.14"
-# Scenario frames and contact sheets.
+# Optional tools for rebuilding artwork and vector fonts. Gradle does not need these.
 pillow==12.3.0
-# Font tracing.
 numpy==2.4.6
 scikit-image==0.26.0
 fonttools==4.67.0
-# Drawn icons (tools/procedural/instrument_icons.py).
 resvg-py==0.5.0
+scipy

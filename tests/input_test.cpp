@@ -1,6 +1,5 @@
 // Which built-in layout each controller gets, input.ini's sections by GUID,
-// and catching the control pressed for an action. tools/ghc.py ci builds and
-// runs it; it exits 1 on any failed check.
+// and catching the control pressed for an action.
 
 #include "host/bindings.h"
 #include "host/capture.h"

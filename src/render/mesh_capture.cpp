@@ -11,7 +11,6 @@
 #include "hook.h"
 #include "milo/layout.h"
 #include "ps2_runtime_macros.h"
-#include "dev/mesh_packet.h"
 
 #include <chrono>
 #include <cstring>
@@ -22,9 +21,7 @@ namespace gh2
     namespace
     {
         std::unordered_map<uint32_t, std::shared_ptr<const MeshData>> s_meshes;
-        bool s_fromPackets = false;
         const Addresses *s_addresses = nullptr;
-        PS2Runtime::RecompiledFunction s_updateFacePacket = nullptr;
         PS2Runtime::RecompiledFunction s_copy = nullptr;
 
         // A mesh whose verts the game rewrites again within kDynamicWithin of
@@ -98,7 +95,7 @@ namespace gh2
         {
             const uint32_t mesh = GPR_U32(ctx, 4);
             const uint32_t flags = GPR_U32(ctx, 5);
-            if (load<uint32_t>(rdram, mesh + milo::mesh::kOwner) != mesh || s_fromPackets)
+            if (load<uint32_t>(rdram, mesh + milo::mesh::kOwner) != mesh)
                 return;
             std::shared_ptr<const MeshData> &slot = s_meshes[mesh];
             auto next = slot ? std::make_shared<MeshData>(*slot) : std::make_shared<MeshData>();
@@ -121,11 +118,6 @@ namespace gh2
         // list for each face group (0x3d4ae4), as loading put them there.
         void updateFacePacket(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
-            if (s_fromPackets)
-            {
-                s_updateFacePacket(rdram, ctx, runtime);
-                return;
-            }
             const uint32_t returnTo = GPR_U32(ctx, 31);
             const uint32_t mesh = GPR_U32(ctx, 4);
             runtime->callGuestFunction(rdram, ctx, s_addresses->psRndSyncFree,
@@ -185,23 +177,14 @@ namespace gh2
 
     std::shared_ptr<const MeshData> capturedMesh(uint8_t *rdram, uint32_t mesh)
     {
-        if (s_fromPackets)
-            return decodeMeshPacket(rdram, mesh);
         const auto found = s_meshes.find(mesh);
         return found != s_meshes.end() ? found->second : nullptr;
-    }
-
-    void readMeshesFromPackets()
-    {
-        s_meshes.clear();
-        s_fromPackets = true;
     }
 
     void installMeshCapture(PS2Runtime &runtime, const Addresses &addresses)
     {
         s_addresses = &addresses;
         EntryHook<SyncTag>::install(runtime, addresses.psMeshSync, onSync);
-        s_updateFacePacket = runtime.lookupFunction(addresses.psMeshUpdateFacePacket);
         runtime.replaceFunction(addresses.psMeshUpdateFacePacket, updateFacePacket);
         s_copy = runtime.lookupFunction(addresses.psMeshCopy);
         runtime.replaceFunction(addresses.psMeshCopy, copy);

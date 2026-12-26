@@ -1,7 +1,7 @@
 #pragma once
 
 // Who is on stage for each official Guitar Hero and Rock Band song, from
-// the games' own song lists (assets/song_facts.tsv, tools/song_facts.py's):
+// the games' own song lists (assets/song_facts.tsv):
 // what a custom song that is one of them, a Clone Hero rip, has lost. None
 // of the rips' song.ini sets vocal_gender.
 
@@ -22,7 +22,7 @@ namespace gh2::custom
     // its artist's has one singer's gender, that alone.
     std::optional<SongFacts> songFacts(const std::string &artist, const std::string &title);
 
-    // A name as the table keys it, as tools/song_facts.py's key(): ASCII,
+    // A name as the table keys it, normalized to match the shipped table: ASCII,
     // accents off, lowercase, '&' as "and", a leading "the", (...), [...]
     // and anything from "feat" on left out, letters and digits only.
     std::string factKey(const std::string &name);

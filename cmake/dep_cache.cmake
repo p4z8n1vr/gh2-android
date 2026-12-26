@@ -1,5 +1,5 @@
 # FetchContent's downloads, kept in one folder every checkout shares, so a new
-# worktree configures without cloning everything again. tools/ghc.py passes this
+# worktree configures without cloning everything again. Gradle and tools/recompile.py pass this
 # as CMAKE_PROJECT_TOP_LEVEL_INCLUDES, with the folder as GHC_DEP_CACHE.
 #
 # Each download is filed under its name and a hash of how it was declared, so a
@@ -55,7 +55,7 @@ macro(ghc_provide_dependency method name)
 
     # Left unpopulated, FetchContent_MakeAvailable carries on as it always
     # would, taking the source from here instead of downloading it. Where it
-    # is, for what reads a source after the build (ghc.py's licenses), beside
+    # is, for what reads a source after the build (Android test scripts), beside
     # where FetchContent would have put it.
     string(TOUPPER "${name}" _ghc_upper)
     set(FETCHCONTENT_SOURCE_DIR_${_ghc_upper} "${_ghc_dir}")

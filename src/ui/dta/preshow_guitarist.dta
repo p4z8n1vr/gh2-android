@@ -160,9 +160,6 @@
       ($char {ghc_preshow_char get_char 0})
       ($drv 0)
       ($on 0)
-      {ghc_sandbox_poll}
-      {if_else {&& $char {size $ghc_sb_loop}}
-         {ghc_sb_poll $char}
       {if $char
          {do
             {set $drv {$char find main.drv}}
@@ -187,108 +184,6 @@
                {ghc_preshow_walk_on $char {'+' $ghc_preshow_walkon 1}}
             }
          }
-      }}
-   }
-}
-
-; The animation sandbox (tools/ghc.py sandbox): the file it watches calls
-; these, run again each time it is saved.
-;   {sandbox_outfit glam1}       that outfit in the door
-;   {sandbox_characters hd}      sd or hd models, then the outfit again
-;   {sandbox_loop (intro_03 idle stand_fast_02 idle)}  played in turn, round
-;                                and round, in place of the pre-show's own: a
-;                                song clip by name, as the pre-show would show
-;                                it (its preshow_all_ copy), or any clip of
-;                                the set as it is; idle is the pre-show's idle
-;   {sandbox_idle_secs 4}        how long each idle in the loop lasts
-;   {sandbox_auto}               the pre-show's own clips again
-; Each clip blends in, the idle is queued behind it, and the next comes once
-; the idle has it ($ghc_sb_step: none, play, handed or idle).
-{set $ghc_sb_loop ()}
-{set $ghc_sb_i 0}
-{set $ghc_sb_step none}
-{set $ghc_sb_cur none}
-{set $ghc_sb_from 0}
-{set $ghc_sb_until 0}
-{set $ghc_sb_idle_secs 4}
-{func sandbox_outfit ($o)
-   {quickplay pick outfit $o}
-   {ghc_qp_recall}
-   {ghc_qp_show_guitarist sel_character_panel}
-   {set $ghc_sb_i 0}
-   {set $ghc_sb_step none}
-}
-{func sandbox_characters ($c)
-   {quickplay characters $c}
-   {sandbox_outfit {quickplay pick outfit}}
-}
-{func sandbox_loop ($clips)
-   {set $ghc_sb_loop $clips}
-   {set $ghc_sb_i 0}
-   {set $ghc_sb_step none}
-}
-{func sandbox_idle_secs ($s) {set $ghc_sb_idle_secs $s}}
-{func sandbox_auto {set $ghc_sb_loop ()}}
-{func ghc_sb_next
-   {set $ghc_sb_i {mod {'+' $ghc_sb_i 1} {size $ghc_sb_loop}}}
-   {set $ghc_sb_step none}
-}
-; Clip $name of the figure's: its pre-show copy, else itself, else 0.
-{func ghc_sb_clip ($drv $name)
-   {do
-      ($all {symbol {sprint preshow_all_ $name}})
-      {if_else {{$drv get_clips} find $all}
-         $all
-         {if_else {{$drv get_clips} find $name} $name 0}
       }
-   }
-}
-{func ghc_sb_start ($drv)
-   {do
-      ($name {elem $ghc_sb_loop $ghc_sb_i})
-      ($clip 0)
-      {set $ghc_sb_from {taskmgr ui_seconds}}
-      {if_else {== $name idle}
-         {do
-            {if {!= {ghc_preshow_showing $drv} preshow_idle}
-               {$drv play {{$drv get_clips} find preshow_idle} {| kPlayNow kPlayGraphLoop kPlayRealTime}}
-            }
-            {set $ghc_sb_until {'+' {taskmgr ui_seconds} $ghc_sb_idle_secs}}
-            {set $ghc_sb_step idle}
-            {ghc_log sandbox idle}
-         }
-         {do
-            {set $clip {ghc_sb_clip $drv $name}}
-            {if_else $clip
-               {do
-                  {set $ghc_sb_cur $clip}
-                  {set $ghc_sb_step play}
-                  {$drv play {{$drv get_clips} find $clip} {| kPlayNow kPlayNoLoop kPlayRealTime}}
-                  {ghc_log sandbox $name}
-               }
-               {do
-                  {ghc_log sandbox no_clip $name}
-                  {ghc_sb_next}
-               }
-            }
-         }
-      }
-   }
-}
-{func ghc_sb_poll ($char)
-   {do
-      ($drv {$char find main.drv})
-      ($on 0)
-      {if {== $ghc_sb_step none} {ghc_sb_start $drv}}
-      {ghc_preshow_idle_round $drv}
-      {set $on {ghc_preshow_showing $drv}}
-      {if {&& {== $ghc_sb_step handed} {== $on preshow_idle}} {ghc_sb_next}}
-      {if {&& {== $ghc_sb_step play} {== $on $ghc_sb_cur}}
-         {set $ghc_sb_step handed}
-         {$drv play {{$drv get_clips} find preshow_idle} {| kPlayLast kPlayGraphLoop kPlayRealTime}}
-      }
-      {if {&& {== $ghc_sb_step idle} {> {taskmgr ui_seconds} $ghc_sb_until}} {ghc_sb_next}}
-      ; Never there: on to the next.
-      {if {> {'-' {taskmgr ui_seconds} $ghc_sb_from} 60} {ghc_sb_next}}
    }
 }

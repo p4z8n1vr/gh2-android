@@ -1,6 +1,6 @@
 // Round trips through the save code, with no disc and no game: the store's
 // text and file, GH2's stream and its store sections, and a PCSX2 card.
-// tools/ghc.py ci builds and runs it; it exits 1 on any failed check.
+// Run by android/test-arm64.sh.
 
 #include "save/best.h"
 #include "save/gh2_stream.h"

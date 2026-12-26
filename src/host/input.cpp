@@ -2,8 +2,7 @@
 // a seat's PS2 guitar.
 //
 // Each poll reads every device into its actions (sdl_devices.cpp, the
-// keyboard through its layout in layouts.cpp, a scenario's in
-// scripted_devices.cpp), moves the seats by them (seats.cpp), or on the
+// touch and keyboard through the layout in layouts.cpp), moves the seats by them (seats.cpp), or on the
 // Controllers screen shows them there instead (device_screen.cpp), then
 // gives each seat's port what its device holds. A seat reads one device and nothing else, so a
 // controller nobody holds (a resting whammy, a drifting stick) never plays.
@@ -24,8 +23,6 @@
 #include "host/devices.h"
 #include "host/layouts.h"
 #include "host/menu_layer.h"
-#include "host/owner.h"
-#include "host/scripted_devices.h"
 #include "host/sdl_devices.h"
 #include "host/seats.h"
 #include "runtime/host_clock.h"
@@ -44,7 +41,6 @@
 #include <utility>
 #include <vector>
 
-#ifdef __ANDROID__
 #include "host/android_touch.h"
 #include <jni.h>
 
@@ -55,7 +51,6 @@ Java_com_p4z8n1vr_gh2_TouchControls_setButtons(JNIEnv *, jobject, jint buttons, 
 {
     s_touch.set(buttons, whammy);
 }
-#endif
 
 namespace gh2
 {
@@ -99,7 +94,7 @@ namespace gh2
         bool s_seatPads[kSeats] = {};
         MenuControls s_menu;
         bool s_flying = false;
-        HostFly s_fly, s_scriptedFly;
+        HostFly s_fly;
         uint64_t s_pressEventNs = 0; // the host thread's own
 
         // Each seat's menu buttons held as the game left a song playing for
@@ -195,9 +190,6 @@ namespace gh2
 
     void openInput()
     {
-        // The controller keeps playing while the window is behind the
-        // terminal that launched it.
-        SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
         if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD))
         {
             std::cerr << "[input] init: " << SDL_GetError() << std::endl;
@@ -207,59 +199,30 @@ namespace gh2
         s_seats.restore(layoutFile().seats, gameMs() + 3000u);
         s_open = true;
         openDevices();
-        claimControllers();
     }
 
     void pollInput(bool devicesChanged)
     {
-        // A hidden run has no input open, but its scenario's devices play,
-        // and its keys, as the keyboard.
-        const bool *keys = nullptr;
-        std::array<bool, SDL_SCANCODE_COUNT> scriptedKeys{};
-        bool keysScripted = input::scriptedKeys(scriptedKeys);
-#ifdef __ANDROID__
-        float touchWhammy = 0;
-        if (s_open && s_touch.poll(scriptedKeys, currentMode() == Mode::kPlaying, touchWhammy))
-            keysScripted = true;
-#endif
-        // A scenario's SDL controllers play in any run, the player's only
-        // in one with input open.
-        const bool virtualChanged = syncVirtualControllers();
-        if (!s_open && virtualChanged)
-            openDevices(true);
         std::vector<Read> reads;
-        const bool owner = s_open && ownsControllers();
-        if (!s_open && keysScripted)
+        const bool *keys = SDL_GetKeyboardState(nullptr);
+        std::array<bool, SDL_SCANCODE_COUNT> combined{};
+        float touchWhammy = 0;
+        if (s_open && s_touch.poll(combined, currentMode() == Mode::kPlaying, touchWhammy))
         {
-            keys = scriptedKeys.data();
-            reads.push_back(keyboardRead(keys));
+            for (size_t i = 0; i < combined.size(); ++i)
+                combined[i] = combined[i] || keys[i];
+            keys = combined.data();
         }
-        if (s_open && (devicesChanged || virtualChanged))
-            openDevices();
-        if (!owner)
-            readSdlDevices(true);
         if (s_open)
         {
-            keys = SDL_GetKeyboardState(nullptr);
-            if (keysScripted)
-            {
-                for (int k = 0; k < SDL_SCANCODE_COUNT; ++k)
-                    scriptedKeys[static_cast<size_t>(k)] = scriptedKeys[static_cast<size_t>(k)] || keys[k];
-                keys = scriptedKeys.data();
-            }
-            if (owner)
-            {
-                reads.push_back(keyboardRead(keys));
-                readSdlDevices();
-            }
+            if (devicesChanged)
+                openDevices();
+            reads.push_back(keyboardRead(keys));
+            readSdlDevices();
         }
-        syncScriptedDevices();
-        // A window without the controllers reads none of SDL's, but a
-        // scenario's. What each presses in a menu: a gamepad's fixed
-        // controls, anything else its layout's (menu_layer.h).
         std::map<DeviceId, uint16_t> menuOf;
-        for (Device &d : devices())
-            if (d.id.backend != DeviceId::kSdl || owner || d.isVirtual)
+        if (s_open)
+            for (Device &d : devices())
             {
                 nameControls(d);
                 Read r{d.id, d.name, d.kind, d.label};
@@ -271,10 +234,8 @@ namespace gh2
             }
         for (Read &r : reads)
         {
-#ifdef __ANDROID__
             if (r.keyboard())
                 r.held[kWhammy] = std::max(r.held[kWhammy], touchWhammy);
-#endif
             r.buttons = padOf(r.held).pressed;
         }
 
@@ -289,8 +250,7 @@ namespace gh2
         if (s_modeWas == Mode::kControllers && mode != Mode::kControllers)
             s_seats.letGoAll();
 
-        // A window without the controllers reads none, and pauses for none.
-        s_seats.follow(reads, s_open && !owner);
+        s_seats.follow(reads, false);
         // Each seat's device this poll, none while it is away.
         const Read *seated[kSeats] = {};
         for (const Read &r : reads)
@@ -433,9 +393,7 @@ namespace gh2
             for (HostPad &pad : pads)
                 pad = HostPad{.joypad = pad.joypad};
 
-        // A window without the controllers, a scripted one's among them,
-        // leaves last run's seats alone.
-        if (owner)
+        if (s_open)
             if (const auto saved = s_seats.takeSaved(); saved && !writeSeats(bindingFilePath(), *saved))
                 std::cerr << "[input] could not write " << bindingFilePath() << std::endl;
         for (int seat = 0; seat < kSeats; ++seat)
@@ -665,21 +623,8 @@ namespace gh2
     {
         std::lock_guard<std::mutex> lock(s_mutex);
         HostFly fly = s_fly;
-        fly.right = std::clamp(fly.right + s_scriptedFly.right, -1.0f, 1.0f);
-        fly.forward = std::clamp(fly.forward + s_scriptedFly.forward, -1.0f, 1.0f);
-        fly.mouseX += s_scriptedFly.mouseX;
-        fly.mouseY += s_scriptedFly.mouseY;
-        fly.fast |= s_scriptedFly.fast;
-        fly.rollLeft |= s_scriptedFly.rollLeft;
-        fly.rollRight |= s_scriptedFly.rollRight;
         s_fly.mouseX = s_fly.mouseY = 0.0f;
-        s_scriptedFly.mouseX = s_scriptedFly.mouseY = 0.0f;
         return fly;
     }
 
-    void setScriptedFly(const HostFly &fly)
-    {
-        std::lock_guard<std::mutex> lock(s_mutex);
-        s_scriptedFly = fly;
-    }
 }

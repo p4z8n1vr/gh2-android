@@ -340,8 +340,7 @@ namespace gh2::custom
             const Listing files = list(dir, &subdirs);
             std::vector<Song> found;
             for (const auto &[name, path] : files)
-                // Not macOS's "._" companion files, which sit beside every
-                // file copied to a network share.
+                // Ignore metadata files copied alongside the chart.
                 if (isPackage(path) && utf8(path.filename()).rfind("._", 0u) != 0u)
                 {
                     // Read again only when written since.

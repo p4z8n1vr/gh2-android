@@ -1,7 +1,7 @@
 # Cross-compile the actual game. The analyzer, recompiler and shader compiler
 # all have to run on the build host.
 if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
-    message(FATAL_ERROR "GH Classic for Android requires arm64-v8a")
+    message(FATAL_ERROR "Guitar Hero 2 requires arm64-v8a")
 endif()
 set(CMAKE_CXX_STANDARD 23)
 # No modules here. A host clang-scan-deps cannot read NDK precompiled headers.
@@ -9,14 +9,13 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(GHC_GENERATED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/build/android-recomp/output" CACHE PATH "Android recompiler output")
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-set(GHC_ENABLE_LTO OFF)
-set(GHC_DEV_TOOLS OFF)
+set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
 set(SDL_SHARED ON CACHE BOOL "" FORCE)
 set(SDL_STATIC OFF CACHE BOOL "" FORCE)
 set(SDL_ANDROID_JAR OFF CACHE BOOL "" FORCE)
 add_subdirectory(android/SDL EXCLUDE_FROM_ALL)
 
-# The Android build tracks a newer Vulkan SDK without changing desktop pins.
+# Dependencies shared by the APK and ARM64 runtime tests.
 include(FetchContent)
 function(ghc_android_dependency name repo tag)
     FetchContent_Declare(${name} GIT_REPOSITORY https://github.com/${repo}.git

@@ -1,5 +1,6 @@
 #include "disc/made_cache.h"
 
+#include "build_info.h"
 #include "disc/ark.h"
 #include "settings/settings.h"
 
@@ -12,11 +13,6 @@
 #include <iterator>
 #include <random>
 
-#if defined(__APPLE__)
-#include <mach-o/dyld.h>
-#elif defined(_WIN32)
-#include <windows.h>
-#endif
 
 namespace gh2::made_cache
 {
@@ -26,39 +22,12 @@ namespace gh2::made_cache
 
         constexpr char kMagic[4] = {'G', 'H', 'C', 'M'};
 
-        fs::path executable()
-        {
-#if defined(__APPLE__)
-            uint32_t size = 0;
-            _NSGetExecutablePath(nullptr, &size);
-            std::string path(size, '\0');
-            return _NSGetExecutablePath(path.data(), &size) == 0 ? fs::path(path.c_str()) : fs::path();
-#elif defined(_WIN32)
-            wchar_t path[32768];
-            const DWORD n = GetModuleFileNameW(nullptr, path, DWORD(std::size(path)));
-            return n ? fs::path(std::wstring(path, n)) : fs::path();
-#else
-            std::error_code error;
-            return fs::read_symlink("/proc/self/exe", error);
-#endif
-        }
-
-        // What a kept file was kept by: this build, as its executable's size
-        // and time, and the serial of every disc mounted. Empty, keeping
-        // nothing, when the executable cannot be found.
+        // On Android /proc/self/exe points at the system process launcher.
         const std::string &key()
         {
             static const std::string made = []
             {
-                std::error_code error;
-                const fs::path exe = executable();
-                const auto size = fs::file_size(exe, error);
-                if (error)
-                    return std::string();
-                const auto time = fs::last_write_time(exe, error);
-                if (error)
-                    return std::string();
-                std::string out = std::to_string(size) + " " + std::to_string(static_cast<long long>(time.time_since_epoch().count()));
+                std::string out = build::kVersion;
                 for (size_t i = 0; i < ark::discs(); ++i)
                     out += " " + ark::serial(i);
                 return out;

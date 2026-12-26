@@ -119,7 +119,7 @@ namespace gh2::input
                           << std::endl;
             }
             if (!builtin && !bound)
-                std::cerr << "[input]   unbound; run GHClassic --bind to set it up" << std::endl;
+                std::cerr << "[input]   unbound; configure this device in Controllers" << std::endl;
             if (!own && !d.isVirtual)
                 listInFile(name, guid, d.builtin);
             // One read off the accelerometer needs SDL to send it.

@@ -41,29 +41,17 @@ namespace gh2
 {
     namespace
     {
-        std::atomic<uint16_t> s_scripted{0}; // a scenario's presses on P1's port
-        std::atomic<uint64_t> s_scriptedAt{0}; // --timing: when a scripted press was set
-        std::atomic<uint8_t> s_scriptedLy{255}; // the left stick's Y a script pushes up to, the whammy
-
-        // --timing: a press this read is the first to see, the player's or
-        // a script's.
         void timePress(const HostPad &pad)
         {
             static uint32_t seenCount = 0;
-            static uint64_t seenScripted = 0;
             timing::padRead();
-            const uint64_t now = timing::now(), scriptedAt = s_scriptedAt.load(std::memory_order_relaxed);
+            const uint64_t now = timing::now();
             if (pad.pressCount != seenCount)
             {
                 timing::span(timing::kPollToRead, pad.pressPollNs, now);
                 timing::pressRead(pad.pressEventNs, now);
             }
-            else if (scriptedAt != seenScripted)
-            {
-                timing::pressRead(scriptedAt, now);
-            }
             seenCount = pad.pressCount;
-            seenScripted = scriptedAt;
         }
 
         void padRead(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -81,11 +69,9 @@ namespace gh2
                 {
                     if (timing::on())
                         timePress(pad);
-                    pressed |= s_scripted.load(std::memory_order_relaxed);
                 }
                 // The stub wants buttons active low.
-                const uint8_t ly = std::min(pad.ly, s_scriptedLy.load(std::memory_order_relaxed));
-                ps2_stubs::setPadOverrideState(static_cast<uint16_t>(~pressed), pad.lx, ly, pad.rx, pad.ry);
+                ps2_stubs::setPadOverrideState(static_cast<uint16_t>(~pressed), pad.lx, pad.ly, pad.rx, pad.ry);
                 ps2_stubs::scePadRead(rdram, ctx, runtime);
             }
             else
@@ -131,7 +117,7 @@ namespace gh2
             if (call.symbol(1) == "whammy")
                 return {hostPad().ly < 0x40 ? 1u : 0u, script::kInt};
             const uint16_t bit = padButton(call.symbol(1));
-            const uint16_t pressed = hostPad().pressed | s_scripted.load(std::memory_order_relaxed);
+            const uint16_t pressed = hostPad().pressed;
             return {bit != 0u && (pressed & bit) != 0u ? 1u : 0u, script::kInt};
         }
 
@@ -188,17 +174,4 @@ namespace gh2
         runtime.replaceFunction(addresses.scePadInfoAct, padInfoAct);
     }
 
-    void setScriptedWhammy(float down)
-    {
-        const float d = std::clamp(down, 0.0f, 1.0f);
-        s_scriptedLy.store(d > 0.0f ? static_cast<uint8_t>(std::lround(128.0f * (1.0f - d))) : 255u,
-                           std::memory_order_relaxed);
-    }
-
-    void setScriptedPad(uint16_t pressed)
-    {
-        if (timing::on() && (pressed & ~s_scripted.load(std::memory_order_relaxed)))
-            s_scriptedAt.store(timing::now(), std::memory_order_relaxed);
-        s_scripted.store(pressed, std::memory_order_relaxed);
-    }
 }

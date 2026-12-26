@@ -16,12 +16,8 @@
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <cmath>
-#include <cstdlib>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <iterator>
 #include <optional>
@@ -36,12 +32,7 @@ namespace gh2::menu_guitarist
     {
         // The pre-show's clips, all kPreshow's: kPick's, picked by hand
         // (preshow_picks.dta), and kIdle, the set's stillest idle
-        // (kAnyIdle), which each hands over to at its end. The sandbox's
-        // gallery weighs the song's walk-ons (kIntro) and interludes
-        // (kInterludes) too.
-        constexpr const char *kIntro = "intro_";
-        constexpr const char *kInterludes[] = {"stand_", "extreme_", "multi_", "win_"};
-        constexpr const char *kBad = "_bad"; // playing badly: not for a show
+        // (kAnyIdle), which each hands over to at its end.
         constexpr const char *kPreshow = "preshow_";
         constexpr const char *kIdle = "preshow_idle";
         constexpr const char *kAnyIdle = "idle_";
@@ -478,11 +469,6 @@ namespace gh2::menu_guitarist
             loopLeave = bestLoop(idleBody, *parts, loopStart, loopLeave);
         if (!addClip(main, idle, kIdle, transitions(kIdle, loopLeave, loopStart), std::nullopt))
             return false;
-        // The idle's root is held still throughout: how far it moved.
-        if (std::getenv("GHC_PRESHOW_GALLERY"))
-            if (const auto parts = gh1::readGh2Clip(main.bodies[*milo::find(main, idle)]); parts && !parts->sets.empty())
-                std::cerr << "[preshow idle] " << key << " " << idle << " roam " << reach(*parts, loopLeave, true).roam
-                          << std::endl;
         // Picked by hand: each in turn, (fret <clip>) its fretting hand held
         // to the neck, (hold <clip>) both hands to their grips.
         {
@@ -515,49 +501,9 @@ namespace gh2::menu_guitarist
                                   leave, hands, own && n == 0u))
                 {
                     ++n;
-                    // How far fitRoot slides it back over its last part, for
-                    // reviewing clips.
-                    if (std::getenv("GHC_PRESHOW_GALLERY"))
-                        if (const auto parts = gh1::readGh2Clip(main.bodies[*at]); parts && !parts->sets.empty())
-                        {
-                            const Reach r = reach(*parts, leave);
-                            const gh1::Samples &s = parts->sets.front();
-                            float up = 0.0f;
-                            for (uint32_t i = 0; i <= sampleAt(*parts, s, leave) && i < s.count; ++i)
-                                up = std::max(up, posAt(s, kHips, i)[2] - posAt(s, kHips, 0u)[2]);
-                            std::cerr << "[preshow pick] " << key << " " << n << " " << picked << " drift " << r.drift
-                                      << " roam " << r.roam << " free " << kWalkFree << " up " << up << std::endl;
-                        }
                 }
                 else
                     std::cerr << "[menu_guitarist] " << key << " has no clip " << picked << std::endl;
-            }
-        }
-        // For the sandbox (tools/ghc.py sandbox): every walk-on and riff the
-        // pre-show weighed, as it would show them, again as preshow_all_<name>.
-        // Its wins' idles, last leaps and losses too, for a look at them.
-        if (std::getenv("GHC_PRESHOW_GALLERY"))
-        {
-            for (size_t i = 0; i < main.entries.size(); ++i)
-            {
-                const std::string name = main.entries[i].second;
-                // Each clip's drift and roam (reach), for reviewing clips.
-                if (main.entries[i].first == "CharClipSamples" && !name.starts_with(kPreshow))
-                    if (const auto parts = gh1::readGh2Clip(main.bodies[i]); parts && !parts->sets.empty())
-                    {
-                        const Reach r = reach(*parts, leaveBeat(main.bodies[i]));
-                        std::cerr << "[preshow clip] " << key << " " << name << " drift " << r.drift << " roam "
-                                  << r.roam << " hands " << ((milo::u32(main.bodies[i], gh1::kClipFlags) & kBothHands) >> 22)
-                                  << std::endl;
-                    }
-                if (main.entries[i].first != "CharClipSamples" || name.starts_with(kPreshow) ||
-                    name.find(kBad) != std::string::npos ||
-                    !(name.starts_with(kIntro) || name.starts_with("lose_") ||
-                      std::any_of(std::begin(kInterludes), std::end(kInterludes),
-                                  [&](const char *k) { return name.starts_with(k); })))
-                    continue;
-                const float leave = leaveBeat(main.bodies[i]);
-                addClip(main, name, "preshow_all_" + name, transitions(kIdle, leave, idleStart), leave);
             }
         }
         return true;
@@ -697,26 +643,6 @@ namespace gh2::menu_guitarist
             return {static_cast<uint32_t>(count), script::kInt};
         }
 
-        // {ghc_sandbox_poll}: the file GHC_SANDBOX names, run as script each
-        // time it is saved (tools/ghc.py sandbox).
-        void sandboxPoll(const script::Call &call)
-        {
-            static const char *path = std::getenv("GHC_SANDBOX");
-            static auto checked = std::chrono::steady_clock::time_point{};
-            static std::filesystem::file_time_type seen{};
-            if (!path || std::chrono::steady_clock::now() - checked < std::chrono::milliseconds(500))
-                return;
-            checked = std::chrono::steady_clock::now();
-            std::error_code error;
-            const auto saved = std::filesystem::last_write_time(path, error);
-            if (error || saved == seen)
-                return;
-            seen = saved;
-            std::ifstream in(path);
-            const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-            std::cerr << "[sandbox] " << path << " saved, run" << std::endl;
-            script::run(call.rdram, call.ctx, call.runtime, "{do " + text + "\n}");
-        }
     }
 
     void install(PS2Runtime &runtime, const Addresses &addresses)
@@ -724,11 +650,6 @@ namespace gh2::menu_guitarist
         Override<StarvedTag>::install(runtime, addresses.charDriverStarved, starved);
         script::addCommand("ghc_preshow_showing", showing);
         script::addCommand("ghc_preshow_nodes", nodes);
-        script::addCommand("ghc_sandbox_poll", [](const script::Call &call) -> script::Node
-                           {
-                               sandboxPoll(call);
-                               return {};
-                           });
         const auto walkOns = [](const std::string &path)
         {
             return [path](milo::Dir &set)

@@ -44,9 +44,5 @@ namespace gh2
     // A material with that texture is being drawn: in that colour, if so.
     void colourOff(uint32_t tex, float *colour);
 
-    // Before guest memory is replaced with another run's (dev/transplant.h):
-    // every texture is then somewhere else, and is decoded when first drawn.
-    void forgetTextureAddresses();
-
     void installTextureCapture(PS2Runtime &runtime, const Addresses &addresses);
 }

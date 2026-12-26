@@ -1,41 +1,14 @@
 cmake_minimum_required(VERSION 3.25)
-# A static library on the link line once, where the linker rescans archives
-# (Apple's, which warns of each repeat, and Windows'), keeping the first.
-foreach(POLICY_ID CMP0156 CMP0179)
-    if(POLICY ${POLICY_ID})
-        cmake_policy(SET ${POLICY_ID} NEW)
-    endif()
-endforeach()
-
-# Else the build machine's macOS, which locks out every older one. MoltenVK's
-# own floor.
-set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Oldest macOS the game runs on")
-
 project(GHClassic LANGUAGES C CXX)
-# SDL's Cocoa backend is Objective-C, and a subproject cannot enable it.
-if(APPLE)
-    enable_language(OBJC)
-endif()
 
-set(CMAKE_CXX_STANDARD 20)
+if(NOT ANDROID)
+    message(FATAL_ERROR "Use the Gradle project in android/ with the Android NDK")
+endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-if(ANDROID)
-    include(cmake/android.cmake)
-endif()
+include(cmake/android.cmake)
 
-# Output of ps2_recomp, written by scripts/build.sh. The target below only
-# exists once it is populated, so a fresh tree can configure and build the
-# tools first.
-set(GHC_GENERATED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/build/recomp/output"
-    CACHE PATH "Directory holding the recompiler's generated C++")
-
-# Relinking 12k functions with LTO costs about 90s. Off while iterating.
-option(GHC_ENABLE_LTO "Link-time optimisation for release builds" ON)
-
-# Runtime only. The analyzer and recompiler are host tools, built by
-# scripts/build.sh as a top-level build of lib/PS2Recomp, which their CMake
-# assumes.
+# Gradle builds the analyzer and recompiler separately on the build host.
 set(PS2X_BUILD_RECOMP OFF CACHE BOOL "" FORCE)
 set(PS2X_BUILD_ANALYZER OFF CACHE BOOL "" FORCE)
 set(PS2X_BUILD_TEST OFF CACHE BOOL "" FORCE)
@@ -66,74 +39,12 @@ target_include_directories(miniz INTERFACE lib/libchdr/deps/miniz-3.1.2)
 # EXCLUDE_FROM_ALL keeps upstream's own ps2EntryRunner out of the default
 # build, leaving GHClassic and what it links.
 add_subdirectory(lib/PS2Recomp EXCLUDE_FROM_ALL)
-
-# The runtime and the generated code use SSE4.1 intrinsics (_mm_extract_epi32),
-# which x86_64 compilers other than MSVC leave off by default. Here, so the
-# runtime builds without generated code too (CI).
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$" AND NOT MSVC)
-    set(GHC_X86_FLAGS -msse4.1)
-    target_compile_options(ps2_runtime PRIVATE ${GHC_X86_FLAGS})
-endif()
-
 set(PS2X_RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib/PS2Recomp/ps2xRuntime")
 
-# The host: SDL3 for the window, Vulkan (MoltenVK on macOS) for the picture.
-# All fetched at pinned versions, so every platform builds the same libraries
-# and nothing comes from the system. Vulkan is never linked: SDL loads the
-# driver's loader (MoltenVK on macOS) and volk resolves the calls from it.
-include(FetchContent)
-if(NOT ANDROID)
-    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-    set(SDL_STATIC ON CACHE BOOL "" FORCE)
-endif()
-set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+# Vulkan is resolved at runtime through SDL and volk.
 set(VOLK_PULL_IN_VULKAN OFF CACHE BOOL "" FORCE)
-set(ENABLE_OPT OFF CACHE BOOL "" FORCE)
-set(ENABLE_HLSL OFF CACHE BOOL "" FORCE)
-set(GLSLANG_TESTS OFF CACHE BOOL "" FORCE)
-set(GLSLANG_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
-# SYSTEM: their headers' warnings are not ours to fix.
-FetchContent_Declare(SDL3
-    GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-    GIT_TAG release-3.4.18
-    GIT_SHALLOW TRUE
-    SYSTEM)
-FetchContent_Declare(VulkanHeaders
-    GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git
-    GIT_TAG v1.4.357
-    GIT_SHALLOW TRUE
-    SYSTEM)
-FetchContent_Declare(volk
-    GIT_REPOSITORY https://github.com/zeux/volk.git
-    GIT_TAG vulkan-sdk-1.4.357.0
-    GIT_SHALLOW TRUE
-    SYSTEM)
-FetchContent_Declare(vk-bootstrap
-    GIT_REPOSITORY https://github.com/charles-lunarg/vk-bootstrap.git
-    GIT_TAG v1.4.357
-    SYSTEM)
-FetchContent_Declare(VulkanMemoryAllocator
-    GIT_REPOSITORY https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git
-    GIT_TAG v3.4.0
-    SYSTEM)
-FetchContent_Declare(glslang
-    GIT_REPOSITORY https://github.com/KhronosGroup/glslang.git
-    GIT_TAG 16.6.0
-    GIT_SHALLOW TRUE
-    SYSTEM)
-# Headers first: vk-bootstrap and volk take Vulkan::Headers when it exists.
-FetchContent_MakeAvailable(VulkanHeaders)
-if(NOT ANDROID)
-    FetchContent_MakeAvailable(SDL3 glslang)
-endif()
-FetchContent_MakeAvailable(volk vk-bootstrap VulkanMemoryAllocator)
+FetchContent_MakeAvailable(VulkanHeaders volk vk-bootstrap VulkanMemoryAllocator)
 target_link_libraries(volk PUBLIC Vulkan::Headers)
-if(APPLE)
-    FetchContent_Declare(MoltenVK
-        URL https://github.com/KhronosGroup/MoltenVK/releases/download/v1.4.2/MoltenVK-macos.tar
-        URL_HASH SHA256=f95765a6229cb7b915990a2890ce12ebe36a730b021545d3d52ae69ce4c4024e)
-    FetchContent_MakeAvailable(MoltenVK)
-endif()
 
 # MPEG-2 video for the movies: libmpeg2 (GPL-2.0-or-later), its portable C
 # only, with no CPU detection or assembly. Upstream builds with autotools, so
@@ -154,62 +65,7 @@ set_target_properties(mpeg2 PROPERTIES C_STANDARD 99)
 
 # stb_truetype, the venue posters' lettering (hub/venue_posters.cpp).
 # Public domain, headers only.
-FetchContent_Declare(stb
-    GIT_REPOSITORY https://github.com/nothings/stb.git
-    GIT_TAG 2c980bb59875b0d32144a71867fbdebb2f77cd20)
 FetchContent_MakeAvailable(stb)
-
-# The save code's round trips, which need no disc and no game.
-add_executable(save_test EXCLUDE_FROM_ALL
-    tests/save_test.cpp
-    src/save/best.cpp
-    src/save/gh2_stream.cpp
-    src/save/gh2_text.cpp
-    src/save/ps2_card.cpp
-    src/save/store.cpp
-)
-target_include_directories(save_test PRIVATE src)
-target_link_libraries(save_test PRIVATE miniz)
-
-# Custom songs' charts, and a tally of a folder of them.
-add_executable(custom_chart_test EXCLUDE_FROM_ALL
-    tests/custom_chart_test.cpp
-    src/custom/cast.cpp
-    src/custom/catalog.cpp
-    src/custom/chart.cpp
-    src/custom/chart_rules.cpp
-    src/custom/gh2_chart.cpp
-    src/custom/index.cpp
-    src/custom/library.cpp
-    src/custom/lipsync.cpp
-    src/custom/notes_chart.cpp
-    src/custom/notes_mid.cpp
-    src/custom/song_facts.cpp
-    src/custom/song_ini.cpp
-    src/custom/stage/band.cpp
-    src/custom/stage/stage.cpp
-    src/custom/stage/venue.cpp
-    src/custom/text.cpp
-    src/formats/md5.cpp
-    src/formats/midi.cpp
-    src/formats/sng.cpp
-)
-target_include_directories(custom_chart_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/dta")
-
-# Which release the game offers as an update.
-add_executable(releases_test EXCLUDE_FROM_ALL tests/releases_test.cpp src/host/releases.cpp)
-target_include_directories(releases_test PRIVATE src)
-
-# Which layout each controller gets, and input.ini's sections.
-add_executable(input_test EXCLUDE_FROM_ALL tests/input_test.cpp src/host/bindings.cpp src/host/capture.cpp
-                                          src/host/layouts.cpp src/host/profiles.cpp)
-target_include_directories(input_test PRIVATE src)
-target_link_libraries(input_test PRIVATE SDL3::SDL3)
-
-# Who sits where as devices press.
-add_executable(seats_test EXCLUDE_FROM_ALL tests/seats_test.cpp src/host/seats.cpp)
-target_include_directories(seats_test PRIVATE src)
-target_link_libraries(seats_test PRIVATE SDL3::SDL3)
 
 # Ogg Vorbis for 360 GH2's .mogg audio: libogg and libvorbis (BSD-3-Clause),
 # the decoder and vorbisfile only. Their own CMake wants an older CMake and
@@ -217,10 +73,6 @@ target_link_libraries(seats_test PRIVATE SDL3::SDL3)
 # CMakeLists.txt); SOURCE_SUBDIR names no CMakeLists.txt, so MakeAvailable
 # only fetches. raylib's bundled stb_vorbis rules that one out: its symbols
 # would clash.
-FetchContent_Declare(ogg
-    GIT_REPOSITORY https://github.com/xiph/ogg.git
-    GIT_TAG e1774cd77f471443541596e09078e78fdc342e4f # v1.3.5
-    SOURCE_SUBDIR none)
 FetchContent_Declare(vorbis
     GIT_REPOSITORY https://github.com/xiph/vorbis.git
     GIT_TAG 0657aee69dec8508a0011f47f3b69d7538e9d262 # v1.3.7
@@ -246,9 +98,6 @@ set_target_properties(vorbisfile PROPERTIES C_STANDARD 99)
 # CMake wants an installed Ogg and Opus. MP3 and WAV: dr_mp3 and dr_wav
 # (public domain or MIT-0), as the runtime's raylib already builds them into
 # raudio: its copies' headers, so the two agree.
-FetchContent_Declare(opus
-    GIT_REPOSITORY https://github.com/xiph/opus.git
-    GIT_TAG 5ec2f3c915d0529b94a3a302969c673531654824) # v1.5.2
 FetchContent_Declare(opusfile
     GIT_REPOSITORY https://github.com/xiph/opusfile.git
     GIT_TAG a55c164e9891a9326188b7d4d216ec9a88373739 # v0.12
@@ -274,17 +123,11 @@ FetchContent_Declare(signalsmith-stretch
     GIT_TAG 88061fd4eda56a2353c5d65c74aa3f4ccf76f9da) # 1.4.0, on Linear 0.6.6
 FetchContent_MakeAvailable(signalsmith-linear signalsmith-stretch)
 
-# Without a disc's generated code, everything above still builds: what CI
-# checks (tools/ghc.py ci).
 file(GLOB GHC_GENERATED_SOURCES CONFIGURE_DEPENDS
     "${GHC_GENERATED_DIR}/*.cpp"
 )
 if(NOT GHC_GENERATED_SOURCES)
-    if(ANDROID)
-        message(FATAL_ERROR "Run python3 tools/ghc.py recompile before configuring Android")
-    endif()
-    message(STATUS "No generated code in ${GHC_GENERATED_DIR}; GHClassic target skipped")
-    return()
+    message(FATAL_ERROR "Run :app:recompile before configuring the Android target")
 endif()
 
 # The game layer: GH2's hooks, installed through the runtime's override
@@ -349,15 +192,8 @@ set(GHC_GAME_SOURCES
     src/custom/stage/stage.cpp
     src/custom/stage/venue.cpp
     src/custom/text.cpp
-    src/dev/cheats.cpp
-    src/dev/draw_dump.cpp
-    src/dev/mesh_packet.cpp
     src/dev/null_rnd.cpp
-    src/dev/scenario.cpp
-    src/dev/scripted_play.cpp
-    src/dev/seed.cpp
     src/dev/timing.cpp
-    src/dev/transplant.cpp
     src/disc/ark.cpp
     src/disc/crypt.cpp
     src/disc/disc.cpp
@@ -492,7 +328,6 @@ set(GHC_GAME_SOURCES
     src/ui/hud_messages.cpp
     src/ui/zebra_wall.cpp
     src/host/audio.cpp
-    src/host/bind.cpp
     src/host/bindings.cpp
     src/host/capture.cpp
     src/host/device.cpp
@@ -501,17 +336,12 @@ set(GHC_GAME_SOURCES
     src/host/layouts.cpp
     src/host/log.cpp
     src/host/menu_layer.cpp
-    src/host/owner.cpp
     src/host/pad.cpp
     src/host/perf.cpp
     src/host/profiles.cpp
-    src/host/record.cpp
     src/host/song_log.cpp
-    src/host/releases.cpp
-    src/host/scripted_devices.cpp
     src/host/sdl_devices.cpp
     src/host/seats.cpp
-    src/host/update.cpp
     src/host/boot_picture.cpp
     src/host/vulkan_frontend.cpp
     src/host/vma.cpp
@@ -537,34 +367,22 @@ set(GHC_GAME_SOURCES
     src/render/outline.cpp
 )
 
-if(ANDROID)
-    ghc_android_game()
-else()
-    add_executable(GHClassic ${GHC_GENERATED_SOURCES} ${GHC_GAME_SOURCES})
-endif()
+ghc_android_game()
 
-# Compile to SPIR-V headers on the build host. The NDK ships glslc which
-# writes a C initializer, while glslang writes the whole declaration.
+# Compile to SPIR-V headers with the NDK shader compiler.
 set(GHC_SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
 file(MAKE_DIRECTORY "${GHC_SHADER_DIR}")
 set(GHC_SHADER_HEADERS)
 function(ghc_shader shader id var)
     set(src "${CMAKE_CURRENT_SOURCE_DIR}/src/host/shaders/${shader}")
     set(header "${GHC_SHADER_DIR}/${id}.h")
-    if(ANDROID)
-        file(CONFIGURE OUTPUT "${header}" CONTENT
-            "static const uint32_t ${var}[] =\n#include \"${id}.inc\"\n;\n")
-        set(output "${GHC_SHADER_DIR}/${id}.inc")
-        add_custom_command(OUTPUT "${output}"
-            COMMAND "${GHC_GLSLC}" --target-env=vulkan1.0 -DGHC_ANDROID ${ARGN}
-                    -mfmt=c -o "${output}" "${src}"
-            DEPENDS "${src}" "${GHC_GLSLC}" VERBATIM)
-    else()
-        set(output "${header}")
-        add_custom_command(OUTPUT "${output}"
-            COMMAND glslang-standalone -V ${ARGN} --vn "${var}" -o "${output}" "${src}"
-            DEPENDS "${src}" glslang-standalone VERBATIM)
-    endif()
+    file(CONFIGURE OUTPUT "${header}" CONTENT
+        "static const uint32_t ${var}[] =\n#include \"${id}.inc\"\n;\n")
+    set(output "${GHC_SHADER_DIR}/${id}.inc")
+    add_custom_command(OUTPUT "${output}"
+        COMMAND "${GHC_GLSLC}" --target-env=vulkan1.0 ${ARGN}
+                -mfmt=c -o "${output}" "${src}"
+        DEPENDS "${src}" "${GHC_GLSLC}" VERBATIM)
     set(GHC_SHADER_HEADERS ${GHC_SHADER_HEADERS} "${output}" PARENT_SCOPE)
 endfunction()
 ghc_shader(mesh.vert mesh_vert kMeshVert)
@@ -644,7 +462,7 @@ configure_file(src/ui/dta/dta.h.in "${GHC_DTA_DIR}/dta.h" @ONLY)
 file(READ config/settings.template.ini GHC_SETTINGS_TEMPLATE)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS config/settings.template.ini)
 configure_file(src/settings/settings_template.h.in "${GHC_DTA_DIR}/settings_template.h" @ONLY)
-# Official songs' bands (custom/song_facts.h), tools/song_facts.py's table.
+# Official songs' bands (custom/song_facts.h), stored in assets/song_facts.tsv.
 file(READ assets/song_facts.tsv GHC_SONG_FACTS)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/song_facts.tsv)
 configure_file(src/custom/song_facts_table.h.in "${GHC_DTA_DIR}/song_facts_table.h" @ONLY)
@@ -717,28 +535,10 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/helpbar/gl
 configure_file(src/ui/helpbar_glyphs.h.in "${GHC_DTA_DIR}/helpbar_glyphs.h" @ONLY)
 target_include_directories(GHClassic PRIVATE "${GHC_DTA_DIR}")
 
-# What the build is (src/build_info.h), from tools/ghc.py: the tag it was made
-# from, whether that is the experimental track's, and when it was configured.
-set(GHC_VERSION "dev" CACHE STRING "The release this build is")
-string(TIMESTAMP GHC_BUILT "%Y-%m-%d %H:%M")
-# Off for what players get (tools/ghc.py release): no scenarios, no scripted
-# play, and GH2's own autoplay held off (gameplay/engine/no_autoplay.h).
-option(GHC_DEV_TOOLS "Scenarios, scripted play and autoplay, for local testing" ON)
-if(NOT GHC_DEV_TOOLS)
-    set_source_files_properties(src/dev/scenario.cpp src/dev/scripted_play.cpp PROPERTIES HEADER_FILE_ONLY ON)
-    set_source_files_properties(src/main.cpp src/game.cpp PROPERTIES COMPILE_DEFINITIONS GHC_PLAYER_BUILD)
-endif()
-option(GHC_EXPERIMENTAL "The experimental track: its own name, saves and settings" OFF)
-set(GHC_EXPERIMENTAL_VALUE 0)
-set(GHC_BUNDLE_NAME "GH Classic")
-set(GHC_BUNDLE_ID com.noahbaxter.ghclassic)
-if(GHC_EXPERIMENTAL)
-    set(GHC_EXPERIMENTAL_VALUE 1)
-    set(GHC_BUNDLE_NAME "GH Classic Experimental")
-    set(GHC_BUNDLE_ID com.noahbaxter.ghclassic.experimental)
-endif()
-set_source_files_properties(src/build_info.cpp PROPERTIES
-    COMPILE_DEFINITIONS "GHC_VERSION=\"${GHC_VERSION}\";GHC_BUILT=\"${GHC_BUILT}\";GHC_EXPERIMENTAL=${GHC_EXPERIMENTAL_VALUE}")
+# The launcher and the native menu share a version.
+file(STRINGS android/version.txt GHC_VERSION LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS android/version.txt)
+set_source_files_properties(src/build_info.cpp PROPERTIES COMPILE_DEFINITIONS "GHC_VERSION=\"${GHC_VERSION}\"")
 
 # Every supported release in config/executables.toml (role engine or
 # content) as {game, serial} for content/games.cpp, a PS2 serial as
@@ -771,26 +571,6 @@ foreach(LINE IN LISTS GHC_TOML_LINES ITEMS "[[end]]")
 endforeach()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS config/executables.toml)
 file(CONFIGURE OUTPUT "${GHC_DTA_DIR}/releases.inc" CONTENT "${GHC_RELEASES}")
-
-# The window icons, where SDL_GetBasePath finds them. On macOS the game is an
-# app bundle, so other apps (Finder, audio mixers) see its icon too, and the
-# base path is the bundle's Resources.
-if(APPLE)
-    # MoltenVK rides in the bundle, where vulkan_frontend.cpp points SDL.
-    set(GHC_MOLTENVK "${moltenvk_SOURCE_DIR}/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib")
-    target_sources(GHClassic PRIVATE assets/icon.icns assets/icon_macos.png "${GHC_MOLTENVK}")
-    set_source_files_properties(assets/icon.icns assets/icon_macos.png
-        PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-    set_source_files_properties("${GHC_MOLTENVK}" PROPERTIES MACOSX_PACKAGE_LOCATION Frameworks)
-    set_target_properties(GHClassic PROPERTIES
-        MACOSX_BUNDLE TRUE
-        MACOSX_BUNDLE_BUNDLE_NAME "${GHC_BUNDLE_NAME}"
-        MACOSX_BUNDLE_GUI_IDENTIFIER ${GHC_BUNDLE_ID}
-        MACOSX_BUNDLE_ICON_FILE icon.icns)
-else()
-    configure_file(assets/icon.png "${CMAKE_CURRENT_BINARY_DIR}/icon.png" COPYONLY)
-endif()
-
 # Unity batches are for the generated code; game files stay separate units.
 set_source_files_properties(${GHC_GAME_SOURCES} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 
@@ -819,27 +599,10 @@ target_compile_definitions(GHClassic PRIVATE VK_NO_PROTOTYPES)
 # the generated code came from (disc/disc.cpp).
 set(GHC_RETAIL_ELF "${GHC_GENERATED_DIR}/../retail.elf" CACHE FILEPATH "The ELF the generated code came from")
 if(NOT EXISTS "${GHC_RETAIL_ELF}")
-    message(FATAL_ERROR "No ${GHC_RETAIL_ELF}; run tools/ghc.py build")
+    message(FATAL_ERROR "No ${GHC_RETAIL_ELF}; run :app:recompile")
 endif()
 file(SHA1 "${GHC_RETAIL_ELF}" GHC_RETAIL_SHA1)
 target_compile_definitions(GHClassic PRIVATE GHC_RETAIL_SHA1="${GHC_RETAIL_SHA1}")
-# Europe's disc plays when tools/ghc.py had its executable to patch from
-# (disc.py patch); without the patch the build takes the USA disc only.
-set(GHC_EUROPE_PATCH "${GHC_GENERATED_DIR}/../europe.patch")
-if(EXISTS "${GHC_EUROPE_PATCH}")
-    file(READ "${GHC_EUROPE_PATCH}" GHC_EUROPE_PATCH_BYTES HEX)
-    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_EUROPE_PATCH_BYTES "${GHC_EUROPE_PATCH_BYTES}")
-    file(CONFIGURE OUTPUT "${GHC_DTA_DIR}/europe_patch.inc" CONTENT "${GHC_EUROPE_PATCH_BYTES}\n")
-    # disc.cpp's alone, so a patch coming or going rebuilds only it; zstd's
-    # decoder comes with libchdr.
-    set_source_files_properties(src/disc/disc.cpp PROPERTIES COMPILE_DEFINITIONS GHC_EUROPE_PATCH
-        INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/lib/libchdr/deps/zstd-1.6.0")
-    target_link_libraries(GHClassic PRIVATE zstd)
-    message(STATUS "Europe's disc: playable")
-else()
-    message(STATUS "Europe's disc: not playable, no ${GHC_EUROPE_PATCH}")
-endif()
-
 # Upstream sets its platform setup (sse2neon on ARM) at directory scope, so it
 # reaches only targets inside lib/PS2Recomp. Generated code needs it too.
 foreach(PROP INCLUDE_DIRECTORIES COMPILE_DEFINITIONS COMPILE_OPTIONS)
@@ -848,21 +611,6 @@ endforeach()
 target_include_directories(GHClassic PRIVATE ${PS2X_DIR_INCLUDE_DIRECTORIES})
 target_compile_definitions(GHClassic PRIVATE ${PS2X_DIR_COMPILE_DEFINITIONS})
 target_compile_options(GHClassic PRIVATE ${PS2X_DIR_COMPILE_OPTIONS})
-
-target_compile_options(GHClassic PRIVATE ${GHC_X86_FLAGS})
-# Unity batches outgrow COFF's 32k sections. A static runtime leaves the exe
-# needing nothing of llvm-mingw's beside it, and -mwindows no console window
-# beside the game's (output goes to GHClassic.log, main.cpp).
-if(MINGW)
-    target_compile_options(GHClassic PRIVATE -Wa,-mbig-obj)
-    target_link_options(GHClassic PRIVATE -static -mwindows)
-endif()
-# The C++ runtime linked in, so the release (built on Ubuntu 22.04) asks a
-# distro for glibc no newer than 2.35 and nothing of its libstdc++.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_link_options(GHClassic PRIVATE -static-libstdc++ -static-libgcc)
-endif()
-
 # Same batching and precompiled headers upstream uses for its runner. Without
 # them a cold build of the generated code takes several times longer.
 set_target_properties(GHClassic PROPERTIES
@@ -877,11 +625,3 @@ target_precompile_headers(GHClassic PRIVATE
     "${PS2X_RUNTIME_DIR}/include/ps2_syscalls.h"
     "${PS2X_RUNTIME_DIR}/include/ps2_stubs.h"
 )
-
-if(GHC_ENABLE_LTO AND CMAKE_BUILD_TYPE STREQUAL "Release")
-    # EnableFastReleaseMode reads IPO_SUPPORTED, which upstream sets only in
-    # its own directory scope. Without this check LTO is silently skipped.
-    include(CheckIPOSupported)
-    check_ipo_supported(RESULT IPO_SUPPORTED LANGUAGES CXX)
-    EnableFastReleaseMode(GHClassic)
-endif()

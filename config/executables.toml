@@ -3,15 +3,12 @@
 # release: every Milo-engine release Redump lists (GH1, GH2, 80s; GH3 onward
 # is a different engine), and 360 GH2. Recognised by the serial in the boot
 # executable's name (a 360's title ID), so a disc we cannot use still gets
-# named. game: the name src/content/games.h and ghc.py --discs give it.
+# named. The game key matches src/content/games.h.
 # role: "engine" is the game disc, "content" adds its songs and outfits
 # when mounted, any of a game's content releases doing; a release with no
-# role is not supported (not yet checked to work). USA GH2 is the engine
-# recompiled; Europe's executable is patched into it as the game loads
-# (disc.py patch), so its disc plays the same code.
+# role is for identification only. The Android engine uses SLUS-21447.
 #
-# data_sha1 is the whole disc's: the data track's 2048-byte sectors hashed
-# (`tools/disc.py identify --image-hash`), which is exactly Redump's SHA-1.
+# data_sha1 is the Redump SHA-1 of the 2048-byte data sectors.
 # It only tells a clean dump from a changed one; nothing is refused by it.
 # The three USA retail discs match Redump's published values; the rest are
 # from Redump's PS2 DAT (2026-06-15).
@@ -83,7 +80,6 @@ serial = "SLES-54442"
 game = "gh2"
 name = "Guitar Hero II (Europe, Australia)"
 version = "1.01"
-role = "engine"
 data_sha1 = "c18c69fdae10b6c329f38245a7ea93a7e6088197"
 
 [[release]]

@@ -39,7 +39,6 @@ namespace gh2
         // id. Its pixels join s_textures at its first draw.
         std::unordered_map<uint32_t, uint32_t> s_standIns;
         constexpr uint32_t kNameBytes = static_cast<uint32_t>(textures::kNameBytes);
-        bool s_foreign = false; // after forgetTextureAddresses
 
         struct Bitmap
         {
@@ -479,14 +478,6 @@ namespace gh2
             return s_scaleDrawn;
         if (const auto found = s_textures.find(tex); found != s_textures.end())
             return found->second;
-        if (s_foreign && tex != 0u && !s_standIns.contains(tex))
-        {
-            // Memory from another run: this texture never synced here, and
-            // its bitmap is still in it.
-            if (load<uint32_t>(rdram, tex + milo::tex::kType) & milo::tex::kTypeNoPixels)
-                return s_textures[tex] = nullptr;
-            capture(rdram, tex);
-        }
         if (const auto payload = s_standIns.find(tex); payload != s_standIns.end())
             keep(rdram, tex, textures::get(payload->second));
         const auto found = s_textures.find(tex);
@@ -537,20 +528,6 @@ namespace gh2
         const bool scale = std::find(s_sliderScales.begin(), s_sliderScales.end(), tex) != s_sliderScales.end();
         s_offLeft = s_off == Off::kSlider && scale ? 0 : s_offLeft - 1;
         std::copy(s_offColour, s_offColour + 3, colour);
-    }
-
-    void forgetTextureAddresses()
-    {
-        s_textures.clear();
-        for (const auto &[tex, id] : s_standIns)
-            textures::standInGone(id);
-        s_standIns.clear();
-        s_textTextures.clear();
-        vector_fonts::forgetAll();
-        outline::forgetAll();
-        s_yellowFretIcons.clear();
-        s_sliderScales.clear();
-        s_foreign = true;
     }
 
     void installTextureCapture(PS2Runtime &runtime, const Addresses &addresses)

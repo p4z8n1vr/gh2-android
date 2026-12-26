@@ -6,8 +6,7 @@ adds them to its practice bank. Noah's own recordings.
         [--out assets/practice_sounds/practice_sounds.bin]
 
 Each is assets/practice_sounds/<name>.wav unless given: to swap one, put a
-new WAV there under its name and run this again (tools/ghc.py procedural
-practice_sounds), then build. Each is made mono at 22050 Hz, GH2's practice
+new WAV there under its name and run this script again. Each is converted to mono at 22050 Hz, the practice
 samples' rate, raised by PITCH's semitones, its silent tail cut, its last
 5 ms faded and its peak brought to PEAK. practice_sounds.bin is a count, then each: a byte of name length,
 the name, a frame count, and that many 16-bit samples, little-endian.

@@ -48,6 +48,6 @@ namespace gh2::audio_file
             return other("MPEG-4 audio");
         if (at(0u, "fLaC"))
             return other("FLAC");
-        return other("not audio GH Classic knows");
+        return other("not audio Guitar Hero 2 knows");
     }
 }

@@ -1627,7 +1627,7 @@ namespace
         fs::remove(file);
     }
 
-    // Names keyed as tools/song_facts.py's key() keys them (its output for
+    // Names keyed as in assets/song_facts.tsv (its output for
     // each, copied here), and the official songs' bands from the table:
     // the song's own, else its artist's gender; song.ini's vocal_gender
     // over either.

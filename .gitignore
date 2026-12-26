@@ -1,14 +1,7 @@
-game/
 build/
 .DS_Store
 __pycache__/
-docs/
-runs/
-.worktrees/
 .planning/
-review/
-/sandbox.dta
-mods/
 fonts/**/*.png
 fonts/*/ofl/
 fonts/wip/
@@ -17,6 +10,9 @@ fonts/wip/
 /assets/SLUS_214.47
 /assets/*.[iI][sS][oO]
 /assets/*.[cC][hH][dD]
+/assets/*.[bB][iI][nN]
+!/assets/campaign_select.bin
+!/assets/controllers_poster.bin
 
 # Android Studio and Gradle
 /android/.gradle/

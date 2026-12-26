@@ -25,18 +25,16 @@ val recompile = tasks.register<Exec>("recompile") {
     group = "build"
     description = "Translate the local US retail PS2 executable to C++ on the host."
     workingDir(repo)
-    commandLine(providers.environmentVariable("PYTHON").orElse("python3").get(), "tools/ghc.py", "recompile")
+    commandLine(providers.environmentVariable("PYTHON").orElse("python3").get(), "tools/recompile.py")
     environment("CMAKE_BUILD_PARALLEL_LEVEL", jobs.get())
-    environment("XDG_CACHE_HOME", repo.resolve("build/.cache"))
     inputs.files(
         repo.resolve("assets/SLUS_214.47"),
         repo.resolve("config/gh2-retail.symbols"),
         repo.resolve("config/stub-denylist.txt"),
         repo.resolve("config/executables.toml"),
-        repo.resolve("tools/ghc.py"),
-        repo.resolve("tools/disc.py"),
+        repo.resolve("tools/recompile.py"),
         repo.resolve("tools/symbolize.py"),
-        repo.resolve("tools/releases.py"),
+        repo.resolve("cmake/dep_cache.cmake"),
     )
     inputs.files(fileTree(repo.resolve("lib/PS2Recomp")) {
         include("CMakeLists.txt", "ps2xAnalyzer/**", "ps2xRecomp/**")
@@ -65,7 +63,7 @@ android {
         minSdk = 33
         targetSdk = 37
         versionCode = commitCount
-        versionName = "0.1.0"
+        versionName = providers.fileContents(rootProject.layout.projectDirectory.file("version.txt")).asText.get().trim()
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild.cmake {
             targets += listOf("GHClassic", "SDL3-shared")
@@ -74,7 +72,6 @@ android {
                 "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
                 "-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=${repo.invariantSeparatorsPath}/cmake/dep_cache.cmake",
                 "-DGHC_DEP_CACHE=${repo.invariantSeparatorsPath}/build/.cache/GHClassic/deps",
-                "-DGHC_VERSION=$versionName",
                 "-DCMAKE_JOB_POOLS=compile=${jobs.get()}",
                 "-DCMAKE_JOB_POOL_COMPILE=compile",
             )

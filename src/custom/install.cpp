@@ -44,19 +44,14 @@ namespace gh2
             return dir;
         }
 
-        // A folder as it is pasted: in quotes (Windows' Copy as path, some
-        // terminals), or shell-escaped, its spaces, brackets and so on each
-        // after a \ (a Mac or Linux terminal; not on Windows, where \ is the
-        // separator).
+        // Accept quoted and escaped paths from settings.ini.
         std::string pasted(std::string folder)
         {
             if (folder.size() >= 2u && (folder.front() == '"' || folder.front() == '\'') && folder.back() == folder.front())
                 folder = ini::trim(folder.substr(1u, folder.size() - 2u));
-#ifndef _WIN32
             for (size_t at = folder.find('\\'); at != std::string::npos && at + 1u < folder.size();
                  at = folder.find('\\', at + 1u))
                 folder.erase(at, 1u);
-#endif
             return folder;
         }
 

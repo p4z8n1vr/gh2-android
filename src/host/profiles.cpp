@@ -134,9 +134,7 @@ namespace gh2::input
             });
         }
 
-        // The PC/Mac Guitar Hero World Tour guitar, which SDL reads as a plain
-        // HID joystick (PlasticBand's PS3 descriptor, in the order macOS sorts
-        // HID usages). The tilt sensor is on a vendor page SDL drops.
+        // SDL reports the World Tour guitar as a HID joystick.
         Profile pcWorldTourGuitar()
         {
             return make({
@@ -195,14 +193,13 @@ namespace gh2::input
             {0x289b, 0x002b, "Wii guitar (raphnet)", raphnetWiiGuitar},
             {0x289b, 0x0080, "Wii guitar (raphnet)", raphnetWiiGuitar},
             // Xbox 360 guitars: X-plorer, World Tour, GH5, Warriors of Rock.
-            // macOS needs an SDL built with libusb to see them.
             {0x1430, 0x4748, "Xbox 360 Guitar Hero guitar", xinputGuitar},
             {0x1430, 0x0705, "Xbox 360 Guitar Hero guitar", xinputGuitar},
             {0x1430, 0x4734, "Xbox 360 Guitar Hero guitar", xinputGuitar},
             {0x1430, 0x0706, "Xbox 360 Guitar Hero guitar", xinputGuitar},
             {0x1bad, 0x0002, "Xbox 360 Rock Band guitar", xinputGuitar},
             {0x0738, 0x9806, "Xbox 360 Rock Band guitar", xinputGuitar},
-            // Rock Band 4 guitars (Xbox One wired ones are Windows/Linux only).
+            // Rock Band 4 guitars.
             {0x0e6f, 0x0248, "Riffmaster", riffmaster},
             {0x0e6f, 0x024a, "Riffmaster", riffmaster},
             {0x0e6f, 0x0249, "Riffmaster", riffmaster},
@@ -303,7 +300,7 @@ namespace gh2::input
     namespace
     {
         // An XInput guitar reports as a plain pad (the CRKD Les Paul's mode
-        // 1 has no guitar subtype, and Linux's xpad drops it anyway), so
+        // 1 has no guitar subtype), so
         // a guitar not listed above has only its name to go by. YARG asks
         // the player instead; the Controllers screen's mode row is ours.
         // GitHub #3: taken for a gamepad, frets strummed and the strum bar
