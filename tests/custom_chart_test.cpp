@@ -1695,10 +1695,10 @@ namespace
         writeBadSongs(file, {audio, song("/c/a/one", "One", "7"), drums, chart, song("/c/b/one", "One", "7")});
         std::ifstream in(file);
         const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        in.close(); // Windows removes no file held open
+        in.close();
         const std::string want = "\nThese charts are corrupted and can't be read.\n/c/a/chart\n    notes.mid: not a MIDI file\n"
-                                 "\nThese charts have no part GH Classic plays (guitar, co-op guitar, rhythm or bass).\n/c/a/drums\n"
-                                 "\nThese songs' audio is corrupted or in a format GH Classic can't play.\n/c/a/audio\n"
+                                 "\nThese charts have no part Guitar Hero 2 plays (guitar, co-op guitar, rhythm or bass).\n/c/a/drums\n"
+                                 "\nThese songs' audio is corrupted or in a format Guitar Hero 2 can't play.\n/c/a/audio\n"
                                  "    song.mp3 is MPEG-4 audio\n";
         CHECK(text.size() > want.size() && text.compare(text.size() - want.size(), want.size(), want) == 0);
         CHECK(text.find("/c/a/one") == std::string::npos && text.find("/c/b/one") == std::string::npos);
