@@ -23,13 +23,19 @@ internal class DriverManager(private val app: Application) : AndroidViewModel(ap
     private val store = DriverStore(
         root = app.filesDir.resolve("drivers"),
         installedId = { prefs.getString("installed", null) },
-        saveId = { id ->
-            val edit = prefs.edit()
-            if (id == null) edit.remove("installed").remove("enabled")
-            else edit.putString("installed", id).putBoolean("enabled", true)
-            edit.commit()
-        },
+        saveId = ::saveDriverId,
     )
+
+    // DriverStore rolls back the install if the synchronous write fails.
+    private fun saveDriverId(id: String?): Boolean {
+        val editor = if (id == null) {
+            prefs.edit().remove("installed").remove("enabled")
+        } else {
+            prefs.edit().putString("installed", id).putBoolean("enabled", true)
+        }
+        return editor.commit()
+    }
+
     private data class Driver(val name: String, val library: File)
 
     private fun readDriver(folder: File, json: String): Driver {

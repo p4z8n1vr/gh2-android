@@ -4,7 +4,11 @@ import android.app.Application
 import android.net.Uri
 import android.os.Environment
 import android.os.FileObserver
+import android.os.StatFs
+import android.os.storage.StorageManager
 import android.provider.OpenableColumns
+import android.system.ErrnoException
+import android.system.OsConstants
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -115,11 +119,30 @@ class DiscImporter(private val app: Application) : AndroidViewModel(app) {
                 Log.e("Guitar Hero 2", "Could not load game libraries", e)
                 error = R.string.library_error
             } catch (e: Exception) {
-                Log.w("Guitar Hero 2", "Disc import failed", e)
-                error = R.string.copy_error
+                val errno = generateSequence<Throwable>(e) { it.cause }
+                    .filterIsInstance<ErrnoException>().firstOrNull()?.errno
+                error = if (errno == OsConstants.ENOSPC || errno == OsConstants.EDQUOT) {
+                    R.string.space_error
+                } else {
+                    Log.w("Guitar Hero 2", "Disc import failed", e)
+                    R.string.copy_error
+                }
             } finally {
                 progress = null
             }
+        }
+    }
+
+    private fun prepareSpace(size: Long) {
+        // Only ask Android to reclaim cache if the copy would otherwise fail.
+        if (size <= StatFs(directory.path).availableBytes) return
+        val storage = app.getSystemService(StorageManager::class.java)
+        try {
+            val volume = storage.getUuidForPath(directory)
+            if (size > storage.getAllocatableBytes(volume)) throw ImportFailure(R.string.space_error)
+            storage.allocateBytes(volume, size)
+        } catch (_: IOException) {
+            throw ImportFailure(R.string.space_error)
         }
     }
 
@@ -134,7 +157,7 @@ class DiscImporter(private val app: Application) : AndroidViewModel(app) {
             name.substringAfterLast('.', "").lowercase() to length?.takeIf { it > 0 }
         } ?: throw IOException()
         if (format !in files.formats) throw ImportFailure(R.string.format_error)
-        if (size != null && size > directory.usableSpace) throw ImportFailure(R.string.space_error)
+        if (size != null) prepareSpace(size)
         val tmp = File.createTempFile(".incoming", ".$format", directory)
         try {
             val input = resolver.openInputStream(uri) ?: throw IOException()
