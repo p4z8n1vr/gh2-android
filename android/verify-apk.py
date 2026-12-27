@@ -70,21 +70,31 @@ def check_jni(apk, tools):
     print("Kotlin JNI method descriptors passed")
 
 
-def check_apk(apk, tools, readelf):
-    subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
+def check_signatures(apk, tools):
     # apksigner loads Conscrypt's native implementation on recent JDKs.
-    command = [tools / "apksigner", "-J-enable-native-access=ALL-UNNAMED", "verify", "--verbose"]
+    command = [tools / "apksigner", "-J-enable-native-access=ALL-UNNAMED", "verify", "--verbose", "--Werr"]
     release = apk.name == "app-release.apk"
     if release:
-        # Include API 23 and 24 in verification so apksigner checks v1 and v2
-        # even when the manifest's minimum API already supports v3.
-        command.extend(["--min-sdk-version", "23"])
-    report = subprocess.check_output([*command, apk], text=True)
-    print(report, end="")
-    if release:
-        for scheme in ("v1", "v2", "v3"):
-            require(re.search(rf"^Verified using {scheme} scheme .*: true$", report, re.M),
-                    f"Missing or invalid {scheme} signature")
+        # Include API 24 for v2 in addition to v3 on supported devices. Use
+        # JarFile for v1 because the API 23 verifier skips META-INF resources.
+        command.extend(["--min-sdk-version", "24", "--print-certs"])
+    result = subprocess.run([*command, apk], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    require(result.returncode == 0, result.stdout)
+    if not release:
+        print(result.stdout, end="")
+        return
+    for scheme in ("v2", "v3"):
+        require(re.search(rf"^Verified using {scheme} scheme .*: true$", result.stdout, re.M),
+                f"Missing or invalid {scheme} signature")
+    certs = re.findall(r"certificate SHA-256 digest: ([0-9a-fA-F]{64})", result.stdout)
+    require(len(certs) == 1, "Expected a single APK signing certificate")
+    print("Verified APK v2 and v3 signatures", flush=True)
+    subprocess.run(["java", APP.parent / "VerifyJar.java", apk, certs[0]], check=True)
+
+
+def check_apk(apk, tools, readelf):
+    subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
+    check_signatures(apk, tools)
     manifest = subprocess.check_output([tools / "aapt2", "dump", "badging", apk], text=True)
     count = subprocess.check_output(["git", "rev-list", "--count", "HEAD"], cwd=REPO, text=True).strip()
     version = (APP.parent / "version.txt").read_text().strip()

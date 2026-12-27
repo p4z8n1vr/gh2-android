@@ -203,7 +203,7 @@ Run from `android/` after building the corresponding variants.
 ```
 
 - Unit tests exercise touch input, layout persistence, file discovery, save migration, launch arguments and driver archive validation.
-- APK checks cover the manifest, version, signing schemes, JNI descriptors, ARM64 exports, 16 KiB alignment, shaders and exclusion of retail game files. Release verification starts at API 23 to check V1 and V2 as well as V3.
+- APK checks cover the manifest, version, signing schemes, JNI descriptors, ARM64 exports, 16 KiB alignment, shaders and exclusion of retail game files. Release verification uses `apksigner` from API 24 onward for V2 and V3. The JDK checks V1 on every payload entry, including `META-INF` resources, and compares its signer to the APK certificate.
 - On Linux x86-64, the ARM64 test uses `qemu-aarch64` from qemu-user or `QEMU_AARCH64`. It checks translated dispatch, boot, input, saves, memory cards and chart handling. With `assets/GH2.iso` or an absolute path in `GHC_TEST_DISC`, it also validates the image and compares the in-memory archive index with `GEN/MAIN.HDR`. Optional tools `genisoimage` and `chdman` enable synthetic image tests.
 - The Vulkan test uses the Android shaders and a host Vulkan driver. It checks twelve offscreen frames, including reduced depth-format and sample-count support. It uses SDK Emulator SwiftShader when available, or a driver selected by `VK_DRIVER_FILES`.
 - The OpenGL ES test needs EGL and GLES development libraries. It uses a surfaceless EGL context to check depth, orientation, lighting, textures, screen copies, MSAA and presentation. Set `LIBGL_ALWAYS_SOFTWARE=1` to use Mesa software rendering.
