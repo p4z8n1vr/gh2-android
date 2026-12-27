@@ -1,8 +1,6 @@
-// Locale::Localize (retail 0x2cbaf8) turns a token into the disc's text for
-// it. Tokens in ui/dta/locale.dta get ours instead: the file is the disc's
-// locale.dta format, `(token "text")`, read by the game's own parser, so the
-// strings are the game's and live as long as the parsed array. Else a token
-// another game owns now gets that game's (content/locale.h).
+// Locale::Localize (retail 0x2cbaf8) looks up tokens in the selected
+// language first. The game's parser owns the strings for the lifetime of
+// the parsed array. Other tokens keep their usual content and disc fallbacks.
 
 #include "ui/locale.h"
 
@@ -10,6 +8,7 @@
 #include "dta.h"
 #include "guest.h"
 #include "script.h"
+#include "ui/language.h"
 
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h"
@@ -33,7 +32,7 @@ namespace gh2
         // a type. A string node's value is an array whose nodes are the chars.
         void read(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
-            const uint32_t root = script::parse(rdram, ctx, runtime, kLocaleDta);
+            const uint32_t root = script::parse(rdram, ctx, runtime, language::text(kLocaleDta, kLocaleIdDta));
             if (root == 0u)
                 return;
             const uint32_t entries = load<uint32_t>(rdram, root);
@@ -48,8 +47,13 @@ namespace gh2
                     std::cerr << "[locale] entry " << i << " is not (token \"text\")" << std::endl;
                     continue;
                 }
-                const char *token = reinterpret_cast<const char *>(getMemPtr(rdram, load<uint32_t>(rdram, nodes)));
-                s_text[token] = load<uint32_t>(rdram, load<uint32_t>(rdram, nodes + 8u));
+                std::string token(reinterpret_cast<const char *>(getMemPtr(rdram, load<uint32_t>(rdram, nodes))));
+                const uint32_t text = load<uint32_t>(rdram, load<uint32_t>(rdram, nodes + 8u));
+                s_text[token] = text;
+                // Quick Play qualifies the career tier with the source game.
+                constexpr std::string_view prefix = "song_header_";
+                if (token.starts_with(prefix))
+                    s_text[token.insert(prefix.size(), "gh2_")] = text;
             }
         }
 

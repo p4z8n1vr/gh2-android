@@ -1,5 +1,7 @@
 package com.p4z8n1vr.gh2
 
+import android.app.LocaleManager
+import android.os.LocaleList
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -21,6 +23,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.*
 import androidx.compose.ui.semantics.Role
@@ -77,6 +81,7 @@ internal fun GraphicsScreen(
                 Setting(stringResource(R.string.vsync), options.vsync) { update(options.copy(vsync = it)) }
                 Setting(stringResource(R.string.wide), options.wide) { update(options.copy(wide = it)) }
                 Setting(stringResource(R.string.fast_boot), options.fastBoot) { update(options.copy(fastBoot = it)) }
+                LanguageChoice()
             }
         }
     }
@@ -173,7 +178,20 @@ private fun Note(text: String, error: Boolean = false) {
 }
 
 @Composable
-private fun Choice(title: Int, labels: Int, values: List<Int>, selected: Int, change: (Int) -> Unit) {
+private fun LanguageChoice() {
+    val manager = checkNotNull(LocalContext.current.getSystemService(LocaleManager::class.java))
+    var selected by remember(manager, LocalConfiguration.current) {
+        mutableStateOf(manager.applicationLocales[0]?.toLanguageTag()?.substringBefore('-').orEmpty())
+    }
+    Choice(R.string.language, R.array.language_labels, listOf("", "en", "id"), selected) {
+        manager.applicationLocales = LocaleList.forLanguageTags(it)
+        // Switching from system to the same explicit language may not recreate the activity.
+        selected = it
+    }
+}
+
+@Composable
+private fun <T> Choice(title: Int, labels: Int, values: List<T>, selected: T, change: (T) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val names = stringArrayResource(labels)
     val label = stringResource(title)
@@ -195,7 +213,7 @@ private fun Choice(title: Int, labels: Int, values: List<Int>, selected: Int, ch
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 values.forEachIndexed { index, value ->
-                    RadioOption(names[index], value == selected) { change(value); expanded = false }
+                    RadioOption(names[index], value == selected) { expanded = false; change(value) }
                 }
             }
         },

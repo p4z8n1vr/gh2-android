@@ -26,6 +26,10 @@ Under **Graphics → Renderer**, **Auto** tries Vulkan first and switches to
 OpenGL ES if Vulkan fails to initialize. Select **Vulkan** or **OpenGL** to
 use a specific renderer on every launch.
 
+Choose **English**, **Bahasa Indonesia** or **System default** at the bottom
+of **Graphics → Options → Language**. The same choice applies to the launcher,
+the in-game menus and the touchscreen editor.
+
 Start with the default 60 FPS cap. The launcher
 also offers 30, 90 and 120 FPS limits, render resolution, anti-aliasing, VSync,
 widescreen, a performance overlay and optional custom drivers for compatible

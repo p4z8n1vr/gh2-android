@@ -12,6 +12,7 @@
 #include "render/texture_store.h"
 #include "runtime/host_clock.h"
 #include "script.h"
+#include "ui/language.h"
 #include "settings/settings.h"
 #include "ui/players.h"
 
@@ -233,17 +234,18 @@ namespace gh2
         {
             // The keyboard plays as a guitar unless it is set to a pad.
             if (row == kModeRow)
-                return s_shown.kind == DeviceKind::kGamepad || (keyboard(s_shown) && keyboardPlaysPad()) ? "PAD"
-                                                                                                          : "GUITAR";
+                return s_shown.kind == DeviceKind::kGamepad || (keyboard(s_shown) && keyboardPlaysPad())
+                           ? "PAD"
+                           : language::text("GUITAR", "GITAR");
             if (row >= kActionRows)
                 return "";
             if (s_rebinding && row == s_focus)
-                return "PRESS";
+                return language::text("PRESS", "TEKAN");
             // Its first control, and how many more: three in a row run into
             // its name.
             const auto &bound = s_shown.bound[static_cast<size_t>(kRows[row].action)];
             if (bound.empty())
-                return "NOT SET";
+                return language::text("NOT SET", "KOSONG");
             return bound.front() + (bound.size() > 1 ? " +" + std::to_string(bound.size() - 1) : "");
         }
 
@@ -258,7 +260,10 @@ namespace gh2
             if (what == "after")
                 return s_first + kChips < static_cast<int>(s_views.size()) ? ">" : "";
             if (what == "row")
-                return i < kActionRows ? kRows[i].name : i == kModeRow ? "MODE" : "RESET TO DEFAULT";
+            {
+                const char *name = i < kActionRows ? kRows[i].name : i == kModeRow ? "MODE" : "RESET TO DEFAULT";
+                return std::string(language::label(name));
+            }
             if (what == "read")
                 return read(i);
             return "";

@@ -76,7 +76,10 @@ class MainActivity : ComponentActivity() {
             importer.refresh()
             return
         }
-        val args = options.arguments(importer.directory, file, applicationInfo.nativeLibraryDir, drivers.active)
+        // Resolve the same Android resource locale as the launcher, including system fallback.
+        val args = options.arguments(
+            importer.directory, file, applicationInfo.nativeLibraryDir, drivers.active, getString(R.string.game_language),
+        )
         startActivity(Intent(this, GameActivity::class.java)
             .putExtra(GameActivity.ARGUMENTS, args).putExtra(GameActivity.FPS, options.fps))
     }

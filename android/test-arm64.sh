@@ -36,6 +36,7 @@ echo 'ARM64 touch tests passed'
 objects="$base/CMakeFiles/GHClassic.dir"
 # Only the generated game code participates in the target's unity build.
 "$cc" "${flags[@]}" -Wl,--threads=1,-s tests/android_recomp_test.cpp tests/android_headless_raylib.cpp \
+    "$objects"/src/{script,content/locale,render/frame,ui/language,ui/locale}.cpp.o \
     "$objects"/src/host/input.cpp.o "$objects"/src/disc/{ark,crypt,volume}.cpp.o \
     "$objects"/Unity/*.o "$objects/register_functions.cpp.o" \
     "$base"/lib/PS2Recomp/ps2xRuntime/libps2_runtime.a "$base"/lib/PS2Recomp/ps2xIOP/libps2_iop.a \

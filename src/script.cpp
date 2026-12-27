@@ -14,6 +14,7 @@
 #include "ps2_runtime_macros.h"
 #include "render/frame.h"
 #include "runtime/ee_scheduler.h"
+#include "ui/language.h"
 
 #include <algorithm>
 #include <cstring>
@@ -379,6 +380,7 @@ namespace gh2::script
 
     void patchUi(std::string text, bool song)
     {
+        language::translateUi(text);
         s_uiScripts.push_back({std::move(text), true, song});
     }
 

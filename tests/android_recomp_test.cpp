@@ -9,6 +9,9 @@
 #include "ps2_runtime_macros.h"
 #include "ps2_recompiled_functions.h"
 #include "runtime/ps2_disc_image.h"
+#include "script.h"
+#include "ui/language.h"
+#include "ui/locale.h"
 
 #include <array>
 #include <cassert>
@@ -124,6 +127,42 @@ namespace
     bool reached = false;
     uint32_t archive = 0;
 
+    // At this point DataInit has run. Use the game's parser and localization
+    // function with a fresh guest symbol, including the port's own menu tokens.
+    void checkLocale(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        const auto &addresses = gh2::kSlus21447;
+        const R5900Context saved = *ctx;
+        const auto check = [&](const char *token, const char *expected) {
+            const uint32_t symbol = gh2::script::symbol(ram, ctx, runtime, token);
+            const uint32_t result = runtime->callGuestFunction(
+                ram, ctx, addresses.localeLocalize, {addresses.theLocale, symbol, 0u});
+            assert(result && std::strcmp(reinterpret_cast<const char *>(getMemPtr(ram, result)), expected) == 0);
+        };
+        std::string script = R"(; "OFF"
+            {title.lbl set_localized "SETTINGS"} {obj find "SETTINGS.lbl"})";
+        const auto original = script;
+        gh2::language::translateUi(script);
+        if (gh2::language::indonesian)
+        {
+            assert(script == R"(; "OFF"
+            {title.lbl set_localized "SETELAN"} {obj find "SETTINGS.lbl"})");
+            check("QUICK_PLAY", "MAIN CEPAT");
+            check("ghc_profile_change", "GANTI PROFIL");
+            check("pause_quit", "KELUAR");
+            check("status_progress", "(%i DARI %i LAGU)");
+            check("song_header_gh2_store", "Lagu Bonus");
+            check("end_wankery", "Aksi penutup");
+        }
+        else
+        {
+            assert(script == original);
+            check("mc_title_error", "save file error");
+        }
+        *ctx = saved;
+        std::cout << "ARM64 locale passed (" << gh2::language::text("en", "id") << ")" << std::endl;
+    }
+
     // Archive::Read after the game's _start, static constructors, main,
     // IOPandCDInit, FileInit and DataInit.
     void onArchiveRead(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime)
@@ -131,6 +170,7 @@ namespace
         assert(ctx->pc == 0x2ac8e8 && GPR_U32(ctx, 31) == 0x2ac600);
         archive = GPR_U32(ctx, 4);
         assert(archive && archive < PS2_RAM_SIZE - 0x40);
+        checkLocale(ram, ctx, runtime);
         if (withImage)
             return Read__7Archive_0x2ac8e8(ram, ctx, runtime);
         reached = true;
@@ -209,6 +249,10 @@ int main(int argc, char **argv)
     assert(runtime->lookupFunction(runtime->cpu().pc) == _start_0x100bf0);
     assert(runtime->lookupFunction(0x100000) == ps2_main_0x100000);
     assert(runtime->lookupFunction(0x2ac8e8) == Read__7Archive_0x2ac8e8);
+    // The disc-free run covers Indonesian. The disc run checks English fallback.
+    gh2::language::indonesian = !withImage;
+    gh2::script::install(*runtime, gh2::kSlus21447);
+    gh2::installLocale(*runtime, gh2::kSlus21447);
     assert(runtime->replaceFunction(0x2ac8e8, onArchiveRead));
     assert(runtime->replaceFunction(0x2a8038, afterArchive));
     runtime->run();

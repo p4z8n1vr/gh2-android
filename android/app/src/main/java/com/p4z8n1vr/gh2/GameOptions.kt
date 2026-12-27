@@ -20,7 +20,8 @@ internal data class GameOptions(
     val fastBoot: Boolean = false,
     val renderer: Renderer = Renderer.AUTO,
 ) {
-    fun arguments(root: File, disc: File, nativeDir: String, driver: File?) = buildList {
+    fun arguments(root: File, disc: File, nativeDir: String, driver: File?, language: String) = buildList {
+        addAll(listOf("--language", language))
         addAll(listOf("--data", root.absolutePath, "--fps", fps.toString(), "--height", height.toString(),
             "--msaa", samples.toString(), "--overlay", overlay.toString(), "--renderer", renderer.argument))
         if (!vsync) add("--no-vsync")

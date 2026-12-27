@@ -68,6 +68,19 @@ renderer, resolution and frame limit before tapping **Play**.
 | Performance overlay | Off, FPS, frame-time graph or full timing breakdown |
 | Presentation | VSync, widescreen or classic aspect ratio |
 | Startup | Skip intro |
+| Language | System default, English or Bahasa Indonesia |
+
+### Language
+
+Open **Graphics → Options → Language** at the bottom of the page. In
+Indonesian, the path is **Grafis → Opsi → Bahasa**. Android remembers the
+selection for the app. The launcher updates immediately and the next game
+launch uses the same language for menus, prompts, tutorials and touch controls.
+**System default** follows the device language and falls back to English.
+The disc stays untouched. Songs, recorded audio, artwork and proper names
+remain in their original form.
+
+### Frame pacing
 
 The launcher requests a compatible display mode. VSync, Android power policy,
 thermal limits and GPU load can reduce the actual frame rate. Use the FPS

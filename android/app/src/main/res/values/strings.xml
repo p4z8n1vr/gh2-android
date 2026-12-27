@@ -7,6 +7,8 @@
     <string name="back">Back</string>
     <string name="display">Display</string>
     <string name="options">Options</string>
+    <string name="language">Language</string>
+    <string name="game_language">en</string>
     <string name="grant">Allow file access</string>
     <string name="settings_error">Open Android Settings and grant All files access to Guitar Hero 2.</string>
     <string name="folder_error">Cannot use the GH2 folder. Check storage space and file access.</string>
