@@ -234,7 +234,7 @@ private fun DriverPanel(drivers: DriverManager, pick: () -> Unit) {
             when {
                 id == null -> Note(stringResource(R.string.system_driver))
                 name == null -> Note(stringResource(R.string.driver_invalid), error = true)
-                else -> Setting(stringResource(R.string.driver_enable, name), drivers.enabled, drivers::select)
+                else -> Setting(name, drivers.enabled, drivers::select)
             }
             val press = rememberLauncherPress(CircleShape)
             OutlinedButton(
@@ -247,7 +247,7 @@ private fun DriverPanel(drivers: DriverManager, pick: () -> Unit) {
                 } else {
                     Icon(painterResource(R.drawable.ic_delete), null, Modifier.size(18.dp), tint = colors.error)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.remove_driver), color = colors.error)
+                    Text(stringResource(R.string.uninstall), color = colors.error)
                 }
             }
         }
@@ -274,7 +274,7 @@ private fun DriverPanel(drivers: DriverManager, pick: () -> Unit) {
                     else ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
                 interactionSource = press.source,
             ) {
-                Text(stringResource(if (id == null) R.string.continue_action else R.string.remove_driver))
+                Text(stringResource(if (id == null) R.string.continue_action else R.string.uninstall))
             }
         },
         dismissButton = { LauncherTextButton(R.string.cancel) { confirmation = null } },

@@ -89,22 +89,25 @@ features. Both renderers support display scaling, MSAA and the FPS overlay.
 ### Custom Vulkan drivers
 
 The system driver is the default. On a compatible Qualcomm Adreno device,
-**Install driver ZIP** accepts a trusted, flat AdrenoTools package containing
-`meta.json` and ARM64 shared libraries. The metadata must name the Vulkan
-library in `libraryName` and can specify `name` and `minApi`. The installer
-limits packages to 32 entries, 128 MiB uncompressed and 64 KiB of metadata.
+open **Graphics → Vulkan driver** and tap **Install**. Choose a trusted
+AdrenoTools ZIP with `meta.json` and ARM64 shared libraries at the root.
+The metadata must specify the Vulkan library filename in `libraryName`.
+The optional `name` field supplies the display name, which defaults to the
+library filename. Packages can also specify `minApi`. The installer limits
+packages to 32 entries, 128 MiB uncompressed and 64 KiB of metadata.
 
 **Only install drivers you trust.** The driver runs native code with the app’s
 permissions, including shared file access. Package validation cannot establish
 trust or guarantee compatibility. The launcher never loads a custom driver
 from shared storage.
 
-Only one custom driver can be installed at a time. Installing it enables it
-for the next launch. Turn off **Use [driver name]** to use the system driver
-while keeping the custom driver installed. To change drivers, go to
-**Graphics → Vulkan driver**, tap **Remove driver** and confirm. This deletes
-the app’s private copy, restores the system driver and makes **Install driver ZIP**
-available again. Your original ZIP is kept.
+Only one custom driver can be installed at a time. After installation, the
+launcher shows the driver name and changes **Install** to **Uninstall**.
+The driver is enabled for the next launch. Turn off the switch next to its
+name to use the system driver while keeping the custom driver installed.
+To change drivers, tap **Uninstall** and confirm. This deletes the app’s
+private copy, restores the system driver and makes **Install** available
+again. Your original ZIP is kept.
 
 ## Build from source
 
