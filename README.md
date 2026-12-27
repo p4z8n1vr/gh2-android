@@ -36,7 +36,7 @@ widescreen, a performance overlay and optional custom drivers for compatible
 Adreno devices. Actual frame rates depend on the device.
 
 See the [Android guide](android/README.md) for save locations, controls,
-driver compatibility, build instructions, APK signing and tests.
+driver compatibility, build instructions, APK signing and verification.
 Building requires your own `assets/SLUS_214.47`. Keep disc images, the
 original executable, generated code and signing credentials out of Git.
 

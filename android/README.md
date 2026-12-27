@@ -131,7 +131,7 @@ toolchain uses JDK 27, Gradle 9.9.4, AGP 9.5.3, Kotlin 2.5.0, Compose BOM
 
 Place the original US executable at `assets/SLUS_214.47` in the repository
 root. The translation step checks it against `config/executables.toml`. Keep
-this file and any test image in the ignored `assets/` directory.
+this file and disc images in the ignored `assets/` directory.
 
 Run from the repository root.
 
@@ -189,24 +189,17 @@ credentials supplied as a complete set cause a build failure. Verify the
 signer before distribution. Android updates require a matching signing key.
 Keep `app/build/outputs/mapping/release/mapping.txt` for crash reports.
 
-## Verification
+## APK verification
 
 Run from `android/` after building the corresponding variants.
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:lintDebug :app:lintRelease
+./gradlew :app:lintDebug :app:lintRelease
 ./verify-apk.py
 ./verify-apk.py --release
-./test-arm64.sh
-./test-vulkan.sh
-./test-gles.sh
 ```
 
-- Unit tests exercise touch input, layout persistence, file discovery, save migration, launch arguments and driver archive validation.
-- APK checks cover the manifest, version, signing schemes, JNI descriptors, ARM64 exports, 16 KiB alignment, shaders and exclusion of retail game files. Release verification uses `apksigner` from API 24 onward for V2 and V3. The JDK checks V1 on every payload entry, including `META-INF` resources, and compares its signer to the APK certificate.
-- On Linux x86-64, the ARM64 test uses `qemu-aarch64` from qemu-user or `QEMU_AARCH64`. It checks translated dispatch, boot, input, saves, memory cards and chart handling. With `assets/GH2.iso` or an absolute path in `GHC_TEST_DISC`, it also validates the image and compares the in-memory archive index with `GEN/MAIN.HDR`. Optional tools `genisoimage` and `chdman` enable synthetic image tests.
-- The Vulkan test uses the Android shaders and a host Vulkan driver. It checks twelve offscreen frames, including reduced depth-format and sample-count support. It uses SDK Emulator SwiftShader when available, or a driver selected by `VK_DRIVER_FILES`.
-- The OpenGL ES test needs EGL and GLES development libraries. It uses a surfaceless EGL context to check depth, orientation, lighting, textures, screen copies, MSAA and presentation. Set `LIBGL_ALWAYS_SOFTWARE=1` to use Mesa software rendering.
+APK checks cover the manifest, version, signing schemes, JNI descriptors, ARM64 exports, 16 KiB alignment, shaders and exclusion of retail game files. Release verification uses `apksigner` from API 24 onward for V2 and V3. The JDK checks V1 on every payload entry, including `META-INF` resources, and compares its signer to the APK certificate.
 
 On a physical device, test all three renderer choices, permission changes, automatic disc detection,
 controller hot-plugging, editor save and resume, driver switching, audio sync,

@@ -21,7 +21,7 @@ set_target_properties(gh2_sdl PROPERTIES
     IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/android/app/build/sdl/libSDL3.so"
     INTERFACE_LINK_LIBRARIES SDL3::Headers)
 
-# Dependencies shared by the APK and ARM64 runtime tests.
+# Native dependencies for the Android runtime.
 include(FetchContent)
 function(ghc_android_dependency name repo tag)
     FetchContent_Declare(${name} GIT_REPOSITORY https://github.com/${repo}.git
@@ -63,7 +63,7 @@ function(ghc_android_game)
         DEPENDS "${table}" "${packer}" VERBATIM)
     set_source_files_properties("${packed}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
         SKIP_PRECOMPILE_HEADERS ON)
-    # Keep JNI separate from the generated batches reused by the boot test.
+    # Keep JNI separate from generated game code.
     set(bridge android/app/src/main/cpp/disc_check.cpp)
     set_source_files_properties("${bridge}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
     add_library(GHClassic SHARED ${GHC_GENERATED_SOURCES} "${packed}" ${GHC_GAME_SOURCES} "${bridge}")

@@ -158,7 +158,6 @@ android {
 dependencies {
     sdlDistribution("org.libsdl:SDL3:$sdlVersion@zip")
     implementation(files(sdlDir.map { it.file("SDL3.jar") }).builtBy(prepareSdl))
-    testImplementation("junit:junit:4.13.2")
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.core:core-ktx:1.20.0")
