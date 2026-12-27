@@ -72,7 +72,8 @@ def check_jni(apk, tools):
 
 def check_apk(apk, tools, readelf):
     subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
-    command = [tools / "apksigner", "verify", "--verbose"]
+    # apksigner loads Conscrypt's native implementation on recent JDKs.
+    command = [tools / "apksigner", "-J-enable-native-access=ALL-UNNAMED", "verify", "--verbose"]
     release = apk.name == "app-release.apk"
     if release:
         # Include API 23 and 24 in verification so apksigner checks v1 and v2

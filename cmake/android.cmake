@@ -14,6 +14,12 @@ set(SDL_SHARED ON CACHE BOOL "" FORCE)
 set(SDL_STATIC OFF CACHE BOOL "" FORCE)
 set(SDL_ANDROID_JAR OFF CACHE BOOL "" FORCE)
 add_subdirectory(android/SDL EXCLUDE_FROM_ALL)
+# Use the submodule's headers with the matching Java and native binaries from
+# the same Android release. AGP packages this imported library with libmain.
+add_library(gh2_sdl SHARED IMPORTED)
+set_target_properties(gh2_sdl PROPERTIES
+    IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/android/app/build/sdl/libSDL3.so"
+    INTERFACE_LINK_LIBRARIES SDL3::Headers)
 
 # Dependencies shared by the APK and ARM64 runtime tests.
 include(FetchContent)
@@ -77,8 +83,21 @@ endfunction()
 
 # Keep the optional Adreno loader out of libmain and the launcher process.
 function(gh2_driver)
+    # Apply NDK compatibility fixes to a per-variant copy. Keep both
+    # AdrenoTools and its nested linker submodule at their pinned revisions.
+    set(upstream "${CMAKE_CURRENT_SOURCE_DIR}/android/adrenotools")
+    set(staged "${CMAKE_CURRENT_BINARY_DIR}/adrenotools-src")
+    file(GLOB_RECURSE sources CONFIGURE_DEPENDS RELATIVE "${upstream}"
+        "${upstream}/CMakeLists.txt" "${upstream}/*.cpp" "${upstream}/*.c" "${upstream}/*.h")
+    foreach(source IN LISTS sources)
+        configure_file("${upstream}/${source}" "${staged}/${source}" COPYONLY)
+    endforeach()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS cmake/adrenotools.patch)
+    file(RELATIVE_PATH stage_path "${CMAKE_CURRENT_SOURCE_DIR}" "${staged}")
+    execute_process(COMMAND git apply "--directory=${stage_path}" cmake/adrenotools.patch
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
     set(BUILD_SHARED_LIBS OFF)
-    add_subdirectory(android/adrenotools EXCLUDE_FROM_ALL)
+    add_subdirectory("${staged}" android/adrenotools EXCLUDE_FROM_ALL)
     add_library(gh2vulkan SHARED android/app/src/main/cpp/driver.cpp)
     target_link_libraries(gh2vulkan PRIVATE adrenotools dl log)
     target_link_options(gh2vulkan PRIVATE "-Wl,--exclude-libs,ALL")

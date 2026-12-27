@@ -14,7 +14,7 @@ graphics.
 2. Return to the launcher. It creates `GH2` at the root of primary shared storage. On the primary Android user profile the path is `/storage/emulated/0/GH2`.
 3. Copy the image into that folder or its optional `ISO` subfolder. The launcher scans automatically and checks the retail executable, archive index and data files. It tries `GH2.iso` first, then other supported files. Use **Rescan** if a file manager has just finished a transfer.
 4. Alternatively, tap **Import disc** to copy a file from another location. This requires free space for a complete copy. The importer checks the copy before publishing it and preserves existing files.
-5. Tap **Play**. The game opens in landscape mode.
+5. Tap **Play**. The game and touch editor request landscape in full screen and follow the available window in split-screen mode.
 
 | Location under `GH2/` | Purpose |
 | --- | --- |
@@ -152,6 +152,12 @@ Generated sources go to `build/android-recomp/output/` and logs to
 and compiles thousands of functions. Set `CMAKE_BUILD_PARALLEL_LEVEL=1` to
 reduce peak memory usage.
 
+Gradle downloads the official SDL Android archive and verifies its SHA-256
+checksum and Git revision before extracting the Java and ARM64 libraries.
+Update the SDL submodule, archive version and checksum together. CMake uses
+the submodule headers and applies the AdrenoTools patch to a separate build
+directory for each variant. The source checkouts stay unchanged.
+
 ## Release builds
 
 Gradle reads the version name from `android/version.txt` and computes the
@@ -188,7 +194,7 @@ Keep `app/build/outputs/mapping/release/mapping.txt` for crash reports.
 Run from `android/` after building the corresponding variants.
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:lintRelease
 ./verify-apk.py
 ./verify-apk.py --release
 ./test-arm64.sh

@@ -1,0 +1,102 @@
+--- a/lib/linkernsbypass/android_linker_ns.cpp
++++ b/lib/linkernsbypass/android_linker_ns.cpp
+@@ -63,8 +63,7 @@
+
+ void *linkernsbypass_namespace_dlopen(const char *filename, int flags, android_namespace_t *ns) {
+-    android_dlextinfo extInfo{
+-        .flags = ANDROID_DLEXT_USE_NAMESPACE,
+-        .library_namespace = ns
+-    };
++    android_dlextinfo extInfo{};
++    extInfo.flags = ANDROID_DLEXT_USE_NAMESPACE;
++    extInfo.library_namespace = ns;
+
+     return android_dlopen_ext(filename, flags, &extInfo);
+@@ -103,6 +102,6 @@
+
+     // Partially overwrite soname with 3 digits (replacing lib...) with to make sure a cached so isn't loaded
+-    std::array<char, 3> sonameOverwrite{};
+-    snprintf(sonameOverwrite.data(), sonameOverwrite.size(), "%03u", TargetId++);
++    std::array<char, 4> sonameOverwrite{};
++    snprintf(sonameOverwrite.data(), sonameOverwrite.size(), "%03u", TargetId++ % 1000u);
+
+     if (!elf_soname_patch(libPath, libTargetFd, sonameOverwrite.data()))
+@@ -110,9 +109,8 @@
+
+     // Load our patched library into the hook namespace
+-    android_dlextinfo hookExtInfo{
+-        .flags = ANDROID_DLEXT_USE_NAMESPACE | ANDROID_DLEXT_USE_LIBRARY_FD,
+-        .library_fd = libTargetFd,
+-        .library_namespace = ns
+-    };
++    android_dlextinfo hookExtInfo{};
++    hookExtInfo.flags = ANDROID_DLEXT_USE_NAMESPACE | ANDROID_DLEXT_USE_LIBRARY_FD;
++    hookExtInfo.library_fd = libTargetFd;
++    hookExtInfo.library_namespace = ns;
+
+     // Make a path that looks about right
+--- a/src/driver.cpp
++++ b/src/driver.cpp
+@@ -101,11 +101,9 @@
+     };
+
+-    kgsl_gpuobj_import userMemImport{
+-        .priv = reinterpret_cast<uint64_t>(&addr),
+-        .priv_len = size,
+-        .flags = KGSL_CACHEMODE_WRITEBACK << KGSL_CACHEMODE_SHIFT | KGSL_MEMFLAGS_IOCOHERENT,
+-        .type = KGSL_USER_MEM_TYPE_ADDR,
+-
+-    };
++    kgsl_gpuobj_import userMemImport{};
++    userMemImport.priv = reinterpret_cast<uint64_t>(&addr);
++    userMemImport.priv_len = size;
++    userMemImport.flags = KGSL_CACHEMODE_WRITEBACK << KGSL_CACHEMODE_SHIFT | KGSL_MEMFLAGS_IOCOHERENT;
++    userMemImport.type = KGSL_USER_MEM_TYPE_ADDR;
+
+     kgsl_gpuobj_info info{};
+@@ -140,8 +138,7 @@
+     auto mapping{reinterpret_cast<adrenotools_gpu_mapping *>(handle)};
+
+-    kgsl_gpuobj_alloc gpuobjAlloc{
+-        .size = *size,
+-        .flags = KGSL_CACHEMODE_WRITEBACK << KGSL_CACHEMODE_SHIFT | KGSL_MEMFLAGS_IOCOHERENT,
+-    };
++    kgsl_gpuobj_alloc gpuobjAlloc{};
++    gpuobjAlloc.size = *size;
++    gpuobjAlloc.flags = KGSL_CACHEMODE_WRITEBACK << KGSL_CACHEMODE_SHIFT | KGSL_MEMFLAGS_IOCOHERENT;
+
+     kgsl_gpuobj_info info{};
+--- a/src/hook/hook_impl.cpp
++++ b/src/hook/hook_impl.cpp
+@@ -146,8 +146,7 @@
+     for (const char *name : {"sphal", "vendor", "default"}) {
+         if (auto vendorNs{android_get_exported_namespace(name)}) {
+-            android_dlextinfo dlextinfo{
+-                .flags = ANDROID_DLEXT_USE_NAMESPACE,
+-                .library_namespace = vendorNs,
+-            };
++            android_dlextinfo dlextinfo{};
++            dlextinfo.flags = ANDROID_DLEXT_USE_NAMESPACE;
++            dlextinfo.library_namespace = vendorNs;
+
+             return hook_android_dlopen_ext(filename, flags, &dlextinfo);
+@@ -207,7 +206,6 @@
+             kgsl_fd = open("/dev/kgsl-3d0", O_RDWR);
+
+-        kgsl_gpumem_get_info info{
+-            .gpuaddr = gslMemDesc->gpuaddr
+-        };
++        kgsl_gpumem_get_info info{};
++        info.gpuaddr = gslMemDesc->gpuaddr;
+
+         if (ioctl(kgsl_fd, IOCTL_KGSL_GPUMEM_GET_INFO, &info) < 0) {
+@@ -216,7 +214,6 @@
+         }
+
+-        kgsl_gpuobj_free args{
+-            .id = info.id,
+-        };
++        kgsl_gpuobj_free args{};
++        args.id = info.id;
+
+         if (ioctl(kgsl_fd, IOCTL_KGSL_GPUOBJ_FREE, &args) < 0)

@@ -40,6 +40,9 @@ target_include_directories(miniz INTERFACE lib/libchdr/deps/miniz-3.1.2)
 # build, leaving GHClassic and what it links.
 add_subdirectory(lib/PS2Recomp EXCLUDE_FROM_ALL)
 set(PS2X_RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib/PS2Recomp/ps2xRuntime")
+# The port renders its own geometry and decodes Ogg through libvorbis.
+# Avoid compiling raylib's unused par_shapes and stb_vorbis implementations.
+target_compile_definitions(raylib PRIVATE SUPPORT_MESH_GENERATION=0 SUPPORT_FILEFORMAT_OGG=0)
 
 # Vulkan is resolved at runtime through SDL and volk.
 set(VOLK_PULL_IN_VULKAN OFF CACHE BOOL "" FORCE)
@@ -105,6 +108,7 @@ FetchContent_Declare(opusfile
 set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
 set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(opus opusfile)
+target_compile_options(opus PRIVATE "$<$<CONFIG:Debug>:-O2>")
 add_library(opusfile STATIC)
 foreach(OPUSFILE_SOURCE info internal opusfile stream)
     target_sources(opusfile PRIVATE "${opusfile_SOURCE_DIR}/src/${OPUSFILE_SOURCE}.c")
@@ -591,7 +595,7 @@ target_include_directories(GHClassic SYSTEM PRIVATE "${raylib_SOURCE_DIR}/src/ex
 target_link_libraries(GHClassic PRIVATE
     miniz
     ps2_runtime
-    SDL3::SDL3
+    gh2_sdl
     GLESv3
     volk::volk
     vk-bootstrap::vk-bootstrap
