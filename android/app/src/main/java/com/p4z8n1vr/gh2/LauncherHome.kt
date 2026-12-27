@@ -161,7 +161,7 @@ private fun DiscActions(
                 progress = { (progress.bytes.toFloat() / total).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextButton(importer::cancel) { Text(stringResource(R.string.cancel)) }
+            LauncherTextButton(R.string.cancel, importer::cancel)
         }
         importer.scanning -> {
             Help(stringResource(R.string.scanning))
@@ -185,7 +185,7 @@ private fun DiscActions(
         else -> {
             if (error == null) Help(stringResource(R.string.import_help, importer.directory.path))
             MainButton(R.drawable.ic_folder, R.string.choose, choose)
-            TextButton(importer::refresh) { Text(stringResource(R.string.rescan)) }
+            LauncherTextButton(R.string.rescan, importer::refresh)
         }
     }
 }
@@ -199,9 +199,10 @@ private fun Help(text: String) {
 
 @Composable
 private fun MainButton(icon: Int, label: Int, action: () -> Unit, enabled: Boolean = true) {
+    val press = rememberLauncherPress(CircleShape, filled = true)
     Button(
-        action, Modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.primary_height)),
-        shape = MaterialTheme.shapes.large, enabled = enabled,
+        action, Modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.primary_height)).then(press.modifier),
+        shape = CircleShape, enabled = enabled, interactionSource = press.source,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Icon(painterResource(icon), null, Modifier.size(26.dp))
@@ -216,7 +217,12 @@ private fun GraphicsLink(options: GameOptions, graphics: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val renderer = stringArrayResource(R.array.renderer_labels)[options.renderer.ordinal]
     val resolution = stringArrayResource(R.array.height_labels)[resolutions.indexOf(options.height).coerceAtLeast(0)]
-    Surface(graphics, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+    val shape = MaterialTheme.shapes.extraLarge
+    val press = rememberLauncherPress(shape)
+    Surface(
+        graphics, Modifier.fillMaxWidth().then(press.modifier), shape = shape,
+        color = colors.surfaceContainer, interactionSource = press.source,
+    ) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_tune), null, tint = colors.primary)
             Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
