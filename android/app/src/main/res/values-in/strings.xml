@@ -1,6 +1,6 @@
 <resources>
-    <string name="access_help">Izinkan akses file supaya aplikasi bisa menemukan game dan menyimpan progresmu di folder GH2.</string>
-    <string name="import_help">Impor file game versi AS atau taruh file ISO, CHD, atau BIN di %1$s.</string>
+    <string name="access_help">Izinkan akses file agar aplikasi dapat menemukan game dan menyimpan progres Anda di folder GH2.</string>
+    <string name="import_help">Impor game versi AS atau tempatkan file ISO, CHD, atau BIN di %1$s.</string>
     <string name="disc_ready">%1$s  ·  %2$s</string>
     <string name="graphics_summary">%1$s  ·  %2$s  ·  %3$d FPS</string>
     <string name="back">Kembali</string>
@@ -10,21 +10,21 @@
     <string name="game_language">id</string>
     <string name="grant">Izinkan akses file</string>
     <string name="settings_error">Buka Setelan Android, lalu izinkan Guitar Hero 2 mengakses semua file.</string>
-    <string name="folder_error">Folder GH2 nggak bisa dibuka. Cek izin akses file dan sisa ruang penyimpanan.</string>
+    <string name="folder_error">Folder GH2 tidak dapat dibuka. Periksa izin akses file dan ruang penyimpanan yang tersedia.</string>
     <string name="choose">Impor game</string>
-    <string name="rescan">Cari lagi</string>
+    <string name="rescan">Pindai ulang</string>
     <string name="cancel">Batal</string>
-    <string name="scanning">Mencari file game…</string>
-    <string name="copying">Mengimpor game · %1$s tersalin</string>
-    <string name="play">Main</string>
+    <string name="scanning">Memindai file game…</string>
+    <string name="copying">Mengimpor game · %1$s telah disalin</string>
+    <string name="play">Mainkan</string>
     <string name="fast_boot">Lewati intro</string>
     <string name="graphics">Grafis</string>
     <string name="renderer">Renderer</string>
-    <string name="renderer_help">Mode otomatis mencoba Vulkan dulu. Kalau gagal, game beralih ke OpenGL ES.</string>
+    <string name="renderer_help">Mode otomatis mengutamakan Vulkan dan beralih ke OpenGL ES jika Vulkan gagal dijalankan.</string>
     <string name="fps">Batas FPS</string>
     <string name="height">Resolusi</string>
     <string name="msaa">Anti-aliasing (MSAA)</string>
-    <string name="overlay">Info performa</string>
+    <string name="overlay">Statistik performa</string>
     <string name="vsync">VSync</string>
     <string name="wide">Layar lebar</string>
     <string name="drivers">Driver Vulkan</string>
@@ -33,13 +33,13 @@
     <string name="uninstall">Hapus driver</string>
     <string name="custom_driver">Driver kustom</string>
     <string name="driver_remove_title">Hapus driver kustom?</string>
-    <string name="driver_remove_message">Hapus “%1$s”? Game akan kembali pakai driver bawaan. File ZIP aslinya tetap ada.</string>
+    <string name="driver_remove_message">Game akan kembali menggunakan driver bawaan setelah “%1$s” dihapus. File ZIP asli tetap tersimpan.</string>
     <string name="driver_removing">Menghapus driver…</string>
-    <string name="driver_remove_error">Driver gagal dihapus. Coba lagi.</string>
-    <string name="driver_invalid">Driver ini nggak bisa dipakai. Hapus dulu untuk memasang driver lain.</string>
-    <string name="driver_alert">Yakin mau pasang driver ini?</string>
-    <string name="driver_warning">Driver punya akses file yang sama dengan aplikasi ini. Pilih ZIP dari sumber tepercaya yang cocok untuk GPU Adreno kamu. Kalau drivernya nggak cocok, game bisa gagal dibuka.</string>
-    <string name="driver_error">Driver gagal dipasang. Pilih ZIP ARM64 yang kompatibel dan berisi meta.json serta library Vulkan.</string>
+    <string name="driver_remove_error">Gagal menghapus driver. Coba lagi.</string>
+    <string name="driver_invalid">Driver ini tidak dapat digunakan. Hapus driver ini sebelum memasang driver lain.</string>
+    <string name="driver_alert">Pasang driver kustom?</string>
+    <string name="driver_warning">Driver memiliki izin akses file yang sama dengan aplikasi ini. Pilih file ZIP dari sumber tepercaya yang sesuai dengan GPU Adreno Anda. Driver yang tidak kompatibel dapat menyebabkan game gagal dijalankan.</string>
+    <string name="driver_error">Gagal memasang driver. Pilih file ZIP ARM64 yang kompatibel dan berisi meta.json serta pustaka Vulkan.</string>
     <string name="driver_busy">Memasang driver…</string>
     <string name="continue_action">Pilih ZIP</string>
     <string-array name="touch_button_names">
@@ -55,8 +55,8 @@
         <item>Whammy, geser ke kanan atau ketuk untuk efek penuh</item>
     </string-array>
     <string name="format_error">Pilih file ISO, CHD, atau BIN.</string>
-    <string name="space_error">Ruang penyimpanan belum cukup untuk menyalin game. Kosongkan dulu, lalu coba lagi.</string>
-    <string name="copy_error">File gagal disalin. Cek izin akses dan sisa ruang penyimpanan, lalu coba lagi.</string>
-    <string name="disc_error">File ini nggak cocok dengan Guitar Hero II versi AS untuk PS2. Cek versi game dan pastikan filenya utuh.</string>
-    <string name="library_error">Komponen game gagal dimuat. Coba pasang ulang aplikasinya.</string>
+    <string name="space_error">Ruang penyimpanan tidak cukup untuk menyalin game. Kosongkan sebagian ruang, lalu coba lagi.</string>
+    <string name="copy_error">Gagal menyalin file. Periksa izin akses dan ruang penyimpanan yang tersedia, lalu coba lagi.</string>
+    <string name="disc_error">File tidak sesuai dengan Guitar Hero II versi AS untuk PS2. Periksa wilayah rilis dan pastikan file tidak rusak.</string>
+    <string name="library_error">Gagal memuat komponen game. Pasang ulang aplikasi, lalu coba lagi.</string>
 </resources>

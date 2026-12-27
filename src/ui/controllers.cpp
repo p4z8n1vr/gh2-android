@@ -245,7 +245,7 @@ namespace gh2
             // its name.
             const auto &bound = s_shown.bound[static_cast<size_t>(kRows[row].action)];
             if (bound.empty())
-                return language::text("NOT SET", "KOSONG");
+                return language::text("NOT SET", "BELUM DIATUR");
             return bound.front() + (bound.size() > 1 ? " +" + std::to_string(bound.size() - 1) : "");
         }
 

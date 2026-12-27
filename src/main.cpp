@@ -72,7 +72,7 @@ int main(int argc, char *argv[])
             else if (choice == "opengl")
                 renderer = gh2::Renderer::OpenGL;
             else
-                return fail(text("Unknown renderer.", "Renderer nggak dikenal."));
+                return fail(text("Unknown renderer.", "Renderer tidak dikenali."));
         }
         else if (arg == "--driver" && i + 2 < argc)
         {
@@ -97,18 +97,18 @@ int main(int argc, char *argv[])
         else if (arg.starts_with('/') && discPath.empty())
             discPath = arg;
         else
-            return fail(text("Invalid launcher arguments.", "Setelan launcher nggak valid."));
+            return fail(text("Invalid launcher arguments.", "Parameter peluncuran tidak valid."));
     }
     SDL_SetHint(SDL_HINT_PREFERRED_LOCALES, text("en_US", "id_ID"));
     const char *privateDir = SDL_GetAndroidInternalStoragePath();
     if (!privateDir || setenv("TMPDIR", privateDir, 1) != 0)
-        return fail(text("Could not open private storage.", "Penyimpanan aplikasi nggak bisa dibuka."));
+        return fail(text("Could not open private storage.", "Penyimpanan aplikasi tidak dapat diakses."));
     if (discPath.empty())
         return fail(text("Select a Guitar Hero II (USA, PS2) disc in the launcher.",
                          "Pilih file Guitar Hero II versi AS untuk PS2 di launcher."));
     if (!root.is_absolute() || chdir(root.c_str()) != 0 || access(root.c_str(), W_OK) != 0)
         return fail(text("Cannot open the GH2 folder. Check All files access and try again.",
-                         "Folder GH2 nggak bisa dibuka. Cek izin akses semua file, lalu coba lagi."));
+                         "Folder GH2 tidak dapat dibuka. Periksa izin akses semua file, lalu coba lagi."));
 
     gh2::settings::useDataDir(root.string());
     gh2::log::open(gh2::settings::userDataPath("GHClassic.log"));
@@ -129,7 +129,7 @@ int main(int argc, char *argv[])
         {
             if (renderer == gh2::Renderer::Vulkan)
                 return fail(text("Custom Vulkan driver failed to load. Select System driver in the launcher.",
-                                 "Driver Vulkan kustom gagal dimuat. Pakai driver bawaan di launcher."));
+                                 "Gagal memuat driver Vulkan kustom. Pilih driver bawaan di launcher."));
             std::cerr << "[video] Custom driver unavailable, trying system Vulkan" << std::endl;
         }
     }
@@ -150,7 +150,7 @@ int main(int argc, char *argv[])
     std::string why;
     const std::vector<uint8_t> elf = gh2::disc::bootElf(discPath, why);
     if (elf.empty())
-        return fail(text("Could not load the imported game disc. ", "File game gagal dimuat. ") + why);
+        return fail(text("Could not load the imported game disc. ", "Gagal memuat file game. ") + why);
 
     // SDLActivity's Java-created thread has a small stack.
     auto instance = std::make_unique<PS2Runtime>();
@@ -158,7 +158,7 @@ int main(int argc, char *argv[])
     runtime.setHostFrontend(gh2::frontend(renderer, renderSize));
     if (!runtime.initialize("Guitar Hero 2"))
         return fail(text("Could not start the selected renderer. Check GHClassic.log or change Graphics → Renderer.",
-                         "Renderer gagal dijalankan. Cek GHClassic.log atau pilih renderer lain di Grafis → Renderer."));
+                         "Renderer gagal dijalankan. Periksa GHClassic.log atau pilih renderer lain di Grafis → Renderer."));
 
     // The disc serves cdrom0: in place of the ELF's directory.
     PS2Runtime::IoPaths discPaths = PS2Runtime::getIoPaths();
