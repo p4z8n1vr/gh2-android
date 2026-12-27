@@ -219,37 +219,64 @@ private fun Setting(title: String, checked: Boolean, change: (Boolean) -> Unit) 
 
 @Composable
 private fun DriverPanel(drivers: DriverManager, pick: () -> Unit) {
-    var confirm by rememberSaveable { mutableStateOf(false) }
+    val id = drivers.packageId
+    val name = drivers.name
+    val busy = drivers.busyMessage
+    val colors = MaterialTheme.colorScheme
+    val action = id ?: "install"
+    var confirmation by rememberSaveable { mutableStateOf<String?>(null) }
     Group(R.string.drivers) {
-        if (drivers.failed) Note(stringResource(R.string.driver_error), error = true)
-        if (drivers.installing) {
-            Note(stringResource(R.string.driver_busy))
+        drivers.error?.let { Note(stringResource(it), error = true) }
+        if (busy != null) {
+            Note(stringResource(busy))
             LinearProgressIndicator(Modifier.fillMaxWidth())
         } else {
-            val name = drivers.name
-            if (name == null) Note(stringResource(R.string.system_driver))
-            else Setting(stringResource(R.string.driver_enable, name), drivers.enabled, drivers::select)
+            when {
+                id == null -> Note(stringResource(R.string.system_driver))
+                name == null -> Note(stringResource(R.string.driver_invalid), error = true)
+                else -> Setting(stringResource(R.string.driver_enable, name), drivers.enabled, drivers::select)
+            }
             val press = rememberLauncherPress(CircleShape)
             OutlinedButton(
-                { confirm = true },
+                { confirmation = action },
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 48.dp).then(press.modifier),
                 interactionSource = press.source,
-            ) { Text(stringResource(R.string.install)) }
+            ) {
+                if (id == null) {
+                    Text(stringResource(R.string.install))
+                } else {
+                    Icon(painterResource(R.drawable.ic_delete), null, Modifier.size(18.dp), tint = colors.error)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.remove_driver), color = colors.error)
+                }
+            }
         }
     }
-    if (confirm) AlertDialog(
-        onDismissRequest = { confirm = false },
-        title = { Text(stringResource(R.string.driver_alert)) },
-        text = { Text(stringResource(R.string.driver_warning)) },
+
+    // Bind confirmation to this exact package, even across activity recreation.
+    if (confirmation != action || busy != null) return
+    AlertDialog(
+        onDismissRequest = { confirmation = null },
+        title = { Text(stringResource(if (id == null) R.string.driver_alert else R.string.driver_remove_title)) },
+        text = {
+            if (id == null) Text(stringResource(R.string.driver_warning))
+            else Text(stringResource(R.string.driver_remove_message, name ?: stringResource(R.string.custom_driver)))
+        },
         confirmButton = {
             val press = rememberLauncherPress(CircleShape, filled = true)
             Button(
-                { confirm = false; pick() }, Modifier.heightIn(min = 48.dp).then(press.modifier),
+                {
+                    confirmation = null
+                    if (id == null) pick() else drivers.remove(id)
+                },
+                Modifier.heightIn(min = 48.dp).then(press.modifier),
+                colors = if (id == null) ButtonDefaults.buttonColors()
+                    else ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
                 interactionSource = press.source,
             ) {
-                Text(stringResource(R.string.continue_action))
+                Text(stringResource(if (id == null) R.string.continue_action else R.string.remove_driver))
             }
         },
-        dismissButton = { LauncherTextButton(R.string.cancel) { confirm = false } },
+        dismissButton = { LauncherTextButton(R.string.cancel) { confirmation = null } },
     )
 }

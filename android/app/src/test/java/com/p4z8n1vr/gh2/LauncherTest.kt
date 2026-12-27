@@ -2,6 +2,7 @@ package com.p4z8n1vr.gh2
 
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.*
@@ -92,6 +93,52 @@ class LauncherTest {
         assertEquals("{}", DriverArchive.extract(archive("vulkan.adreno.so", elf), destination))
         assertEquals(64L, DriverArchive.library(destination, "vulkan.adreno.so").length())
         assertThrows(IllegalArgumentException::class.java) { DriverArchive.library(destination, "../other.so") }
+    }
+
+    @Test fun oneDriverUntilRemovedEvenAfterRestart() {
+        val root = temp.newFolder("drivers")
+        val source = temp.newFile("original.zip").apply { writeBytes(archive("first.so", elf).readBytes()) }
+        var id: String? = null
+        fun store() = DriverStore(root, { id }, { id = it; true })
+        source.inputStream().use { input ->
+            store().install(input) { folder, _ -> DriverArchive.library(folder, "first.so") }
+        }
+        val first = requireNotNull(store().installed())
+        assertThrows(IllegalStateException::class.java) {
+            store().install(archive("second.so", elf)) { _, _ -> fail("Second driver must be rejected") }
+        }
+        assertEquals(listOf(first), root.listFiles()!!.toList())
+        assertTrue(first.resolve("first.so").isFile)
+        store().remove(first)
+        assertNull(id)
+        assertNull(store().installed())
+        assertFalse(first.exists())
+        assertTrue(source.isFile)
+
+        store().install(archive("second.so", elf)) { _, _ -> }
+        val second = requireNotNull(store().installed())
+        assertThrows(IllegalStateException::class.java) { store().remove(first) }
+        assertTrue(second.resolve("second.so").isFile)
+        assertEquals(listOf(second), root.listFiles()!!.toList())
+    }
+
+    @Test fun interruptedOrInvalidInstallDoesNotOccupyTheDriverSlot() {
+        val root = temp.newFolder("drivers")
+        val orphan = root.resolve(UUID.randomUUID().toString()).apply { mkdir() }
+        val unrelated = root.resolve("other").apply { mkdir() }
+        val store = DriverStore(root, { null }, { false })
+        assertThrows(IllegalArgumentException::class.java) {
+            store.install(archive("invalid.so", byteArrayOf())) { _, _ -> }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            store.install(archive("lib.so", elf)) { folder, _ -> DriverArchive.library(folder, "missing.so") }
+        }
+        assertThrows(IllegalStateException::class.java) {
+            store.install(archive("lib.so", elf)) { _, _ -> }
+        }
+        assertFalse(orphan.exists())
+        assertEquals(listOf(unrelated), root.listFiles()!!.toList())
+        assertNull(store.installed())
     }
 
     @Test fun rejectsUnsafeArchivesAndWrongAbi() {

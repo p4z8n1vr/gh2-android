@@ -10,15 +10,26 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
-import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 internal class DriverManager(private val app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("drivers", 0)
-    private val root = app.filesDir.resolve("drivers")
+    private val store = DriverStore(
+        root = app.filesDir.resolve("drivers"),
+        installedId = { prefs.getString("installed", null) },
+        saveId = { id ->
+            val edit = prefs.edit()
+            if (id == null) edit.remove("installed").remove("enabled")
+            else edit.putString("installed", id).putBoolean("enabled", true)
+            edit.commit()
+        },
+    )
     private data class Driver(val name: String, val library: File)
 
     private fun readDriver(folder: File, json: String): Driver {
@@ -28,53 +39,74 @@ internal class DriverManager(private val app: Application) : AndroidViewModel(ap
         return Driver(metadata.optString("name").trim().take(80).ifBlank { library.name }, library)
     }
 
-    private var installed by mutableStateOf(runCatching {
-        val id = UUID.fromString(prefs.getString("installed", null)).toString()
-        val folder = root.resolve(id)
-        readDriver(folder, folder.resolve("meta.json").readText())
-    }.getOrNull())
+    private fun load(folder: File?) = folder?.let {
+        runCatching { readDriver(it, it.resolve("meta.json").readText()) }.getOrNull()
+    }
+
+    private var folder by mutableStateOf(store.installed())
+    private var installed by mutableStateOf(load(folder))
+    val packageId get() = folder?.name
     val name get() = installed?.name
     var enabled by mutableStateOf(installed != null && prefs.getBoolean("enabled", false))
         private set
     val active get() = installed?.library?.takeIf { enabled && it.isFile }
-    var installing by mutableStateOf(false)
+    var busyMessage by mutableStateOf<Int?>(null)
         private set
-    var failed by mutableStateOf(false)
+    var error by mutableStateOf<Int?>(null)
         private set
 
     fun select(custom: Boolean) {
-        enabled = custom && installed != null
-        prefs.edit { putBoolean("enabled", enabled) }
+        if (busyMessage != null || installed == null) return
+        enabled = custom
+        prefs.edit { putBoolean("enabled", custom) }
     }
 
     fun install(uri: Uri) {
-        if (installing) return
-        installing = true
-        failed = false
-        val folder = root.resolve(UUID.randomUUID().toString())
-        viewModelScope.launch {
-            try {
-                val driver = withContext(Dispatchers.IO) {
-                    root.mkdirs()
-                    val json = checkNotNull(app.contentResolver.openInputStream(uri)).use {
-                        DriverArchive.extract(it, folder)
-                    }
-                    val next = readDriver(folder, json)
-                    check(prefs.edit().putString("installed", folder.name).putBoolean("enabled", true).commit())
-                    next
-                }
-                val previous = installed?.library?.parentFile
-                installed = driver
-                enabled = true
-                withContext(Dispatchers.IO) { previous?.deleteRecursively() }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                failed = true
-                withContext(Dispatchers.IO) { folder.deleteRecursively() }
-            } finally {
-                installing = false
+        if (folder != null) return
+        change(R.string.driver_busy, R.string.driver_error) {
+            checkNotNull(app.contentResolver.openInputStream(uri)).use { input ->
+                store.install(input) { dir, json -> readDriver(dir, json) }
             }
         }
+    }
+
+    fun remove(id: String) {
+        val target = folder?.takeIf { it.name == id } ?: return
+        change(R.string.driver_removing, R.string.driver_remove_error) { store.remove(target) }
+    }
+
+    private fun change(progress: Int, failure: Int, action: () -> Unit) {
+        if (busyMessage != null) return
+        busyMessage = progress
+        error = null
+        viewModelScope.launch {
+            try {
+                val (current, driver, failed) = withContext(Dispatchers.IO) {
+                    changes.withLock {
+                        val failed = try {
+                            action()
+                            false
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            true
+                        }
+                        val current = store.installed()
+                        Triple(current, load(current), failed)
+                    }
+                }
+                folder = current
+                installed = driver
+                enabled = driver != null && prefs.getBoolean("enabled", false)
+                if (failed) error = failure
+            } finally {
+                busyMessage = null
+            }
+        }
+    }
+
+    private companion object {
+        // Activity recreation can overlap an outstanding archive copy.
+        val changes = Mutex()
     }
 }

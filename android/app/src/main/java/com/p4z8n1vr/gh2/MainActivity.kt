@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun play(file: File, options: GameOptions) {
+        if (drivers.busyMessage != null) return
         if (!file.isFile || !android.os.Environment.isExternalStorageManager()) {
             importer.refresh()
             return
@@ -106,7 +107,7 @@ class MainActivity : ComponentActivity() {
                             LauncherHome(
                                 importer = importer,
                                 options = options,
-                                installing = drivers.installing,
+                                driverBusyMessage = drivers.busyMessage,
                                 grant = ::requestStorage,
                                 choose = { discPicker.launch(arrayOf("*/*")) },
                                 play = { play(it, options) },

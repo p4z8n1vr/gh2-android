@@ -96,10 +96,15 @@ limits packages to 32 entries, 128 MiB uncompressed and 64 KiB of metadata.
 
 **Only install drivers you trust.** The driver runs native code with the app’s
 permissions, including shared file access. Package validation cannot establish
-trust or guarantee compatibility. A successful install selects the new driver
-for the next launch. Turn off **Use [driver name]** to return to the system
-driver if the game fails to start or renders incorrectly. The launcher never
-loads a custom driver from shared storage.
+trust or guarantee compatibility. The launcher never loads a custom driver
+from shared storage.
+
+Only one custom driver can be installed at a time. Installing it enables it
+for the next launch. Turn off **Use [driver name]** to use the system driver
+while keeping the custom driver installed. To change drivers, go to
+**Graphics → Vulkan driver**, tap **Remove driver** and confirm. This deletes
+the app’s private copy, restores the system driver and makes **Install driver ZIP**
+available again. Your original ZIP is kept.
 
 ## Build from source
 

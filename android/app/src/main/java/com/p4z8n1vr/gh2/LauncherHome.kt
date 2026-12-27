@@ -36,7 +36,7 @@ import java.io.File
 internal fun LauncherHome(
     importer: DiscImporter,
     options: GameOptions,
-    installing: Boolean,
+    driverBusyMessage: Int?,
     grant: () -> Unit,
     choose: () -> Unit,
     play: (File) -> Unit,
@@ -50,7 +50,7 @@ internal fun LauncherHome(
                     .padding(horizontal = dimensionResource(R.dimen.page_padding)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                DiscActions(importer, installing, grant, choose, play)
+                DiscActions(importer, driverBusyMessage, grant, choose, play)
                 Spacer(Modifier.height(dimensionResource(R.dimen.panel_spacing)))
                 GraphicsLink(options, graphics)
             }
@@ -137,7 +137,7 @@ private fun Modifier.safeDrawingPaddingForTitle(landscape: Boolean): Modifier {
 
 @Composable
 private fun DiscActions(
-    importer: DiscImporter, installing: Boolean, grant: () -> Unit, choose: () -> Unit, play: (File) -> Unit,
+    importer: DiscImporter, driverBusyMessage: Int?, grant: () -> Unit, choose: () -> Unit, play: (File) -> Unit,
 ) {
     val context = LocalContext.current
     val file = importer.image
@@ -179,8 +179,8 @@ private fun DiscActions(
                 )
             }
             Spacer(Modifier.height(24.dp))
-            if (installing) Help(stringResource(R.string.driver_busy))
-            MainButton(R.drawable.ic_play, R.string.play, { play(file) }, enabled = !installing)
+            driverBusyMessage?.let { Help(stringResource(it)) }
+            MainButton(R.drawable.ic_play, R.string.play, { play(file) }, enabled = driverBusyMessage == null)
         }
         else -> {
             if (error == null) Help(stringResource(R.string.import_help, importer.directory.path))

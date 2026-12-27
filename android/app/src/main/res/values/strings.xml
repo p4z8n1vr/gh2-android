@@ -29,6 +29,13 @@
     <string name="drivers">Vulkan driver</string>
     <string name="system_driver">System driver</string>
     <string name="install">Install driver ZIP</string>
+    <string name="custom_driver">Custom driver</string>
+    <string name="remove_driver">Remove driver</string>
+    <string name="driver_remove_title">Remove custom driver?</string>
+    <string name="driver_remove_message">Remove “%1$s” and return to the system driver? The original ZIP will be kept.</string>
+    <string name="driver_removing">Removing driver…</string>
+    <string name="driver_remove_error">Couldn’t remove the driver. Try again.</string>
+    <string name="driver_invalid">This driver is unavailable. Remove it to install another one.</string>
     <string name="driver_enable">Use %1$s</string>
     <string name="driver_alert">Install a trusted driver?</string>
     <string name="driver_warning">Drivers run native code with the same file access as this app. Only install a trusted ZIP for your Adreno GPU. An incompatible driver can prevent the game from starting.</string>
