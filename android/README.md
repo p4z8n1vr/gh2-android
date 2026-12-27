@@ -89,7 +89,7 @@ features. Both renderers support display scaling, MSAA and the FPS overlay.
 ### Custom Vulkan drivers
 
 The system driver is the default. On a compatible Qualcomm Adreno device,
-open **Graphics → Vulkan driver** and tap **Install**. Choose a trusted
+open **Graphics → Vulkan driver** and tap **Install driver**. Choose a trusted
 AdrenoTools ZIP with `meta.json` and ARM64 shared libraries at the root.
 The metadata must specify the Vulkan library filename in `libraryName`.
 The optional `name` field supplies the display name, which defaults to the
@@ -102,12 +102,12 @@ trust or guarantee compatibility. The launcher never loads a custom driver
 from shared storage.
 
 Only one custom driver can be installed at a time. After installation, the
-launcher shows the driver name and changes **Install** to **Uninstall**.
+launcher shows the driver name and changes **Install driver** to **Uninstall driver**.
 The driver is enabled for the next launch. Turn off the switch next to its
 name to use the system driver while keeping the custom driver installed.
-To change drivers, tap **Uninstall** and confirm. This deletes the app’s
-private copy, restores the system driver and makes **Install** available
-again. Your original ZIP is kept.
+To change drivers, tap **Uninstall driver** and confirm. This deletes the
+app’s private copy, restores the system driver and makes **Install driver**
+available again. Your original ZIP is kept.
 
 ## Build from source
 

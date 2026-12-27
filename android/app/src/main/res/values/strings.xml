@@ -28,8 +28,8 @@
     <string name="wide">Widescreen</string>
     <string name="drivers">Vulkan driver</string>
     <string name="system_driver">System driver</string>
-    <string name="install">Install</string>
-    <string name="uninstall">Uninstall</string>
+    <string name="install">Install driver</string>
+    <string name="uninstall">Uninstall driver</string>
     <string name="custom_driver">Custom driver</string>
     <string name="driver_remove_title">Uninstall custom driver?</string>
     <string name="driver_remove_message">Uninstall “%1$s”? The game will use the system driver. Your original ZIP will be kept.</string>
