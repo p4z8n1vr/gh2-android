@@ -1,4 +1,5 @@
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
-    <locale android:name="id" />
+    <!-- Match values-in. Android normalizes the Indonesian locale tag to id. -->
+    <locale android:name="in" />
 </locale-config>
