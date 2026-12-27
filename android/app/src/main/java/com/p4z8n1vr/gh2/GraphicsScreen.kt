@@ -1,0 +1,191 @@
+package com.p4z8n1vr.gh2
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.*
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+
+internal val resolutions = listOf(0, 480, 720, 1080, 1440)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun GraphicsScreen(
+    options: GameOptions,
+    update: (GameOptions) -> Unit,
+    drivers: DriverManager,
+    pick: () -> Unit,
+    back: () -> Unit,
+) {
+    val width = Modifier.widthIn(max = dimensionResource(R.dimen.page_width)).fillMaxWidth()
+    Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        TopAppBar(
+            title = { Text(stringResource(R.string.graphics), fontWeight = FontWeight.Bold) },
+            navigationIcon = {
+                IconButton(back) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+            },
+            modifier = width,
+            windowInsets = WindowInsets(0),
+        )
+        Column(
+            width.verticalScroll(rememberScrollState()).padding(dimensionResource(R.dimen.panel_padding)),
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.panel_spacing)),
+        ) {
+            Group(R.string.renderer) {
+                RendererPicker(options.renderer) { update(options.copy(renderer = it)) }
+                if (options.renderer == Renderer.AUTO) Note(stringResource(R.string.renderer_help))
+            }
+            Group(R.string.display) {
+                Choice(R.string.height, R.array.height_labels, resolutions, options.height) { update(options.copy(height = it)) }
+                Choice(R.string.fps, R.array.fps_labels, listOf(30, 60, 90, 120), options.fps) { update(options.copy(fps = it)) }
+                Choice(R.string.msaa, R.array.msaa_labels, listOf(1, 2, 4, 8), options.samples) { update(options.copy(samples = it)) }
+                Choice(R.string.overlay, R.array.overlay_labels, listOf(0, 1, 2, 3), options.overlay) { update(options.copy(overlay = it)) }
+            }
+            Group(R.string.options) {
+                Setting(stringResource(R.string.vsync), options.vsync) { update(options.copy(vsync = it)) }
+                Setting(stringResource(R.string.wide), options.wide) { update(options.copy(wide = it)) }
+                Setting(stringResource(R.string.fast_boot), options.fastBoot) { update(options.copy(fastBoot = it)) }
+            }
+            if (options.renderer != Renderer.OPENGL) DriverPanel(drivers, pick)
+        }
+    }
+}
+
+@Composable
+private fun RendererPicker(current: Renderer, change: (Renderer) -> Unit) {
+    val names = stringArrayResource(R.array.renderer_labels)
+    val choices = Renderer.entries
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val style = MaterialTheme.typography.labelLarge
+        val longest = names.maxOf { measurer.measure(it, style).size.width }
+        val minWidthPerButton = with(LocalDensity.current) { longest.toDp() } + 28.dp
+        if (maxWidth >= minWidthPerButton * choices.size) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                choices.forEachIndexed { index, renderer ->
+                    SegmentedButton(
+                        selected = current == renderer,
+                        onClick = { change(renderer) },
+                        shape = SegmentedButtonDefaults.itemShape(index, choices.size),
+                        icon = {},
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+                    ) { Text(names[index]) }
+                }
+            }
+        } else {
+            Column(Modifier.selectableGroup()) {
+                choices.forEachIndexed { index, renderer ->
+                    RadioOption(names[index], current == renderer) { change(renderer) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RadioOption(label: String, active: Boolean, choose: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.setting_height))
+            .selectable(active, role = Role.RadioButton, onClick = choose),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(active, onClick = null)
+        Text(label, Modifier.padding(start = 16.dp))
+    }
+}
+
+@Composable
+private fun Group(title: Int, content: @Composable ColumnScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+        Column(Modifier.padding(horizontal = dimensionResource(R.dimen.panel_padding)).padding(top = 16.dp, bottom = 8.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = colors.primary)
+            Spacer(Modifier.height(4.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun Note(text: String, error: Boolean = false) {
+    Text(text, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium,
+        color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun Choice(title: Int, labels: Int, values: List<Int>, selected: Int, change: (Int) -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val names = stringArrayResource(labels)
+    val label = stringResource(title)
+    val height = dimensionResource(R.dimen.setting_height)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = height).clickable(role = Role.Button) { expanded = true },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f).padding(end = 8.dp))
+        Text(names[values.indexOf(selected).coerceAtLeast(0)], color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(painterResource(R.drawable.ic_next), null, Modifier.padding(start = 8.dp).size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (expanded) AlertDialog(
+        onDismissRequest = { expanded = false },
+        title = { Text(label) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                values.forEachIndexed { index, value ->
+                    RadioOption(names[index], value == selected) { change(value); expanded = false }
+                }
+            }
+        },
+        confirmButton = { TextButton({ expanded = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun Setting(title: String, checked: Boolean, change: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.setting_height))
+            .toggleable(checked, role = Role.Switch, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(1f).padding(end = 8.dp))
+        Switch(checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun DriverPanel(drivers: DriverManager, pick: () -> Unit) {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    Group(R.string.drivers) {
+        if (drivers.failed) Note(stringResource(R.string.driver_error), error = true)
+        if (drivers.installing) {
+            Note(stringResource(R.string.driver_busy))
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else {
+            val name = drivers.name
+            if (name == null) Note(stringResource(R.string.system_driver))
+            else Setting(stringResource(R.string.driver_enable, name), drivers.enabled, drivers::select)
+            OutlinedButton({ confirm = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.install)) }
+        }
+    }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text(stringResource(R.string.driver_alert)) },
+        text = { Text(stringResource(R.string.driver_warning)) },
+        confirmButton = { Button({ confirm = false; pick() }) { Text(stringResource(R.string.continue_action)) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+}

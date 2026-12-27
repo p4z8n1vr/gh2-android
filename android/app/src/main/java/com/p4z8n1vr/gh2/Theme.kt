@@ -21,3 +21,25 @@ internal fun Gh2Theme(content: @Composable () -> Unit) {
         content = content,
     )
 }
+
+@Composable
+internal fun LauncherTheme(content: @Composable () -> Unit) {
+    val stage = colorResource(R.color.stage)
+    val title = colorResource(R.color.porcelain)
+    val gold = colorResource(R.color.spotlight)
+    val raised = colorResource(R.color.stage_raised)
+    val stroke = colorResource(R.color.stage_outline)
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            background = stage, surface = stage,
+            onSurface = title, onBackground = title,
+            primary = gold, onPrimary = stage,
+            secondaryContainer = gold, onSecondaryContainer = stage,
+            surfaceContainer = colorResource(R.color.stage_panel),
+            surfaceContainerHigh = raised, surfaceVariant = raised,
+            onSurfaceVariant = colorResource(R.color.stage_muted),
+            outline = stroke, outlineVariant = stroke,
+        ),
+        content = content,
+    )
+}

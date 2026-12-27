@@ -12,7 +12,7 @@
         <item>Auto</item><item>Vulkan</item><item>OpenGL</item>
     </string-array>
     <string-array name="fps_labels">
-        <item>30</item><item>60</item><item>90</item><item>120</item>
+        <item>30 FPS</item><item>60 FPS</item><item>90 FPS</item><item>120 FPS</item>
     </string-array>
     <string-array name="height_labels">
         <item>Native</item><item>480p</item><item>720p</item><item>1080p</item><item>1440p</item>

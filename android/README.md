@@ -1,9 +1,8 @@
 # Android guide
 
 Guitar Hero 2 runs as an ARM64 Android app with Vulkan and OpenGL ES renderers.
-The launcher
-and game use separate processes so that each launch starts with fresh game
-state. The application ID is `com.p4z8n1vr.gh2`.
+The launcher and game use separate processes so each launch starts with fresh
+game state. The application ID is `com.p4z8n1vr.gh2`.
 
 ## Disc setup and saves
 
@@ -55,6 +54,10 @@ apply the layout. Connecting a gamepad automatically hides the touch overlay
 and pencil. Disconnect it to resume touch input.
 
 ## Graphics and performance
+
+Tap **Graphics** below the main button to adjust settings. Changes are saved
+automatically. Use **Back** to return to the launcher and check the selected
+renderer, resolution and frame limit before tapping **Play**.
 
 | Setting | Options |
 | --- | --- |

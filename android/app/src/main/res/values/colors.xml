@@ -17,4 +17,11 @@
     <color name="orange">#FFA755</color>
     <color name="strum">#F0F1FF</color>
     <color name="star">#B5F3FF</color>
+    <color name="stage">#100D10</color>
+    <color name="porcelain">#FFF6E8</color>
+    <color name="stage_panel">#211D20</color>
+    <color name="stage_raised">#302B2E</color>
+    <color name="stage_outline">#867979</color>
+    <color name="stage_muted">#C6BBBA</color>
+    <color name="spotlight">#FFB347</color>
 </resources>
