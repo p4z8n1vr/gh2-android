@@ -1,5 +1,6 @@
 package com.p4z8n1vr.gh2
 
+import android.content.pm.ActivityInfo
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
@@ -12,6 +13,11 @@ import org.junit.rules.TemporaryFolder
 
 class LauncherTest {
     @get:Rule val temp = TemporaryFolder()
+
+    @Test fun gameEntersLandscapeOnlyWhenFullscreen() {
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, gameOrientation(multiWindow = false))
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, gameOrientation(multiWindow = true))
+    }
 
     @Test fun sharedStorageMigratesWithoutReplacingProgress() {
         val legacy = temp.newFolder("private")

@@ -95,9 +95,9 @@ def check_apk(apk, tools, readelf):
         require(key in manifest, f"Missing manifest value {key}")
     tree = subprocess.check_output([tools / "aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml", apk], text=True)
     activity = next((a for a in tree.split("E: activity (") if '"com.p4z8n1vr.gh2.GameActivity"' in a), "")
-    require(re.search(r"android:screenOrientation\([^)]*\)=6\b", activity), "GameActivity needs sensorLandscape")
     editor = next((a for a in tree.split("E: activity (") if '"com.p4z8n1vr.gh2.TouchEditorActivity"' in a), "")
     for component in (activity, editor):
+        require("android:screenOrientation(" not in component, "Game and editor must adapt to multi-window mode")
         require('":game"' in component, "Game and editor must share the game process")
     require(re.search(r"android:extractNativeLibs\([^)]*\)=.*(true|0xffffffff)", tree),
             "Driver hooks must be extracted into nativeLibraryDir")

@@ -1,7 +1,9 @@
 package com.p4z8n1vr.gh2
 
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.hardware.input.InputManager
 import android.os.Bundle
 import android.os.Process
@@ -12,18 +14,33 @@ import android.widget.FrameLayout
 import androidx.core.view.isVisible
 import org.libsdl.app.SDLActivity
 
+internal fun gameOrientation(multiWindow: Boolean) =
+    if (multiWindow) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+
+internal fun Activity.applyGameOrientation(multiWindow: Boolean = isInMultiWindowMode) {
+    val orientation = gameOrientation(multiWindow)
+    if (requestedOrientation != orientation) requestedOrientation = orientation
+}
+
 class GameActivity : SDLActivity(), InputManager.InputDeviceListener {
     private val inputs by lazy { getSystemService(InputManager::class.java) }
     private lateinit var overlay: FrameLayout
     private lateinit var controls: TouchControls
 
     override fun setOrientationBis(w: Int, h: Int, resizable: Boolean, hint: String?) {
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        applyGameOrientation()
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        applyGameOrientation(isInMultiWindowMode)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (mBrokenLibraries) return
+        applyGameOrientation()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val fps = intent.getIntExtra(FPS, 60)
         display?.let { screen ->

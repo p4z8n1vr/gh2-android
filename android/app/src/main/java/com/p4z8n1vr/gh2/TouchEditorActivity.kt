@@ -45,6 +45,8 @@ internal val Context.touchPreferences get() = getSharedPreferences("controls", C
 class TouchEditorActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyGameOrientation()
+        addOnMultiWindowModeChangedListener { applyGameOrientation(it.isInMultiWindowMode) }
         enableEdgeToEdge()
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
