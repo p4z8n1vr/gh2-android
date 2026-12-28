@@ -4,7 +4,7 @@ PS2 bitmap the game loads.
 
     tools/procedural/classic_logo.py [--out assets/classic] [--calibrate]
 
-In GH1's hand face (fonts/hand/Hand.otf), in the game's colour and at its
+In the hand face (fonts/hand/Hand.otf), in the game's colour and at its
 angle, with a dark keyline round each letter. A letter's own counter (the
 A's) is filled with the keyline so the poster does not show through it;
 spaces shut only where neighbouring letters' keylines meet (inside the C)
@@ -32,12 +32,9 @@ KEYLINE = (14, 10, 12)
 STROKE = 0.03  # of the font size
 # Fill colour and angle (degrees, anticlockwise) per game.
 GAMES = {
-    "gh1": ((222, 199, 26), 4.0),
     "gh2": ((160, 30, 24), 6.0),
-    "gh80s": ((190, 15, 115), -2.0),
 }
 WORD = "Classic"
-
 
 def word(color, angle, size):
     """The word at that font size, keyline and all, turned, cropped to its ink."""
@@ -62,7 +59,6 @@ def word(color, angle, size):
     turned = under.rotate(angle, resample=Image.BICUBIC, expand=True)
     return turned.crop(turned.getbbox())
 
-
 def classic(color, angle):
     """The word as large as fits the bitmap with a 4-pixel margin, centred."""
     probe = word(color, angle, 200)
@@ -71,7 +67,6 @@ def classic(color, angle):
     out = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     out.alpha_composite(w, ((WIDTH - w.width) // 2, (HEIGHT - w.height) // 2))
     return out
-
 
 def calibration():
     out = Image.new("RGBA", (WIDTH, HEIGHT), (255, 0, 255, 255))
@@ -84,7 +79,6 @@ def calibration():
                       ((WIDTH - 16, HEIGHT - 16), (255, 255, 0))):
         d.rectangle((x, y, x + 15, y + 15), fill=c + (255,))
     return out
-
 
 def encode(image):
     """RndBitmap rev 1, 8bpp, kRgba | kPs2Alpha, unswizzled."""
@@ -107,7 +101,6 @@ def encode(image):
         colours.append((r, g, b, (a + 1) // 2))
     return bitmap.header(WIDTH, HEIGHT) + bitmap.palette(colours) + pixels
 
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", type=Path, default=ROOT / "assets" / "classic")
@@ -120,7 +113,6 @@ def main():
         (args.out / f"{game}.bin").write_bytes(encode(image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)))
         if args.preview:
             image.save(args.out / f"{game}.png")
-
 
 if __name__ == "__main__":
     main()

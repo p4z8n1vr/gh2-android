@@ -54,7 +54,7 @@ namespace gh2::quickplay
                 return it->second;
             const size_t disc = games::disc(game).value_or(0u);
             dtb::Macros macros;
-            const auto main = dtb::read(game == "gh1" ? "ghui/main.dta" : "ui/main.dta", macros,
+            const auto main = dtb::read("ui/main.dta", macros,
                                         [disc](const std::string &path) { return ark::readFile(disc, path); });
             const dtb::Node *outfit = main ? setCharacter(*main) : nullptr;
             return s_found[game] = outfit ? outfit->text : "punk1";
@@ -420,9 +420,9 @@ namespace gh2::quickplay
                         script::kSymbol};
             };
             if (op == "in_song_ui")
-                return choice(settings::kInSongUi, {"venue", "gh1", "gh2", "gh80s"});
+                return choice(settings::kInSongUi, {"venue", "gh2"});
             if (op == "menu_music")
-                return choice(settings::kMenuMusic, {"theme", "gh1", "gh2", "gh80s", "all"});
+                return choice(settings::kMenuMusic, {"theme", "gh2", "all"});
             if (op == "menu_music_order")
                 return choice(settings::kMenuMusicOrder, {"playlist", "loop", "shuffle"});
             // One that says which disc's models are served: changed, what
@@ -522,8 +522,8 @@ namespace gh2::quickplay
                          "{quickplay cast <song> <game> <outfit>}, {quickplay next_gen_song 0}, "
                          "{quickplay boot_outfit}, {quickplay pick|picked <what>}, "
                          "{quickplay look <character> [<outfit>]}, "
-                         "{quickplay in_song_ui [venue|gh1|gh2|gh80s]},"
-                         "{quickplay menu_music [theme|gh1|gh2|gh80s|all]}, "
+                         "{quickplay in_song_ui [venue|gh2]},"
+                         "{quickplay menu_music [theme|gh2|all]}, "
                          "{quickplay menu_music_order [playlist|loop|shuffle]}, "
                          "{quickplay characters|guitars|venues [sd|hd]}, {quickplay has_hd outfit|guitar <name>}"
                       << std::endl;

@@ -1,6 +1,6 @@
 // The block wrapper (header: magic, first block's offset, block count, the
 // largest block inflated, each block's stored size) and the directory inside:
-// v10 (GH1) is entries then an externals list; v24 (GH2) names its root
+// v24 (GH2) names its root
 // class and keeps that object's data ahead of the entries', and v25 (360
 // GH2) is v24's with other class revisions, read only. Each body ends
 // with ADDEADDE. Layouts from Mackiloha, grim and MiloEditor, checked
@@ -29,10 +29,7 @@ namespace gh2::milo
 
         // The revisions each game writes for the classes in an outfit. A
         // body can hold the marker bytes, so a marker only ends one when the
-        // next entry's revision follows it. A grafted v24 file holds GH1's
-        // beside GH2's.
-        const std::map<std::string, std::set<uint32_t>> kGh1Revs = {
-            {"Tex", {8}}, {"Mat", {21}}, {"Mesh", {25}}, {"View", {7}}};
+        // next entry's revision follows it.
         const std::map<std::string, std::set<uint32_t>> kGh2Revs = {
             {"Tex", {8, 10}}, {"Mat", {21, 27}}, {"Mesh", {25, 28}}, {"Group", {11, 12}}, {"Trans", {9}}}; // Group 11: the GH2 demo's
         // Every class in the 360 disc's v25 files, at the one revision it
@@ -189,16 +186,12 @@ namespace gh2::milo
         Reader r{raw};
         Dir dir;
         dir.version = r.u32();
-        if (dir.version != 10u && dir.version != 24u && dir.version != 25u)
+        if (dir.version != 24u && dir.version != 25u)
             return std::nullopt;
-        const bool rooted = dir.version != 10u;
-        if (rooted)
-        {
-            dir.className = r.str();
-            dir.name = r.str();
-            dir.tableCount = r.u32();
-            dir.tableSize = r.u32();
-        }
+        dir.className = r.str();
+        dir.name = r.str();
+        dir.tableCount = r.u32();
+        dir.tableSize = r.u32();
         const uint32_t count = r.u32();
         for (uint32_t i = 0; i < count && r.ok; ++i)
         {
@@ -206,20 +199,13 @@ namespace gh2::milo
             std::string n = r.str();
             dir.entries.emplace_back(std::move(c), std::move(n));
         }
-        if (dir.version == 10u)
-        {
-            const uint32_t externals = r.u32();
-            for (uint32_t i = 0; i < externals && r.ok; ++i)
-                r.str();
-        }
         if (!r.ok)
             return std::nullopt;
 
         // The root (v24 and v25), then each entry, in order.
-        const auto &revs = dir.version == 10u ? kGh1Revs : dir.version == 24u ? kGh2Revs : kXboxRevs;
+        const auto &revs = dir.version == 24u ? kGh2Revs : kXboxRevs;
         std::vector<std::string> order;
-        if (rooted)
-            order.push_back("");
+        order.push_back("");
         for (const auto &e : dir.entries)
             order.push_back(e.first);
         size_t start = r.o;
@@ -245,7 +231,7 @@ namespace gh2::milo
                 {
                     Bytes body(raw.begin() + static_cast<std::ptrdiff_t>(start),
                                raw.begin() + static_cast<std::ptrdiff_t>(mark));
-                    if (rooted && i == 0)
+                    if (i == 0)
                         dir.root = std::move(body);
                     else
                         dir.bodies.push_back(std::move(body));

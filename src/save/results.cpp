@@ -2,7 +2,6 @@
 #include "content/song_speed.h"
 
 #include "gameplay/engine/no_fail.h"
-#include "gameplay/engine/note_engine.h"
 #include "guest.h"
 #include "hook.h"
 #include "host/input.h"
@@ -248,7 +247,7 @@ namespace gh2::save
     {
         const auto name = s_namer ? s_namer(song) : std::nullopt;
         const int speed = song_speed::percent();
-        return bestKey(name ? name->song : gameOfSong(song) + '.' + song, noteEngineName(noteEngine()),
+        return bestKey(name ? name->song : gameOfSong(song) + '.' + song, "gh2",
                        name ? name->part : part, difficulty, controller) +
                (speed == 100 ? "" : ".s" + std::to_string(speed));
     }

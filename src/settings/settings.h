@@ -44,10 +44,8 @@ namespace gh2::settings
         kNoteSpeedEasy, // Clone Hero's note speed in tenths, on easy and medium
         kNoteSpeedHard, // and on hard and expert
         kHighwayLength, // how far up the track a gem first shows: the game's 110
-        kDiscPrefer, // kChd or kIso: the image taken when the disc folder has both
         kBand,       // whose backing band plays: the venue's game's, or one game's everywhere
         kDepthOfField, // the PS2's blur behind what a camera shot looks at
-        kBandShadows,  // the band's shadows in GH1's venues: none, the room's as GH1 drew them, or GH2's own
         kSongDefaults, // quickplay plays a song as its own game's guitarist, guitar and venue, unpicked
         kInSongUi,     // outside a career, whose loading, pause, fail, results, tips and highway a song has
         kMenuMusic,    // outside a career, whose menu loops: the theme's, one game's, or every game's
@@ -74,9 +72,7 @@ namespace gh2::settings
     enum MenuMusic
     {
         kMusicTheme,
-        kMusicGh1,
         kMusicGh2,
-        kMusicGh80s,
         kMusicAll,
     };
 
@@ -90,16 +86,7 @@ namespace gh2::settings
     enum InSongUi
     {
         kInSongVenue,
-        kInSongGh1,
         kInSongGh2,
-        kInSongGh80s,
-    };
-
-    enum BandShadows
-    {
-        kShadowsOff,
-        kShadowsClassic,
-        kShadowsGh2,
     };
 
     // kTapRope's: the line joining a run of taps.
@@ -116,17 +103,10 @@ namespace gh2::settings
         kNextGen,
     };
 
-    enum DiscFormat
-    {
-        kChd,
-        kIso,
-    };
-
     enum Band
     {
         kBandVenue,
         kBandGh2,
-        kBandGh1,
         kBandGh2x, // GH2's members as the 360 has them, whatever the graphics
     };
 

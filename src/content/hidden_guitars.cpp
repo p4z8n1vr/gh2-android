@@ -7,8 +7,7 @@
 #include "disc/ark.h"
 #include "dta.h"
 #include "formats/dtb.h"
-#include "gh1/rig.h"
-#include "gh1/scene.h"
+#include "milo/scene.h"
 #include "milo/milo.h"
 
 #include <algorithm>
@@ -123,17 +122,17 @@ namespace gh2
         // store and the picker, it faces away. Its guitar.mesh takes
         // `stand`'s turn, its verts moved by the difference, and what hangs
         // off it moves by the same to stay where it was.
-        bool faceFront(milo::Dir &scene, const gh1::Xfm &stand)
+        bool faceFront(milo::Dir &scene, const scene::Xfm &stand)
         {
             const auto at = milo::find(scene, kMesh);
             const auto run = at ? verts(scene.bodies[*at]) : std::nullopt;
             if (!run)
                 return false;
             milo::Bytes &mesh = scene.bodies[*at];
-            const gh1::Xfm was = gh1::xfm(mesh, kMeshLocal);
-            gh1::Xfm stood = was;
+            const scene::Xfm was = scene::xfm(mesh, kMeshLocal);
+            scene::Xfm stood = was;
             std::copy(stand.m, stand.m + 9, stood.m);
-            const gh1::Xfm by = was * gh1::inverse(stood);
+            const scene::Xfm by = was * scene::inverse(stood);
             for (size_t i = 0; i < run->second; ++i)
                 for (const bool place : {true, false})
                 {
@@ -147,13 +146,13 @@ namespace gh2
                             f /= length;
                     std::memcpy(mesh.data() + o, r, 12u);
                 }
-            const milo::Bytes local = gh1::bytes(stood), world = gh1::bytes(stood * gh1::inverse(was) * gh1::xfm(mesh, kMeshWorld));
+            const milo::Bytes local = scene::bytes(stood), world = scene::bytes(stood * scene::inverse(was) * scene::xfm(mesh, kMeshWorld));
             std::copy(local.begin(), local.end(), mesh.begin() + kMeshLocal);
             std::copy(world.begin(), world.end(), mesh.begin() + kMeshWorld);
             for (size_t i = 0; i < scene.entries.size(); ++i)
                 if (scene.entries[i].first == "Mesh" && i != *at && parentOf(scene.bodies[i]) == kMesh)
                 {
-                    const milo::Bytes moved = gh1::bytes(gh1::xfm(scene.bodies[i], kMeshLocal) * by);
+                    const milo::Bytes moved = scene::bytes(scene::xfm(scene.bodies[i], kMeshLocal) * by);
                     std::copy(moved.begin(), moved.end(), scene.bodies[i].begin() + kMeshLocal);
                 }
             return true;
@@ -262,19 +261,19 @@ namespace gh2
         }
     }
 
-    bool faceGuitarFront(milo::Dir &scene, const gh1::Xfm &stand)
+    bool faceGuitarFront(milo::Dir &scene, const scene::Xfm &stand)
     {
         return faceFront(scene, stand);
     }
 
-    bool offerHiddenGuitars(dtb::Node &guitars, dtb::Node &store, bool gh1)
+    bool offerHiddenGuitars(dtb::Node &guitars, dtb::Node &store)
     {
         dtb::Node *sold = child(store, "guitar"), *finishes = child(store, "skin");
         dtb::Node *controller = child(guitars, kController);
         if (!sold || !finishes || !controller)
             return false;
         for (const Finish &f : kFinishes)
-            if (dtb::Node *skins = !gh1 && child(guitars, f.guitar) ? child(*child(guitars, f.guitar), "skins") : nullptr)
+            if (dtb::Node *skins = child(guitars, f.guitar) ? child(*child(guitars, f.guitar), "skins") : nullptr)
             {
                 skins->nodes.push_back(skin(f.key, f.outfit, f.mat));
                 finishes->nodes.push_back(priced(f.key, f.price));
@@ -292,7 +291,7 @@ namespace gh2
         controller->nodes.insert(controller->nodes.begin() + 2, terms.begin(), terms.end());
         sold->nodes.push_back(priced(kController, kControllerPrice));
         // Each game's is the controller it came with, and that one alone.
-        if (dtb::Node *skins = child(*controller, "skins"); skins && !gh1)
+        if (dtb::Node *skins = child(*controller, "skins"); skins)
         {
             skins->nodes.resize(1u);
             skins->nodes.push_back(skin(kRed, kControllerScene, kRedMat));
@@ -324,7 +323,7 @@ namespace gh2
         dtb::Macros none;
         auto guitars = dtb::read("config/guitars.dta", none, game);
         auto store = dtb::read("config/store.dta", none, game);
-        if (!guitars || !store || !offerHiddenGuitars(*guitars, *store, false))
+        if (!guitars || !store || !offerHiddenGuitars(*guitars, *store))
         {
             std::cerr << "[guitars] cannot read the game disc's guitars and store" << std::endl;
             return;
@@ -337,13 +336,13 @@ namespace gh2
             auto scene = file ? milo::read(*file) : std::nullopt;
             const auto ours = like ? milo::read(*like) : std::nullopt;
             const auto mesh = ours ? milo::find(*ours, kMesh) : std::nullopt;
-            if (scene && mesh && faceFront(*scene, gh1::xfm(ours->bodies[*mesh], kMeshLocal)))
+            if (scene && mesh && faceFront(*scene, scene::xfm(ours->bodies[*mesh], kMeshLocal)))
             {
                 const auto tex = milo::find(*scene, kControllerTex), mat = milo::find(*scene, kControllerMat);
                 if (const auto red = tex && mat ? redController(scene->bodies[*tex]) : std::nullopt)
                 {
                     milo::add(*scene, "Tex", kRedTex, *red);
-                    milo::add(*scene, "Mat", kRedMat, gh1::renamed(scene->bodies[*mat], kControllerTex, kRedTex));
+                    milo::add(*scene, "Mat", kRedMat, scene::renamed(scene->bodies[*mat], kControllerTex, kRedTex));
                 }
                 else
                     std::cerr << "[guitars] cannot paint the controller as GH2's" << std::endl;

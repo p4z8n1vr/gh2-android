@@ -4,8 +4,8 @@
 #include "disc/ark.h"
 #include "dta.h"
 #include "formats/dtb.h"
-#include "gh1/clip_set.h"
-#include "gh1/scene.h"
+#include "milo/clip_set.h"
+#include "milo/scene.h"
 #include "gh2x/models.h"
 #include "guest.h"
 #include "hook.h"
@@ -46,7 +46,7 @@ namespace gh2::menu_guitarist
         // ones (kPlayRealTime 0x200, kPlayUserTime 0x400, kPlayBeatAlign*
         // 0x1000 to 0x8000). A song's idles wait for a beat, which never
         // comes outside a song; its walk-ons play in real time.
-        constexpr size_t kPlayFlags = gh1::kClipFlags + 4u;
+        constexpr size_t kPlayFlags = scene::kClipFlags + 4u;
         constexpr uint32_t kTimeFlags = 0xff00u, kRealTime = 0x200u;
         // A clip's tempo (its flags' and its set row's low bits: 1 medium, 2
         // fast, 0 either): a set loads only the clips of the tempo its
@@ -72,8 +72,8 @@ namespace gh2::menu_guitarist
         // earlier ones are a song cutting it short.
         float leaveBeat(const milo::Bytes &b)
         {
-            float leave = gh1::f32(b, gh1::kClipTiming + 4u) - 0.5f;
-            size_t p = gh1::kClipTransitions;
+            float leave = scene::f32(b, scene::kClipTiming + 4u) - 0.5f;
+            size_t p = scene::kClipTransitions;
             const uint32_t count = milo::u32(b, p);
             p += 4u;
             float latest = -1e9f;
@@ -82,7 +82,7 @@ namespace gh2::menu_guitarist
                 milo::str(b, p);
                 const uint32_t pairs = milo::u32(b, p);
                 for (uint32_t j = 0; j < pairs; ++j)
-                    latest = std::max(latest, gh1::f32(b, p + 4u + 8u * j));
+                    latest = std::max(latest, scene::f32(b, p + 4u + 8u * j));
                 p += 4u + 8u * pairs;
             }
             return latest > -1e9f ? latest : leave;
@@ -94,7 +94,7 @@ namespace gh2::menu_guitarist
         // end to its start.
         std::pair<float, float> selfLoop(const milo::Bytes &b, const std::string &name)
         {
-            size_t p = gh1::kClipTransitions;
+            size_t p = scene::kClipTransitions;
             const uint32_t count = milo::u32(b, p);
             p += 4u;
             for (uint32_t i = 0; i < count; ++i)
@@ -102,10 +102,10 @@ namespace gh2::menu_guitarist
                 const std::string next = milo::str(b, p);
                 const uint32_t pairs = milo::u32(b, p);
                 if (next == name && pairs > 0u)
-                    return {gh1::f32(b, p + 4u), gh1::f32(b, p + 8u)};
+                    return {scene::f32(b, p + 4u), scene::f32(b, p + 8u)};
                 p += 4u + 8u * pairs;
             }
-            return {gh1::f32(b, gh1::kClipTiming + 4u) - 0.5f, gh1::f32(b, gh1::kClipTiming)};
+            return {scene::f32(b, scene::kClipTiming + 4u) - 0.5f, scene::f32(b, scene::kClipTiming)};
         }
 
         // A clip's transitions: none, or one to `next`, from `leave` to its
@@ -118,8 +118,8 @@ namespace gh2::menu_guitarist
                 return out;
             milo::putStr(out, next);
             milo::putU32(out, 1u);
-            gh1::putF32(out, leave);
-            gh1::putF32(out, start);
+            scene::putF32(out, leave);
+            scene::putF32(out, start);
             return out;
         }
 
@@ -127,7 +127,7 @@ namespace gh2::menu_guitarist
         // driver keeps from clip to clip, and the hips (bone_pelvis.pos) off
         // it. x across, y toward the camera, z up.
         constexpr const char *kRoot = "bone_facing.pos", *kHips = "bone_pelvis.pos";
-        std::array<float, 3> posAt(const gh1::Samples &s, const char *channel, uint32_t sample)
+        std::array<float, 3> posAt(const scene::Samples &s, const char *channel, uint32_t sample)
         {
             std::array<float, 3> xyz{};
             if (const auto v = s.value(channel, sample))
@@ -136,7 +136,7 @@ namespace gh2::menu_guitarist
         }
 
         // The sample a walk-on hands over to the idle at, `leave` beats in.
-        uint32_t sampleAt(const gh1::Gh2Clip &parts, const gh1::Samples &s, float leave)
+        uint32_t sampleAt(const scene::Gh2Clip &parts, const scene::Samples &s, float leave)
         {
             if (s.count < 2u || parts.end <= parts.start)
                 return s.count ? s.count - 1u : 0u;
@@ -155,7 +155,7 @@ namespace gh2::menu_guitarist
         // it moves, by how far it has come along its way since, none while
         // it stands: shed evenly over the whole clip, a walk toward the
         // camera walked on the spot and a figure standing still slid.
-        std::array<float, 2> rootOff(const gh1::Samples &s, uint32_t sample, uint32_t until)
+        std::array<float, 2> rootOff(const scene::Samples &s, uint32_t sample, uint32_t until)
         {
             const auto a = posAt(s, kRoot, 0u), b = posAt(s, kRoot, until), p = posAt(s, kRoot, sample);
             // A clip that leaves the ground slides only while it is up
@@ -204,9 +204,9 @@ namespace gh2::menu_guitarist
             // and goes at most (held, its feet step on the spot).
             float drift = 0.0f, roam = 0.0f;
         };
-        Reach reach(const gh1::Gh2Clip &parts, float leave, bool held = false)
+        Reach reach(const scene::Gh2Clip &parts, float leave, bool held = false)
         {
-            const gh1::Samples &s = parts.sets.front();
+            const scene::Samples &s = parts.sets.front();
             const uint32_t until = sampleAt(parts, s, leave);
             const auto hips0 = posAt(s, kHips, 0u);
             const auto root0 = posAt(s, kRoot, 0u), rootEnd = posAt(s, kRoot, until);
@@ -232,7 +232,7 @@ namespace gh2::menu_guitarist
         constexpr float kSlide = 1.0f;
 
         // A bone's turn (quat channel `c`) in sample `i`.
-        std::array<float, 4> quatAt(const gh1::Samples &s, const std::string &c, uint32_t i)
+        std::array<float, 4> quatAt(const scene::Samples &s, const std::string &c, uint32_t i)
         {
             std::array<float, 4> q{};
             const auto v = s.value(c, i);
@@ -259,9 +259,9 @@ namespace gh2::menu_guitarist
 
         // How much a clip moves the figure: its bones' turn from sample to
         // sample, on average.
-        float restlessness(const gh1::Gh2Clip &parts)
+        float restlessness(const scene::Gh2Clip &parts)
         {
-            const gh1::Samples &s = parts.sets.front();
+            const scene::Samples &s = parts.sets.front();
             if (s.count < 2u)
                 return 0.0f;
             float sum = 0.0f;
@@ -280,10 +280,10 @@ namespace gh2::menu_guitarist
         // start's (every bone's turn), so that one round goes on into the
         // next without a jump. Its samples lie evenly from its first beat to
         // its last.
-        float bestLoop(const milo::Bytes &b, const gh1::Gh2Clip &parts, float start, float latest)
+        float bestLoop(const milo::Bytes &b, const scene::Gh2Clip &parts, float start, float latest)
         {
-            const gh1::Samples &s = parts.sets.front();
-            const float first = gh1::f32(b, gh1::kClipTiming), last = gh1::f32(b, gh1::kClipTiming + 4u);
+            const scene::Samples &s = parts.sets.front();
+            const float first = scene::f32(b, scene::kClipTiming), last = scene::f32(b, scene::kClipTiming + 4u);
             if (s.count < 3u || last <= first)
                 return latest;
             const float step = (last - first) / float(s.count - 1u);
@@ -314,15 +314,15 @@ namespace gh2::menu_guitarist
         // end the clip, in order.
         // An `entrance` is never slid: all of it moved by where it ends up,
         // it walks in from wherever its walk starts and stops on the spot.
-        void fitRoot(milo::Bytes &clip, const gh1::Gh2Clip &parts, std::optional<float> leave, bool entrance)
+        void fitRoot(milo::Bytes &clip, const scene::Gh2Clip &parts, std::optional<float> leave, bool entrance)
         {
             size_t total = 0u;
-            for (const gh1::Samples &s : parts.sets)
+            for (const scene::Samples &s : parts.sets)
                 total += s.stride() * s.count;
             if (total > clip.size())
                 return;
             size_t o = clip.size() - total;
-            for (const gh1::Samples &s : parts.sets)
+            for (const scene::Samples &s : parts.sets)
             {
                 if (!std::equal(s.data.begin(), s.data.end(), clip.begin() + static_cast<std::ptrdiff_t>(o)))
                     return;
@@ -358,12 +358,12 @@ namespace gh2::menu_guitarist
             if (!at || !source || set.entries[*at].first != "CharClipSamples")
                 return false;
             const milo::Bytes &b = set.bodies[*at];
-            const auto parts = gh1::readGh2Clip(b);
+            const auto parts = scene::readGh2Clip(b);
             if (!parts)
                 return false;
-            milo::Bytes clip(b.begin(), b.begin() + gh1::kClipTransitions);
-            const uint32_t clipFlags = (milo::u32(clip, gh1::kClipFlags) & ~kTempoFlags) | addFlags;
-            std::memcpy(clip.data() + gh1::kClipFlags, &clipFlags, 4u);
+            milo::Bytes clip(b.begin(), b.begin() + scene::kClipTransitions);
+            const uint32_t clipFlags = (milo::u32(clip, scene::kClipFlags) & ~kTempoFlags) | addFlags;
+            std::memcpy(clip.data() + scene::kClipFlags, &clipFlags, 4u);
             const uint32_t flags = (milo::u32(clip, kPlayFlags) & ~kTimeFlags) | kRealTime;
             std::memcpy(clip.data() + kPlayFlags, &flags, 4u);
             clip.insert(clip.end(), moves.begin(), moves.end());
@@ -420,7 +420,7 @@ namespace gh2::menu_guitarist
         const auto clipAt = [&](const std::string &name) -> std::optional<size_t>
         {
             const auto at = milo::find(main, name);
-            if (!at || main.entries[*at].first != "CharClipSamples" || main.bodies[*at].size() <= gh1::kClipTiming + 4u)
+            if (!at || main.entries[*at].first != "CharClipSamples" || main.bodies[*at].size() <= scene::kClipTiming + 4u)
                 return std::nullopt;
             return at;
         };
@@ -441,10 +441,10 @@ namespace gh2::menu_guitarist
         for (const std::string &name : idles)
         {
             const milo::Bytes &b = main.bodies[*milo::find(main, name)];
-            const auto parts = gh1::readGh2Clip(b);
+            const auto parts = scene::readGh2Clip(b);
             if (!parts || parts->sets.empty() || reach(*parts, leaveBeat(b)).roam > kSlide)
                 continue;
-            const bool both = (milo::u32(b, gh1::kClipFlags) & kBothHands) == kBothHands;
+            const bool both = (milo::u32(b, scene::kClipFlags) & kBothHands) == kBothHands;
             const std::tuple<bool, bool, float> score{both, name.find("medium") != std::string::npos,
                                                       -restlessness(*parts)};
             if (idle.empty() || score > best)
@@ -461,11 +461,11 @@ namespace gh2::menu_guitarist
                 std::cerr << "[menu_guitarist] " << key << " has no idle " << own->nodes[1].text << std::endl;
         }
         const milo::Bytes &idleBody = main.bodies[*milo::find(main, idle)];
-        const float idleStart = gh1::f32(idleBody, gh1::kClipTiming);
+        const float idleStart = scene::f32(idleBody, scene::kClipTiming);
         // Round itself by its own way back to itself, blended, never
         // reaching its tail.
         auto [loopLeave, loopStart] = selfLoop(idleBody, idle);
-        if (const auto parts = gh1::readGh2Clip(idleBody); parts && !parts->sets.empty())
+        if (const auto parts = scene::readGh2Clip(idleBody); parts && !parts->sets.empty())
             loopLeave = bestLoop(idleBody, *parts, loopStart, loopLeave);
         if (!addClip(main, idle, kIdle, transitions(kIdle, loopLeave, loopStart), std::nullopt))
             return false;
@@ -658,16 +658,12 @@ namespace gh2::menu_guitarist
                     std::cerr << "[menu_guitarist] no walk-ons in " << path << std::endl;
             };
         };
-        for (const char *game : {"gh2", "gh80s"})
         {
-            const auto disc = games::disc(game);
-            if (!disc)
-                continue;
-            for (const std::string &main : ark::paths(*disc, "char/"))
+            for (const std::string &main : ark::paths(0u, "char/"))
             {
                 if (!main.ends_with(kMain) || main.find("/anims/gen/") == std::string::npos)
                     continue;
-                ark::addFix(*disc, main, [fix = walkOns(main)](std::vector<uint8_t> &file)
+                ark::addFix(0u, main, [fix = walkOns(main)](std::vector<uint8_t> &file)
                             {
                                 auto set = milo::read(file);
                                 if (!set)
@@ -675,8 +671,7 @@ namespace gh2::menu_guitarist
                                 fix(*set);
                                 file = milo::write(*set);
                             });
-                if (std::string(game) == "gh2")
-                    addGh2xSceneFix(main, walkOns(main));
+                addGh2xSceneFix(main, walkOns(main));
             }
         }
         s_addresses = &addresses;

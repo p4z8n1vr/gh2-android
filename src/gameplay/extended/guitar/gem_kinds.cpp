@@ -15,7 +15,6 @@
 
 #include "gameplay/extended/guitar/gem_kinds.h"
 
-#include "gameplay/engine/note_engine.h"
 #include "gameplay/extended/guitar/sustain_hold.h"
 #include "guest.h"
 #include "guest/beatmatch.h"
@@ -136,11 +135,7 @@ namespace gh2::guitar
             // matches it as a chord, by the frets held, none.
             if (gem->open)
                 info.setSlots(0u);
-            // A sustain held past the next gem as long as the chart has it
-            // (gameplay/extended/guitar/sustain_hold.h), where the engine
-            // judging holds one that long: GH2's from 161 ticks (SongParser,
-            // 0x245ff8), GH1's from 121.
-            const uint32_t holds = noteEngine() == NoteEngine::kGh1 ? 121u : 161u;
+            constexpr uint32_t holds = 161u; // SongParser, 0x245ff8
             if (gem->sustain >= holds)
             {
                 info.setMs(gem->sustainMs);

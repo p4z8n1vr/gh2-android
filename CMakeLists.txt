@@ -145,14 +145,9 @@ set(GHC_GAME_SOURCES
     src/script.cpp
     src/worker.cpp
     src/content/band.cpp
-    src/content/campaign_case.cpp
     src/content/campaigns.cpp
     src/content/card.cpp
-    src/content/crowd_cards.cpp
     src/content/crowd_presence.cpp
-    src/content/focus.cpp
-    src/content/shot_spot.cpp
-    src/content/floor_spot.cpp
     src/content/encores.cpp
     src/content/quickplay.cpp
     src/content/games.cpp
@@ -212,13 +207,9 @@ set(GHC_GAME_SOURCES
     src/formats/md5.cpp
     src/formats/midi.cpp
     src/formats/sng.cpp
-    src/gameplay/engine/gh1/scoring.cpp
-    src/gameplay/engine/gh1/star_power.cpp
-    src/gameplay/engine/gh1/watcher.cpp
     src/gameplay/engine/hopo_lock.cpp
     src/gameplay/engine/no_autoplay.cpp
     src/gameplay/engine/no_fail.cpp
-    src/gameplay/engine/note_engine.cpp
     src/gameplay/engine/star_power_overlap.cpp
     src/gameplay/engine/strum_limit.cpp
     src/gameplay/engine/sustain_release.cpp
@@ -243,31 +234,6 @@ set(GHC_GAME_SOURCES
     src/highway/gem_looks.cpp
     src/highway/note_speed.cpp
     src/highway/retrack.cpp
-    src/gh1/band.cpp
-    src/gh1/cameras.cpp
-    src/gh1/career.cpp
-    src/gh1/clip_set.cpp
-    src/gh1/clips.cpp
-    src/gh1/crowd.cpp
-    src/gh1/face.cpp
-    src/gh1/guitars.cpp
-    src/gh1/install.cpp
-    src/gh1/look.cpp
-    src/gh1/menu_scripts.cpp
-    src/gh1/menus.cpp
-    src/gh1/rig.cpp
-    src/gh1/scene.cpp
-    src/gh1/screen.cpp
-    src/gh1/screen_gh2.cpp
-    src/gh1/screen_objects.cpp
-    src/gh1/screen_pictures.cpp
-    src/gh1/screen_widgets.cpp
-    src/gh1/screens.cpp
-    src/gh1/scripts.cpp
-    src/gh1/sound.cpp
-    src/gh1/songs.cpp
-    src/gh1/venue_scene.cpp
-    src/gh1/venues.cpp
     src/gh2x/classes.cpp
     src/gh2x/focus.cpp
     src/gh2x/install.cpp
@@ -276,13 +242,14 @@ set(GHC_GAME_SOURCES
     src/gh2x/shadows.cpp
     src/gh2x/textures.cpp
     src/gh2x/track.cpp
-    src/gh80s/install.cpp
     src/hub/hub_scene.cpp
     src/hub/menu_guitarist.cpp
     src/hub/picture.cpp
     src/hub/poster_meshes.cpp
     src/hub/venue_posters.cpp
+    src/milo/clip_set.cpp
     src/milo/milo.cpp
+    src/milo/scene.cpp
     src/milo/objects.cpp
     src/movie/movie.cpp
     src/movie/pss.cpp
@@ -290,7 +257,6 @@ set(GHC_GAME_SOURCES
     src/save/profiles.cpp
     src/save/best.cpp
     src/save/card.cpp
-    src/save/gh1_stream.cpp
     src/save/gh2_stream.cpp
     src/save/gh2_text.cpp
     src/save/ps2_card.cpp
@@ -331,7 +297,6 @@ set(GHC_GAME_SOURCES
     src/ui/song_progress.cpp
     src/ui/faceoff_hud.cpp
     src/ui/hud_messages.cpp
-    src/ui/zebra_wall.cpp
     src/host/audio.cpp
     src/host/bindings.cpp
     src/host/capture.cpp
@@ -424,8 +389,6 @@ file(READ src/ui/dta/crowd.dta GHC_CROWD_DTA)
 file(READ src/ui/dta/sel_character.dta GHC_SEL_CHARACTER_DTA)
 file(READ src/ui/dta/quickplay.dta GHC_QUICKPLAY_DTA)
 file(READ src/ui/dta/campaigns.dta GHC_CAMPAIGNS_DTA)
-file(READ src/gh1/menus.dta GHC_GH1_MENUS_DTA)
-file(READ src/gh1/scripts.dta GHC_GH1_SCRIPTS_DTA)
 file(READ src/content/guitar_copy.dta GHC_GUITAR_COPY_DTA)
 file(READ src/hub/preshow_picks.dta GHC_PRESHOW_PICKS_DTA)
 # The menus' rules (config/menus.toml), checked and written out for the
@@ -454,7 +417,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     src/ui/dta/shared/sfx.dta src/ui/dta/shared/frets.dta src/ui/dta/shared/picker.dta src/ui/dta/shared/box.dta
     src/ui/dta/lag_panel.dta src/ui/dta/highscore_panel.dta src/ui/dta/main_menu.dta src/ui/dta/fast_boot.dta
     src/ui/dta/locale.dta src/ui/dta/locale_id.dta src/ui/dta/crowd.dta src/ui/dta/sel_character.dta src/ui/dta/quickplay.dta
-    src/ui/dta/campaigns.dta src/gh1/menus.dta src/gh1/scripts.dta src/ui/dta/quickplay_pickers.dta
+    src/ui/dta/campaigns.dta src/ui/dta/quickplay_pickers.dta
     src/ui/dta/quickplay_setup.dta src/ui/dta/multiplayer.dta src/ui/dta/preshow_guitarist.dta src/ui/dta/in_song.dta
     src/content/guitar_copy.dta src/hub/preshow_picks.dta src/ui/dta/game_settings.dta src/ui/dta/photo_mode.dta
     src/ui/dta/note_streak.dta src/ui/dta/streak_counter.dta src/ui/dta/song_progress.dta src/ui/dta/faceoff_hud.dta src/ui/dta/no_fail.dta src/ui/dta/crowd_presence.dta src/ui/dta/players.dta
@@ -479,23 +442,12 @@ configure_file(src/settings/settings_template.h.in "${GHC_DTA_DIR}/settings_temp
 file(READ assets/song_facts.tsv GHC_SONG_FACTS)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/song_facts.tsv)
 configure_file(src/custom/song_facts_table.h.in "${GHC_DTA_DIR}/song_facts_table.h" @ONLY)
-# The old Flying V layout's texel table (gh1/guitars.h), as a byte array.
-file(READ src/gh1/flyingv_old_layout.bin GHC_FLYINGV_OLD_LAYOUT HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_FLYINGV_OLD_LAYOUT "${GHC_FLYINGV_OLD_LAYOUT}")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/gh1/flyingv_old_layout.bin)
-configure_file(src/gh1/flyingv_old_layout.h.in "${GHC_DTA_DIR}/flyingv_old_layout.h" @ONLY)
 # The vector fonts text is drawn from (render/vector_fonts.h), tools/fontpack.py's pack.
 file(READ fonts/vector_fonts.bin GHC_VECTOR_FONTS_PACK HEX)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_VECTOR_FONTS_PACK "${GHC_VECTOR_FONTS_PACK}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS fonts/vector_fonts.bin)
 configure_file(src/render/vector_fonts_pack.h.in "${GHC_DTA_DIR}/vector_fonts_pack.h" @ONLY)
 
-# The campaign picker's case and pictures (content/campaign_case.h),
-# tools/campaign_art.py's pack.
-file(READ assets/campaign_select.bin GHC_CAMPAIGN_PACK HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_CAMPAIGN_PACK "${GHC_CAMPAIGN_PACK}")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/campaign_select.bin)
-configure_file(src/content/campaign_pack.h.in "${GHC_DTA_DIR}/campaign_pack.h" @ONLY)
 # The Controllers screen's black poster (ui/controllers.cpp), a 360 bitmap.
 file(READ assets/controllers_poster.bin GHC_CONTROLLERS_POSTER HEX)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_CONTROLLERS_POSTER "${GHC_CONTROLLERS_POSTER}")
@@ -510,19 +462,10 @@ foreach(GHC_FACE rokk/Rokk helveticablackcondensed/Helveticablackcondensed)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS fonts/${GHC_FACE}.otf)
 endforeach()
 configure_file(src/hub/poster_faces.h.in "${GHC_DTA_DIR}/poster_faces.h" @ONLY)
-# Each game's "Classic" under its menus' logo (ui/classic_scene.cpp), tools/procedural/classic_logo.py's bitmaps.
-foreach(GHC_GAME gh1 gh2 gh80s)
-    string(TOUPPER "${GHC_GAME}" GHC_GAME_UPPER)
-    file(READ assets/classic/${GHC_GAME}.bin GHC_CLASSIC_${GHC_GAME_UPPER} HEX)
-    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_CLASSIC_${GHC_GAME_UPPER} "${GHC_CLASSIC_${GHC_GAME_UPPER}}")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/classic/${GHC_GAME}.bin)
-endforeach()
+file(READ assets/classic/gh2.bin GHC_CLASSIC_GH2 HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_CLASSIC_GH2 "${GHC_CLASSIC_GH2}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/classic/gh2.bin)
 configure_file(src/ui/classic_logo.h.in "${GHC_DTA_DIR}/classic_logo.h" @ONLY)
-# The 80s song list's zebra wall (ui/zebra_wall.cpp), tools/procedural/zebra_wall.py's bitmap.
-file(READ assets/zebra/wall.bin GHC_ZEBRA_WALL HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_ZEBRA_WALL "${GHC_ZEBRA_WALL}")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/zebra/wall.bin)
-configure_file(src/ui/zebra_wall_bitmap.h.in "${GHC_DTA_DIR}/zebra_wall_bitmap.h" @ONLY)
 # The song lists' full combo crown (ui/song_crown.cpp), tools/procedural/crown.py's bitmap.
 file(READ assets/crown/crown.bin GHC_CROWN HEX)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_CROWN "${GHC_CROWN}")
@@ -553,37 +496,6 @@ file(STRINGS android/version.txt GHC_VERSION LIMIT_COUNT 1)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS android/version.txt)
 set_source_files_properties(src/build_info.cpp PROPERTIES COMPILE_DEFINITIONS "GHC_VERSION=\"${GHC_VERSION}\"")
 
-# Every supported release in config/executables.toml (role engine or
-# content) as {game, serial} for content/games.cpp, a PS2 serial as
-# SYSTEM.CNF boots it (SLUS-21224 is SLUS_212.24); editing it reconfigures.
-file(STRINGS config/executables.toml GHC_TOML_LINES)
-set(GHC_RELEASES "")
-set(GHC_RELEASE_KIND "")
-foreach(LINE IN LISTS GHC_TOML_LINES ITEMS "[[end]]")
-    if(LINE MATCHES "^\\[\\[(.*)\\]\\]$")
-        set(GHC_NEXT_KIND "${CMAKE_MATCH_1}")
-        if(GHC_RELEASE_KIND STREQUAL "release" AND GHC_RELEASE_ROLE MATCHES "^(engine|content)$")
-            string(REGEX REPLACE "^([A-Z]+)-([0-9][0-9][0-9])([0-9][0-9])$" "\\1_\\2.\\3"
-                GHC_RELEASE_SERIAL "${GHC_RELEASE_SERIAL}")
-            string(APPEND GHC_RELEASES "    {\"${GHC_RELEASE_GAME}\", \"${GHC_RELEASE_SERIAL}\"},\n")
-        endif()
-        set(GHC_RELEASE_KIND "${GHC_NEXT_KIND}")
-        set(GHC_RELEASE_GAME "")
-        set(GHC_RELEASE_SERIAL "")
-        set(GHC_RELEASE_ROLE "")
-    elseif(LINE MATCHES "^(game|serial|role) = \"(.*)\"$")
-        string(TOUPPER "${CMAKE_MATCH_1}" GHC_FIELD)
-        if(GHC_FIELD STREQUAL "GAME")
-            set(GHC_RELEASE_GAME "${CMAKE_MATCH_2}")
-        elseif(GHC_FIELD STREQUAL "SERIAL")
-            set(GHC_RELEASE_SERIAL "${CMAKE_MATCH_2}")
-        else()
-            set(GHC_RELEASE_ROLE "${CMAKE_MATCH_2}")
-        endif()
-    endif()
-endforeach()
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS config/executables.toml)
-file(CONFIGURE OUTPUT "${GHC_DTA_DIR}/releases.inc" CONTENT "${GHC_RELEASES}")
 # Unity batches are for the generated code; game files stay separate units.
 set_source_files_properties(${GHC_GAME_SOURCES} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 

@@ -12,7 +12,7 @@
       ($lists)
       {set $lists ()}
       {resize $lists 0}
-      {foreach $game (gh1 gh2 gh2x gh80s)
+      {foreach $game (gh2 gh2x)
          {if {|| {== $game gh2} {mounted $game}} {push_back $lists $game}}
       }
       {if {setlist has custom} {push_back $lists custom}}
@@ -335,16 +335,6 @@
    }
    $ghc_info_rows
 }
-; The parts the chart has, as Warriors of Rock's setlist draws them: a row
-; of icons (ghc_icon_<part>.mesh, content/setlist_printout.cpp) across the
-; paper's middle, centred, each song.ini difficulty under its icon, or a
-; dash where it gives none (GH1 to GH3 rips give none). The guitar, or
-; lead's and rhythm's with an L and an R where the chart has both, then
-; bass, drums and vocals; drums and vocals faded, not played yet. The row
-; stays put whatever is over it, as the best does, its numbers' feet just
-; over the second rule. An icon's side, their middles apart, the gap under
-; them, the numbers' size, the gap under them, a faded icon's alpha and
-; the letters' size.
 {set $ghc_info_parts (guitar rhythm bass drums vocals)}
 {set $ghc_info_icon 34}
 {set $ghc_info_step 36}
@@ -597,10 +587,6 @@
             {$this update_pos}
          }
       )
-      ; The songs ride the View, a frame a row, and a header takes a row of
-      ; its own. GH1 frames its paper from its list's first header by two
-      ; (gElementSpacing, debug 0x3132b0, SpacedSelectedPos 0x127240), so
-      ; its setlist starts a row further down than GH2's.
       (update_pos
          {do
             ($pos {ss_song.lst selected_pos})
@@ -637,7 +623,7 @@
                }
             }
             {sel_song.view set_frame
-               {+ $pos {song_provider num_headers $pos} {switch {setlist shown} (gh1 1) 0}}
+               {+ $pos {song_provider num_headers $pos}}
             }
          }
       )
@@ -718,10 +704,6 @@
       (TRUE kDataUnhandled)
    }
 }
-; Select's menu's rows: a custom setlist's opens on RANDOM SONG, green
-; straight away jumping to one; another's has the note engine quickplay
-; judges by, where there is more than one. Practice's speed is its pause
-; menu's, and it has no song defaults or high scores.
 {func ghc_qp_options
    {do
       ($options {array 0})
@@ -731,7 +713,6 @@
          {push_back $options scores}
          {push_back $options song_defaults}
       }
-      {if {&& {!= {setlist shown} custom} {> {note_engine choices} 1}} {push_back $options engine}}
       {push_back $options instrument}
       $options
    }
@@ -750,7 +731,6 @@
       ; plays the part it has.
       (instrument
          {sprint "INSTRUMENT: " {if_else {== {custom instrument} bass} "BASS" "GUITAR"}})
-      (engine {localize {sprint "ghc_engine_" {note_engine}}})
       (sort_folder "FOLDER")
       (sort_artist "ARTIST")
       (sort_title "TITLE")
@@ -776,7 +756,6 @@
          {switch $option
             (song_defaults {quickplay song_defaults {! {quickplay song_defaults}}})
             (instrument {custom instrument {if_else {== {custom instrument} bass} guitar bass}})
-            (engine {note_engine set {note_engine next {note_engine}}})
          }
          {ghc_select}
          {ghc_pick_panel relabel}

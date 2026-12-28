@@ -12,7 +12,7 @@
 #include "crown_bitmap.h"
 #include "disc/ark.h"
 #include "formats/dtb.h"
-#include "gh1/scene.h"
+#include "milo/scene.h"
 #include "guest.h"
 #include "milo/milo.h"
 #include "save/save.h"
@@ -125,11 +125,11 @@ namespace gh2
                 std::cerr << "[song_crown] no checkmark to copy in " << path << std::endl;
                 return;
             }
-            milo::Bytes crownTex = gh1::texWith(*tex, milo::Bytes(std::begin(kCrown), std::end(kCrown)), true);
+            milo::Bytes crownTex = scene::texWith(*tex, milo::Bytes(std::begin(kCrown), std::end(kCrown)), true);
             milo::Bytes crownMat = *mat, crownMesh = *mesh;
             // A Mesh has Hmx::Object's header, then its Trans 9: a revision,
             // then its local and world, each a 3x3 and a position, z up.
-            const size_t trans = gh1::headerEnd(crownMesh, 4u).value_or(0u);
+            const size_t trans = scene::headerEnd(crownMesh, 4u).value_or(0u);
             if (crownTex.empty() || !milo::replaceStr(crownMat, "checkmark.tex", "crown.tex") ||
                 !milo::replaceStr(crownMesh, "checkmark.mat", "crown.mat") || trans == 0u ||
                 trans + 100u > crownMesh.size() || getFloat(crownMesh, trans + 4u + 36u) != -270.0f)

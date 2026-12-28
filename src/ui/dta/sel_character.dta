@@ -23,12 +23,6 @@
       }
    }
 }
-; Another game's outfit ((extra <game> <its name there>), content/outfits.h)
-; is no part of a career, which is its own game's alone. In the other modes
-; it is there once its own game's career has it, or with all access.
-; Config's own outfit in quickplay's modes is GH2's, whose unlock answers
-; for any game's item of that name, so GH1's grim would open GH2's: GH2's
-; career alone does.
 {func ghc_may_wear ($entry)
    {if_else {find_exists $entry extra}
       {&& {!= {gamecfg get mode} career}
@@ -173,11 +167,6 @@
             }
          }
       )
-      ; GH1's hero screen (gh1/menus.cpp) is a wall of portraits: each
-      ; character's lit one shows while it is the pick, and one the store
-      ; still sells shows its locked picture in place of its own.
-      ; The characters are config's and the sold ones its store's, as they
-      ; stand now: CHARACTERS here is the game's this was read under.
       (light_portraits
          {if {exists sc_buttons_focus.view}
             {do

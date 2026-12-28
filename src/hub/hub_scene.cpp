@@ -16,19 +16,13 @@ namespace gh2::hub_scene
     namespace
     {
         // Each game's venues ({campaigns venues}), GH1's by the GH2 venues
-        // standing in for them, and where its venue map's drawing of each
-        // is: GH2's and the 80s' a Tex in their map's scene, GH1's a bitmap
-        // of its own, named a little apart from the venue.
         // A venue's drawing (`art`, its name there); with none, "unknown"'s,
         // song defaults' poster, a map page of its own, which no stand-in
         // shows otherwise.
-        textures::Source artOf(const std::string &game, size_t disc, const char *art)
+        textures::Source artOf(size_t disc, const char *art)
         {
             if (!art)
-                return game == "gh1" ? textures::Source{disc, "ghui/image/gen/map1.bmp_ps2", "", true}
-                                     : textures::Source{disc, "ui/gen/sel_venue.milo_ps2", "sv_map1.tex", true};
-            if (game == "gh1")
-                return {disc, std::string("ghui/image/gen/venue_") + art + ".png_ps2", "", true};
+                return textures::Source{disc, "ui/gen/sel_venue.milo_ps2", "sv_map1.tex", true};
             return {disc, "ui/gen/sel_venue.milo_ps2", std::string("sv_venue_") + art + ".tex", true};
         }
 
@@ -53,11 +47,8 @@ namespace gh2::hub_scene
             // (quickplay_setup.dta ghc_qp_show_venue).
             const poster_meshes::Mesh picture =
                 poster_meshes::quad(1.0f, float(venue_posters::kHeight) / float(venue_posters::kWidth), 1.0f, 0.0f);
-            for (const char *game : {"gh2", "gh80s", "gh1"})
             {
-                const auto disc = games::disc(game);
-                if (!disc)
-                    continue;
+                constexpr const char *game = "gh2";
                 std::vector<venue_posters::Venue> venues = venue_posters::venues(game);
                 venues.push_back({"unknown", nullptr, nullptr});
                 for (const venue_posters::Venue &v : venues)
@@ -66,7 +57,7 @@ namespace gh2::hub_scene
                     // Its art read as its poster, made from the disc's art
                     // the first time it is drawn; the art itself if that
                     // cannot be.
-                    const textures::Source art = artOf(game, *disc, v.art);
+                    const textures::Source art = artOf(0u, v.art);
                     textures::addEdit(textures::add(art),
                                       [g = std::string(game), v = std::string(venue)](TextureData &data)
                                       {

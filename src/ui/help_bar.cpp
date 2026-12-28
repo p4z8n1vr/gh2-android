@@ -2,7 +2,7 @@
 
 #include "disc/ark.h"
 #include "dta.h"
-#include "gh1/scene.h"
+#include "milo/scene.h"
 #include "guest.h"
 #include "helpbar_glyphs.h"
 #include "hook.h"
@@ -201,7 +201,7 @@ namespace gh2
                     return;
                 const uint32_t id = textures::add({textures::kBundled, "helpbar/glyphs", name, false});
                 textures::addEdit(id, std::move(edit));
-                milo::add(dir, "Tex", name, gh1::texWith(*own, textures::standIn(id, wide, tall), true));
+                milo::add(dir, "Tex", name, scene::texWith(*own, textures::standIn(id, wide, tall), true));
             };
             for (const Slot &slot : kSlots)
             {

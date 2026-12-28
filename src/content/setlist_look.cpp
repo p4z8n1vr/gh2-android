@@ -4,7 +4,7 @@
 #include "content/setlist_printout.h"
 #include "disc/ark.h"
 #include "formats/dtb.h"
-#include "gh1/scene.h"
+#include "milo/scene.h"
 #include "ui/text_fit.h"
 
 #include <cstring>
@@ -44,11 +44,11 @@ namespace gh2::setlist_look
         // size, whether it takes markup and its caps mode.
         bool reshape(milo::Bytes &b, const Line &line)
         {
-            const auto header = gh1::headerEnd(b, 4u);
+            const auto header = scene::headerEnd(b, 4u);
             if (!header || *header + 25u + 100u > b.size())
                 return false;
             const size_t trans = *header + 25u;
-            size_t o = gh1::transEnd(b, trans);
+            size_t o = scene::transEnd(b, trans);
             milo::str(b, o);
             const size_t alignment = o;
             o += 4u;
@@ -90,7 +90,7 @@ namespace gh2::setlist_look
     std::optional<std::string> addTwoLineLook(const std::string &name, const std::string &look)
     {
         constexpr const char *kObjects = "ui/gen/ui_objects.dtb";
-        auto scene = gh1::loadScene(0u, kOwnScene);
+        auto scene = scene::loadScene(0u, kOwnScene);
         const auto lst = scene ? milo::find(*scene, "ss_song.lst") : std::nullopt;
         // As the game gets it: with GH1's list type, where that has
         // been added (gh1/menus.cpp).
@@ -113,7 +113,7 @@ namespace gh2::setlist_look
         auto *resource = const_cast<dtb::Node *>(dtb::find(type, "resource_file"));
         auto *colors = const_cast<dtb::Node *>(dtb::find(type, "colors"));
         const std::string file = resource && resource->nodes.size() > 1u ? resource->nodes[1].text : "";
-        auto rows = file.ends_with(".milo") ? gh1::loadScene(0u, "ui/gen/" + file + "_ps2") : std::nullopt;
+        auto rows = file.ends_with(".milo") ? scene::loadScene(0u, "ui/gen/" + file + "_ps2") : std::nullopt;
         const auto title = rows ? milo::find(*rows, "list.txt") : std::nullopt;
         const auto blurb = rows ? milo::find(*rows, "blurb.txt") : std::nullopt;
         if (!colors || colors->nodes.size() < 2u || colors->nodes[1].nodes.size() < 7u || !title || !blurb ||

@@ -10,7 +10,6 @@
 #include "custom/text.h"
 #include "formats/dtb.h"
 #include "gameplay/extended/guitar/gem_kinds.h"
-#include "gh1/face.h"
 #include "render/texture_store.h"
 #include "script.h"
 
@@ -116,15 +115,13 @@ namespace gh2::custom
         std::map<std::string, std::vector<Sung>> s_sung;
 
         // The chart at `path`, and beside it its gems' kinds, for the engine
-        // to take as the song loads (gameplay/extended/guitar/gem_kinds.h),
-        // and when GH1's singer opens its mouth (gh1/face.h), by its id.
-        std::optional<ark::Made> chartOf(const std::string &path, const std::string &id, const Song &song, Part part)
+        // to take as the song loads (gameplay/extended/guitar/gem_kinds.h).
+        std::optional<ark::Made> chartOf(const std::string &path, const Song &song, Part part)
         {
             const auto gh2 = gh2Of(song, part);
             if (!gh2)
                 return std::nullopt;
             guitar::setGems(path, gh2->gems, gh2->hopoThreshold);
-            gh1::addSinging(id, mouthOpen(mouthShapes(gh2->sung)));
             {
                 const std::lock_guard lock(s_sungMutex);
                 s_sung[path.substr(0u, path.rfind('.'))] = gh2->sung;
@@ -174,7 +171,7 @@ namespace gh2::custom
                 return std::nullopt;
             const Part part = bass ? Part::Bass : playedPart(song->parts);
             if (ext == ".mid")
-                return chartOf(path, id, *song, part);
+                return chartOf(path, *song, part);
             if (ext == ".vgs")
                 return madeMix(path, *song, playedStem(part));
             if (ext == ".voc")

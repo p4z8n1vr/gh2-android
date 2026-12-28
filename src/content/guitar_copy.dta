@@ -1,5 +1,5 @@
 ; Names and blurbs for the guitars and finishes no disc names
-; (content/hidden_guitars.h, gh1/guitars.h). Noah's to write: a token left ""
+; (content/hidden_guitars.h). Noah's to write: a token left ""
 ; is not added, and shows in game as its own name.
 ;
 ;   <key>              its name, on the guitar picker and in the store
@@ -65,21 +65,3 @@
 (air_guitar "Air Guitar")
 (air_guitar_desc "")
 (air_guitar_shop_desc "")
-
-; Three Flying V finishes GH1's disc holds and never offers (GH1's store).
-(fv_black "Black")
-(fv_black_desc "")
-(fv_black_shop_desc "")
-(fv_blue "Blue")
-(fv_blue_desc "")
-(fv_blue_shop_desc "")
-(fv_yellow "Yellow")
-(fv_yellow_desc "")
-(fv_yellow_shop_desc "")
-
-; GH1's guitar that nothing on its disc names, and its one finish (a band's
-; from the start of GH1's career, in no store).
-(tobac "")
-(tobac_desc "")
-(tobac_sunburst "Sunburst")
-(tobac_sunburst_desc "")

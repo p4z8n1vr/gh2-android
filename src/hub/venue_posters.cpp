@@ -71,7 +71,7 @@ namespace gh2::venue_posters
         constexpr float kBand0 = 0.21f, kBand1 = 0.74f;
         // How much of the poster's width a drawing may take.
         constexpr float kRoom = 0.74f;
-        // Map mirrored on past each end of GH2's and the 80s' map, px.
+        // Map mirrored on past each end of GH2 venue map, px.
         constexpr int kMirror = 600;
 
         float median(std::vector<float> v)
@@ -171,14 +171,6 @@ namespace gh2::venue_posters
         Image page512(const Image &page)
         {
             return picture::resize(page, 512, 512);
-        }
-
-        // White drawn in `ink`, black kept: the 80s' venue select's tint.
-        void inked(Image &image, const Rgb &ink)
-        {
-            for (size_t i = 0; i < image.px.size(); i += 4)
-                for (int c = 0; c < 3; ++c)
-                    image.px[i + c] *= ink[size_t(c)];
         }
 
         // ---- lettering -------------------------------------------------
@@ -333,18 +325,14 @@ namespace gh2::venue_posters
         {
             Rgb title, name, line;
         };
-        Colours coloursOf(const std::string &game)
+        Colours coloursOf()
         {
-            if (game == "gh80s")
-                return {kCream, {255, 92, 128}, {30, 6, 20}};
-            if (game == "gh1")
-                return {kCream, {240, 120, 50}, {30, 18, 12}};
             return {kCream, {120, 196, 255}, {10, 18, 34}};
         }
 
         // TONIGHT!! over the map, LIVE AT and the venue's name under it, on
         // a soft dark fade behind each so they read over a busy map.
-        void text(Image &p, const std::string &title, const std::string &game)
+        void text(Image &p, const std::string &title)
         {
             for (int y = 0; y < p.h; ++y)
             {
@@ -355,7 +343,7 @@ namespace gh2::venue_posters
                     for (int c = 0; c < 3; ++c)
                         p.at(x, y)[c] *= 1.0f - shade;
             }
-            const Colours col = coloursOf(game);
+            const Colours col = coloursOf();
             const int w = p.w, pad = int(float(w) * 0.12f);
             const std::string tonight = "TONIGHT!!", live = "LIVE AT";
             letter(p, w / 2, kEdge + 10, tonight, fit(rokk(), 74, tonight, w, pad), col.title, col.line);
@@ -438,7 +426,7 @@ namespace gh2::venue_posters
             p = picture::resize(on, p.w, p.h);
         }
 
-        // ---- GH2's and the 80s' map ------------------------------------
+        // ---- GH2 venue map ------------------------------------
 
         // `src` shifted as far as takes its ground colour (its commonest) to
         // `like`'s painted one, its own shading kept.
@@ -964,16 +952,6 @@ namespace gh2::venue_posters
             {"theatre", "theater", "ROCK CITY THEATER"}, {"fest", "fest", "VANS WARPED TOUR"},
             {"arena", "arena", "HARMONIX ARENA"},       {"stone", "stone", "STONEHENGE"},
         };
-        const std::vector<Venue> kGh80s = {
-            {"battle", "battle", "NILBOG HIGH"},         {"small1", "small1", "THE RAT CELLAR"},
-            {"small2", "small2", "THE BLACKOUT BAR"},    {"theatre", "theater", "ROCK CITY THEATER"},
-            {"fest", "fest", "ROCK FOR SAFETY TOUR"},     {"arena", "arena", "HARMONIX ARENA"},
-        };
-        const std::vector<Venue> kGh1 = {
-            {"battle", "basement", "34 WINSHIP ST"},   {"small1", "smallclub", "FREAK PIT"},
-            {"big", "bigclub", "RED OCTANE"},          {"theatre", "theater", "REPUBLIK THEATER"},
-            {"fest", "fest", "TOXIC SUMMER TOUR"},     {"arena", "arena", "THE GARDEN"},
-        };
 
         // A poster for no venue in particular (song defaults: each song its
         // own): blank paper in its map's own paper colour (the middle of its
@@ -998,20 +976,20 @@ namespace gh2::venue_posters
         // Step 6: the window, to the poster's size, lettered (text), in its
         // paper edge (frame) and taped (tape); or, for "?", blank paper of
         // that size with a big ? on it.
-        Image finish(Image p, const std::string &title, const std::string &game, const Edges &edges,
+        Image finish(Image p, const std::string &title, const Edges &edges,
                      const std::pair<Image, Image> &strips)
         {
             if (title == "?")
             {
                 p = blank(edges, p.w, p.h);
-                const Colours col = coloursOf(game);
+                const Colours col = coloursOf();
                 const int pad = int(float(p.w) * 0.12f);
                 // Rokk has no ?.
                 const Font big = fit(helvetica(), p.h / 2, "?", p.w, pad);
                 letter(p, p.w / 2, (p.h - big.caps()) / 2, "?", big, col.name, col.line, 6);
             }
             else
-                text(p, title, game);
+                text(p, title);
             frame(p, edges);
             if (strips.first.w > 0)
                 tape(p, strips);
@@ -1038,28 +1016,25 @@ namespace gh2::venue_posters
                 return out;
             const auto &[base, top] = *stripped;
             const Unpainted blank(base);
-            // 2. The paper strips: GH2's from its top, bottom and a middle
-            // page; the 80s' top page is short, so its bottom's, flipped.
+            // 2. The paper strips: GH2's from its top, bottom and a middle page.
             Edges edges;
             {
                 const auto p1 = sc->tex("sv_map1.tex"), p3 = sc->tex("sv_map3.tex");
-                const auto p6 = game == "gh2" ? sc->tex("sv_map6.tex") : std::nullopt;
-                if (!p1 || !p3 || (game == "gh2" && !p6))
+                const auto p6 = sc->tex("sv_map6.tex");
+                if (!p1 || !p3 || !p6)
                     return out;
                 const Image bottom = page512(*p1), mid = page512(*p3);
-                const int mt = 46, mb = game == "gh2" ? 47 : 46, ml = game == "gh2" ? 41 : 43, mr = 41;
-                edges.top = game == "gh2" ? picture::crop(page512(*p6), 0, 0, 512, mt)
-                                          : picture::flipTopBottom(picture::crop(bottom, 0, 512 - mt, 512, 512));
+                const int mt = 46, mb = 47, ml = 41, mr = 41;
+                edges.top = picture::crop(page512(*p6), 0, 0, 512, mt);
                 edges.bottom = picture::crop(bottom, 0, 512 - mb, 512, 512);
                 edges.left = picture::crop(mid, 0, 0, ml, 512);
                 edges.right = picture::crop(mid, 512 - mr, 0, 512, 512);
             }
             const auto strips = tapes();
-            out[kUnknown] = finish(Image(kPaperW, kPaperH), "?", game, edges, strips);
-            constexpr Rgb kInk80s = {0.86f, 0.95f, 0.12f};
+            out[kUnknown] = finish(Image(kPaperW, kPaperH), "?", edges, strips);
             const float w = kPaperW, h = kPaperH;
             const float loX = 46, hiX = 466;
-            for (const Venue &v : game == "gh2" ? kGh2 : kGh80s)
+            for (const Venue &v : kGh2)
             {
                 const std::string art = v.art;
                 const auto a = sc->xf("sv_venue_" + art + ".mesh");
@@ -1074,21 +1049,19 @@ namespace gh2::venue_posters
                     int x, y;
                 };
                 std::vector<Piece> pieces;
-                const auto put = [&](const Image &img, const std::array<float, 12> &m, float sx, float sy, bool ink)
+                const auto put = [&](const Image &img, const std::array<float, 12> &m, float sx, float sy)
                 {
                     Image im = picture::resize(img, std::max(1, int(sx * kPx)), std::max(1, int(sy * kPx)));
-                    if (ink)
-                        inked(im, kInk80s);
                     pieces.push_back({std::move(im), 0, 0});
                     Piece &p = pieces.back();
                     p.x = int((m[9] + 100.0f) * kPx - float(p.im.w) / 2.0f);
                     p.y = int((top - m[11]) * kPx - float(p.im.h) / 2.0f);
                 };
-                put(*drawing, *a, 128 * (*a)[0], 128 * (*a)[5], game == "gh80s");
+                put(*drawing, *a, 128 * (*a)[0], 128 * (*a)[5]);
                 const auto b = sc->xf("banner_" + art + ".mesh");
                 const auto ribbon = sc->tex("banner_" + art + ".tex");
                 if (b && ribbon)
-                    put(*ribbon, *b, 256 * (*b)[0], 128 * (*b)[8], false);
+                    put(*ribbon, *b, 256 * (*b)[0], 128 * (*b)[8]);
                 int lx = 1 << 30, ly = 1 << 30, hx = -(1 << 30), hy = -(1 << 30);
                 for (const Piece &p : pieces)
                     lx = std::min(lx, p.x), ly = std::min(ly, p.y), hx = std::max(hx, p.x + p.im.w),
@@ -1121,103 +1094,7 @@ namespace gh2::venue_posters
                                                                : (topY + bottomY - float(own.h)) / 2;
                 picture::over(pic, own, int(trueX), int(y));
                 // 6. To the poster's size, lettered, framed and taped.
-                out[v.venue] = finish(picture::resize(pic, kPaperW, kPaperH, picture::Filter::Lanczos), v.title, game,
-                                      edges, strips);
-            }
-            return out;
-        }
-
-        // GH1's: its map's three pages, 650 units square at x 0, z 125,
-        // 775 and 1425 (sel_venue.gh, local xfm at 8 in each Mesh), one
-        // picture across them, each venue's drawing at its own place and
-        // stretch; each poster cut from it round its venue, kept inside the
-        // paint, its drawing at its own size.
-        std::map<std::string, Image> gh1Posters()
-        {
-            std::map<std::string, Image> out;
-            const auto disc = games::disc("gh1");
-            if (!disc)
-                return out;
-            const auto img = [&](const std::string &n) { return bitmapFile(*disc, "ghui/image/gen/" + n); };
-            const float U = 512.0f / 650.0f, top = 1425 + 325, left = -325;
-            // 1. The map, its three pages one picture; 2. the paper strips
-            // from their edges.
-            Image full(int(650 * U), int(650 * 3 * U));
-            Edges edges;
-            {
-                std::array<Image, 3> pages;
-                for (int i = 0; i < 3; ++i)
-                {
-                    const auto m = img("map" + std::to_string(i + 1) + ".bmp_ps2");
-                    if (!m)
-                        return out;
-                    pages[size_t(i)] = page512(*m);
-                }
-                for (const auto &[i, z] : {std::pair{0, 125.0f}, std::pair{1, 775.0f}, std::pair{2, 1425.0f}})
-                    picture::over(full, pages[size_t(i)], 0, int((top - z - 325) * U));
-                edges.top = picture::crop(pages[2], 0, 0, 512, 16);
-                edges.bottom = picture::crop(pages[0], 0, 512 - 26, 512, 512);
-                edges.left = picture::crop(pages[1], 0, 0, 15, 512);
-                edges.right = picture::crop(pages[1], 512 - 22, 0, 512, 512);
-            }
-            struct Place
-            {
-                float x, z, sx, sz;
-            };
-            const std::map<std::string, Place> places = {
-                {"basement", {-148, -46, 1.0f, 0.9f}}, {"smallclub", {116, 255, 1.2f, 1.05f}},
-                {"bigclub", {-190, 636, 1.5f, 1.5f}},  {"theater", {81.7f, 826, 2.05f, 1.6f}},
-                {"fest", {-113, 1196, 2.0f, 2.0f}},    {"arena", {0, 1555, 3.6f, 2.5f}},
-            };
-            const auto strips = tapes();
-            out[kUnknown] = finish(Image(kPaperW, kPaperH), "?", "gh1", edges, strips);
-            // Laid out at 4 times the map's own pixels, as the drawings are.
-            constexpr float Z = 4;
-            const float w = kPaperW, h = kPaperH;
-            const float bigW = float(full.w) * Z, bigH = float(full.h) * Z;
-            const float edge = 26 * Z, loX = edge, hiX = bigW - edge, loY = 48 * Z, hiY = bigH - 48 * Z;
-            for (const Venue &v : kGh1)
-            {
-                // 3. The drawing, at its place and stretch on the map.
-                const Place pl = places.at(v.art);
-                const auto dr0 = img(std::string("venue_") + v.art + ".png_ps2");
-                if (!dr0)
-                    continue;
-                const int dw = int(128 * pl.sx * U * Z), dh = int(128 * pl.sz * U * Z);
-                const Image dr = picture::resize(*dr0, dw, dh);
-                const float cx = (pl.x - left) * U * Z, cy = (top - pl.z) * U * Z;
-                const Box bb = picture::bbox(dr);
-                const Image drawn = picture::crop(dr, bb.x0, bb.y0, bb.x1, bb.y1);
-                const float x0 = cx - float(dw) / 2 + float(bb.x0), y0 = cy - float(dh) / 2 + float(bb.y0);
-                const float x1 = cx - float(dw) / 2 + float(bb.x1), y1 = cy - float(dh) / 2 + float(bb.y1);
-                // 4. The window: as wide as makes the drawing fill the band,
-                // the drawing in the band's middle; where that runs off the
-                // map, the window slides, and the drawing with it.
-                const float band = (kBand1 - kBand0) * 0.7f;
-                float cw = std::min(std::min((x1 - x0) / (kRoom * 0.9f), (y1 - y0) / band * w / h), hiX - loX);
-                float ch = cw * h / w;
-                if (ch > hiY - loY)
-                    ch = hiY - loY, cw = ch * w / h;
-                const float idealX = (x0 + x1) / 2 - cw / 2, idealY = (y0 + y1) / 2 - ch * (kBand0 + kBand1) / 2;
-                const float wx = std::max(loX, std::min(hiX - cw, idealX));
-                const float wy = std::max(loY, std::min(hiY - ch, idealY));
-                // The map's own pixels round the window, scaled up: as the
-                // whole map scaled up and cut.
-                const int sx0 = std::max(0, int(std::floor(wx / Z)) - 3), sy0 = std::max(0, int(std::floor(wy / Z)) - 3);
-                const int sx1 = std::min(full.w, int(std::ceil((wx + cw) / Z)) + 3);
-                const int sy1 = std::min(full.h, int(std::ceil((wy + ch) / Z)) + 3);
-                const Image part = picture::crop(full, sx0, sy0, sx1, sy1);
-                const Image up = picture::resize(part, part.w * int(Z), part.h * int(Z));
-                Image pic = picture::crop(up, int(wx) - sx0 * int(Z), int(wy) - sy0 * int(Z),
-                                          int(wx + cw) - sx0 * int(Z), int(wy + ch) - sy0 * int(Z));
-                // 5. Its drawing over it, nudged only as far as keeps it in the band and
-                // off the sides.
-                const float pad = cw * (1 - kRoom) / 2 * 0.6f;
-                const float dx = std::max(pad, std::min(cw - pad - float(drawn.w), x0 - wx));
-                const float dy = std::max(ch * kBand0, std::min(ch * kBand1 - float(drawn.h), y0 - wy));
-                picture::over(pic, drawn, int(dx), int(dy));
-                // 6. To the poster's size, lettered, framed and taped.
-                out[v.venue] = finish(picture::resize(pic, kPaperW, kPaperH, picture::Filter::Lanczos), v.title, "gh1",
+                out[v.venue] = finish(picture::resize(pic, kPaperW, kPaperH, picture::Filter::Lanczos), v.title,
                                       edges, strips);
             }
             return out;
@@ -1284,7 +1161,7 @@ namespace gh2::venue_posters
                 if (auto posters = unpack(*bytes))
                     return s_made.games[game] = std::move(*posters);
             auto &out = s_made.games[game];
-            for (const auto &[venue, image] : game == "gh1" ? gh1Posters() : mapPosters(game))
+            for (const auto &[venue, image] : mapPosters(game))
             {
                 auto data = std::make_shared<TextureData>();
                 data->width = uint32_t(image.w);
@@ -1300,7 +1177,7 @@ namespace gh2::venue_posters
     const std::vector<Venue> &venues(const std::string &game)
     {
         static const std::vector<Venue> none;
-        return game == "gh2" ? kGh2 : game == "gh80s" ? kGh80s : game == "gh1" ? kGh1 : none;
+        return game == "gh2" ? kGh2 : none;
     }
 
     std::shared_ptr<const TextureData> poster(const std::string &game, const std::string &venue)
@@ -1312,11 +1189,6 @@ namespace gh2::venue_posters
 
     void prepare()
     {
-        std::thread([]
-                    {
-                        for (const char *game : {"gh2", "gh80s", "gh1"})
-                            made(game);
-                    })
-            .detach();
+        std::thread([] { made("gh2"); }).detach();
     }
 }

@@ -1,6 +1,5 @@
 #include "gameplay/extended/guitar/hammer_ons.h"
 
-#include "gameplay/engine/note_engine.h"
 #include "gameplay/extended/guitar/gem_kinds.h"
 #include "gameplay/extended/guitar/sustain_hold.h"
 #include "guest.h"
@@ -258,16 +257,6 @@ namespace gh2::guitar
             const GameGem gem(rdram, watcherGem(rdram, watcher, index));
             if (gem.slots() != 0u)
                 return;
-            // GH1's engine plays a pad on the guitar's watcher (gh1/watcher.cpp),
-            // where a strum with nothing held is an open's, as on a guitar.
-            if (noteEngine() == NoteEngine::kGh1)
-            {
-                if (GuitarTrackWatcherImpl(rdram, watcher).held() & ~sustainedLanes(rdram, watcher, 0u))
-                    return;
-                runtime->callGuestFunction(rdram, ctx, s_addresses->beatMatcherSwing,
-                                           {matcher, static_cast<uint32_t>(-1), 1u});
-                return;
-            }
             // GH2's pad watcher only matches a gem by a fret pressed: the
             // open shown as kOpenLane's for the press, as a hammered one is.
             if (load<int32_t>(rdram, watcher + kJoypadChord) != -1)
@@ -295,27 +284,12 @@ namespace gh2::guitar
             ctx->pc = pc;
         }
 
-        // Hammered on with every fret let go, under GH1's engine: a tap, and
-        // an open by the let-go that hits it, which counts as a fret held.
-        bool strumless(uint8_t *rdram, uint32_t watcher, int32_t index)
-        {
-            if (!playingCustom() || index < 0)
-                return false;
-            const uint32_t gem = watcherGem(rdram, watcher, index);
-            return gem == s_hammeredOpen || tapGem(rdram, watcher, gem);
-        }
-
-        // TrackWatcherImpl::HitGem(float ms, int gem, bool hammered), 0x2488d0:
-        // a gem hammered on that GH1's engine let through without a strum
-        // stands in for one, so the let-go rule is met after it; and an open
-        // chord hit is kept for its scoring.
+        // TrackWatcherImpl::HitGem(float ms, int gem, bool hammered), 0x2488d0. Keep open chords for scoring.
         struct HitGemTag;
         void onHitGem(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
             const uint32_t watcher = GPR_U32(ctx, 4);
             const auto index = static_cast<int32_t>(GPR_U32(ctx, 5));
-            if (GPR_U32(ctx, 6) != 0u && strumless(rdram, watcher, index))
-                countAsStrum(watcher);
             const Gh2Gem *chart = index >= 0 ? watcherChartGem(rdram, watcher, index) : nullptr;
             s_hitOpenChord = chart && chart->openChord ? watcherGem(rdram, watcher, index) : 0u;
         }
@@ -342,7 +316,6 @@ namespace gh2::guitar
         replaceKeeping(runtime, addresses.joypadButtonToSlot, &buttonToSlot, s_buttonToSlot);
         EntryHook<HitGemTag>::install(runtime, addresses.trackWatcherHitGem, onHitGem);
         EntryHook<AnalyzeGemTag>::install(runtime, addresses.multiplayerAnalyzerAddMultiGem, onAnalyzeGem);
-        setStrumlessGems(&strumless);
         replaceKeeping(runtime, addresses.gameGemNumSlots, &scoredSlots<&s_numSlots>, s_numSlots);
         replaceKeeping(runtime, addresses.gemNumSlots, &scoredSlots<&s_gemNumSlots>, s_gemNumSlots);
     }

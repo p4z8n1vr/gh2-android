@@ -2,8 +2,7 @@
 
 // A custom song's singer's mouth, from what is sung: GH2's singer lip-syncs
 // to songs/<song>/<song>.voc, FaceFX's curves of mouth shapes (visemes) by
-// the second; GH1's singer opens its mouth where its song's events say
-// (gh1/face.h). One set of shapes makes both.
+// the second.
 //
 // A .voc, little-endian: "FACE", a u32 and a u16; the tool's name, a u16,
 // its project's name, 12 bytes; the track's name, a u16, the file's size
@@ -67,15 +66,4 @@ namespace gh2::custom
     // blinks and nothing else) with `shapes` as its mouth curves; the track
     // as it is where it doesn't read as a .voc.
     std::vector<uint8_t> withMouth(const std::vector<uint8_t> &blinkTrack, const std::vector<Shape> &shapes);
-
-    // When the mouth is open, for GH1's singer: the shapes' spans, those
-    // under a twentieth of a second apart as one.
-    std::vector<std::pair<float, float>> mouthOpen(const std::vector<Shape> &shapes);
-
-    // When a .voc's mouth is open: where any mouth curve is past a third of
-    // its weight, as mouthOpen's spans; none where it doesn't read.
-    std::vector<std::pair<float, float>> vocMouthOpen(const std::vector<uint8_t> &voc);
-
-    // A .voc's curves, by name, with their keys' count (tests).
-    std::vector<std::pair<std::string, size_t>> vocCurves(const std::vector<uint8_t> &voc);
 }

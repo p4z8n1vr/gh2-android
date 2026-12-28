@@ -4,7 +4,7 @@
 #include "controllers_poster.h"
 #include "disc/ark.h"
 #include "dta.h"
-#include "gh1/scene.h"
+#include "milo/scene.h"
 #include "host/devices.h"
 #include "host/input.h"
 #include "host/layouts.h"
@@ -489,13 +489,8 @@ namespace gh2
         // The screen's black poster: a Tex of its own beside Calibrate Lag's
         // in that scene, which the screen's copy of it draws instead.
         textures::addBundled("controllers/poster", kControllersPoster, sizeof kControllersPoster);
-        // Into GH2's scenes and the 80s' own of them, which its career and
-        // its theme's menus draw instead.
-        const auto gh2 = games::disc("gh2");
-        for (const auto disc : {gh2, games::disc("gh80s")})
+        if (const auto disc = games::disc("gh2"))
         {
-            if (!disc || !gh2)
-                continue;
             ark::addFix(*disc, kPosterScene, [](std::vector<uint8_t> &file)
                         {
                             auto scene = milo::read(file);
@@ -507,12 +502,12 @@ namespace gh2
                             }
                             const uint32_t id = textures::add({textures::kBundled, "controllers/poster", ""});
                             milo::add(*scene, "Tex", "ghc_ct_poster.tex",
-                                      gh1::texWith(scene->bodies[*at], textures::standIn(id, 64u, 64u), true));
+                                      scene::texWith(scene->bodies[*at], textures::standIn(id, 64u, 64u), true));
                             file = milo::write(*scene);
                         });
             // The TV's pictures, GH2's, copied into the tutorial's scene the
             // screen draws in.
-            ark::addFix(*disc, kTutorialScene, [gh2 = *gh2](std::vector<uint8_t> &file)
+            ark::addFix(*disc, kTutorialScene, [gh2 = *disc](std::vector<uint8_t> &file)
                         {
                             auto scene = milo::read(file);
                             if (!scene)

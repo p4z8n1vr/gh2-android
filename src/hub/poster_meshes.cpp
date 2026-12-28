@@ -1,6 +1,6 @@
 #include "hub/poster_meshes.h"
 
-#include "gh1/scene.h"
+#include "milo/scene.h"
 
 #include <algorithm>
 #include <cmath>
@@ -13,7 +13,7 @@ namespace gh2::poster_meshes
         // counts in the guest's memory.
         constexpr uint32_t kStandIn = 64u;
 
-        using gh1::putF32;
+        using scene::putF32;
 
         // Where a body holds `name` as a string, its length word's offset.
         std::optional<size_t> stringAt(const milo::Bytes &body, const std::string &name)
@@ -108,6 +108,6 @@ namespace gh2::poster_meshes
 
     milo::Bytes texOf(const milo::Bytes &like, const textures::Source &picture)
     {
-        return gh1::texWith(like, textures::standIn(textures::add(picture), kStandIn, kStandIn), true);
+        return scene::texWith(like, textures::standIn(textures::add(picture), kStandIn, kStandIn), true);
     }
 }

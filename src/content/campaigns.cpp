@@ -6,7 +6,6 @@
 #include "content/song_speed.h"
 #include "disc/ark.h"
 #include "formats/dtb.h"
-#include "gameplay/engine/note_engine.h"
 #include "guest.h"
 #include "hook.h"
 #include "movie/movie.h"
@@ -121,7 +120,6 @@ namespace gh2::campaigns
         size_t s_venueFrom = 0u; // the campaign whose venues the next song plays in
         size_t s_lookFrom = 0u;  // whose screens around it it has
         size_t s_gemsFrom = 0u;  // and whose highway, which is lent apart
-        std::atomic<bool> s_gh1Highway{false}; // that one is GH1's, for gh1Highway
         bool s_unlocked = false; // all access put on by unlock_all, not the cheat
         PS2Runtime::RecompiledFunction s_campaignSave = nullptr;
         void syncUnlockAll(uint8_t *rdram);
@@ -401,7 +399,6 @@ namespace gh2::campaigns
             }
         }
 
-
         // That campaign's files read, if no switch has read them yet.
         bool built(const Guest &guest, size_t index)
         {
@@ -433,11 +430,11 @@ namespace gh2::campaigns
         // judges.
         size_t lookFor(uint8_t *rdram, size_t venue)
         {
-            static const char *const kGames[] = {"", "gh1", "gh2", "gh80s"};
+            static const char *const kGames[] = {"", "gh2"};
             const int pick = settings::get(settings::kInSongUi);
             if (inCareer(rdram))
                 return s_active;
-            if (pick > settings::kInSongVenue && pick <= settings::kInSongGh80s)
+            if (pick > settings::kInSongVenue && pick <= settings::kInSongGh2)
                 if (const auto index = indexOf(kGames[pick]))
                     return *index;
             return venue;
@@ -457,7 +454,6 @@ namespace gh2::campaigns
                 else
                     ark::lend(prefix, s_campaigns[from].front);
             s_gemsFrom = from;
-            s_gh1Highway = s_campaigns[from].game == "gh1";
             std::cerr << "[campaign] highway from " << s_campaigns[from].game << std::endl;
             return true;
         }
@@ -548,7 +544,7 @@ namespace gh2::campaigns
         // streamed, as GH1's are. In a career, the career's own.
         void musicFrom(const script::Call &call)
         {
-            static const char *const kGames[] = {"", "gh1", "gh2", "gh80s"};
+            static const char *const kGames[] = {"", "gh2"};
             const Guest guest{call};
             const int pick = settings::get(settings::kMenuMusic);
             size_t from = s_menus;
@@ -647,7 +643,6 @@ namespace gh2::campaigns
                 ark::unlend(prefix);
             s_lookLent.clear();
             s_venueFrom = s_lookFrom = s_gemsFrom = index;
-            s_gh1Highway = s_campaigns[index].game == "gh1";
             for (const std::string &prefix : s_menusLent)
                 ark::unlend(prefix);
             s_menusLent.clear();
@@ -712,9 +707,6 @@ namespace gh2::campaigns
         // way that game is the theme from then on, kept for the next boot.
         bool goTo(const script::Call &call, size_t index, bool career)
         {
-            // Under the engine picked, in a career or out of one, before any
-            // game changes.
-            judgeNoteEngine(pickedNoteEngine(), call.rdram, call.ctx, call.runtime);
             s_career = career;
             s_theme = index;
             if (career ? index != s_active : s_active != 0u)
@@ -763,12 +755,12 @@ namespace gh2::campaigns
         // How far band `slot` is through `game`'s career, 0 to 100: each
         // career song a quarter for every difficulty up to the hardest it was
         // passed on, so expert done is 100 whatever was played under it.
-        int progress(const std::string &game, int slot, std::optional<NoteEngine> engine)
+        int progress(const std::string &game, int slot)
         {
             const std::vector<std::string> career = setlists::careerSongs(game);
             if (career.empty())
                 return 0;
-            const auto passed = save::passedSongs(game, slot, engine);
+            const auto passed = save::passedSongs(game, slot);
             size_t quarters = 0u;
             for (const std::string &song : career)
                 for (size_t d = passed.size(); d > 0u; --d)
@@ -792,9 +784,9 @@ namespace gh2::campaigns
 
         // Its expert full combos (save::fullComboSongs) as a share of every
         // song, career and bonus, 0 to 100.
-        int fullCombos(const std::string &game, int slot, std::optional<NoteEngine> engine)
+        int fullCombos(const std::string &game, int slot)
         {
-            const std::set<std::string> combos = save::fullComboSongs(game, slot, engine).back();
+            const std::set<std::string> combos = save::fullComboSongs(game, slot).back();
             size_t count = 0u, all = 0u;
             for (const std::vector<std::string> &songs : {setlists::careerSongs(game), setlists::bonusSongs(game)})
                 for (const std::string &song : songs)
@@ -969,16 +961,14 @@ namespace gh2::campaigns
                 // The career being played as it stands, not as last saved.
                 if (call.symbol(2) == active())
                     save::leaveGame(call.rdram, call.ctx, call.runtime);
-                return {static_cast<uint32_t>(progress(call.symbol(2), static_cast<int>(call.number(3)),
-                                                       noteEngineNamed(call.size() > 4 ? call.symbol(4) : ""))),
+                return {static_cast<uint32_t>(progress(call.symbol(2), static_cast<int>(call.number(3)))),
                         script::kInt};
             }
             if (op == "full_combos")
             {
                 if (call.symbol(2) == active())
                     save::leaveGame(call.rdram, call.ctx, call.runtime);
-                return {static_cast<uint32_t>(fullCombos(call.symbol(2), static_cast<int>(call.number(3)),
-                                                         noteEngineNamed(call.size() > 4 ? call.symbol(4) : ""))),
+                return {static_cast<uint32_t>(fullCombos(call.symbol(2), static_cast<int>(call.number(3)))),
                         script::kInt};
             }
             // From onFinishSong: band, difficulty, song, then player 0's
@@ -1094,7 +1084,7 @@ namespace gh2::campaigns
                 const bool career = call.symbol(4) == "career";
                 if (!index)
                     return {0u, script::kInt};
-                if (!changes(*index, career) && pickedNoteEngine() == noteEngine())
+                if (!changes(*index, career))
                 {
                     s_career = career;
                     syncUnlockAll(call.rdram);
@@ -1124,7 +1114,7 @@ namespace gh2::campaigns
             }
             std::cerr << "[campaign] usage: {campaigns active|live|count}, {campaigns has <game>}, "
                          "{campaigns switch <game> [<screen> [career|menus]]}, "
-                         "{campaigns progress <game> <band> [<engine>]}, {campaigns full_combos <game> <band> [<engine>]}, "
+                         "{campaigns progress <game> <band>}, {campaigns full_combos <game> <band>}, "
                          "{campaigns unlock_all [<on>]}, {campaigns full_combo <song> <difficulty>}"
                       << std::endl;
             return {};
@@ -1585,11 +1575,6 @@ namespace gh2::campaigns
     {
         const auto index = indexOf(game);
         return index && venueOpen(*index, venue);
-    }
-
-    bool gh1Highway()
-    {
-        return s_gh1Highway;
     }
 
     bool inCareer(uint8_t *rdram)

@@ -548,26 +548,5 @@ namespace gh2
                                  servedAndRead(path, paired));
             }
         }
-        // The 80s' fonts are GH2's, the same letters, widths and kerning,
-        // its scenes as GH2's are: the 360's spacing for them too, where the
-        // 360's Font keeps every character. Its art stays its own.
-        const auto eighties = games::disc("gh80s");
-        if (!eighties)
-            return;
-        for (const char *folder : {"hud/", "ui/"})
-        {
-            const std::vector<std::string> theirs = ark::paths(*xbox, folder);
-            for (const std::string &path : ark::paths(*eighties, folder))
-            {
-                const std::string twin = path.substr(0u, path.size() - 3u) + "xbox";
-                if (!path.ends_with(".milo_ps2") || !std::binary_search(theirs.begin(), theirs.end(), twin))
-                    continue;
-                const auto paired = std::make_shared<std::vector<uint32_t>>();
-                ark::addMade(*eighties, path,
-                             [disc = *eighties, xbox = *xbox, path, twin, paired]
-                             { return makeScene(disc, xbox, path, twin, true, *paired); },
-                             servedAndRead(path, paired));
-            }
-        }
     }
 }

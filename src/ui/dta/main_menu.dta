@@ -28,17 +28,14 @@
       ; Quit's size, and where from Options (x right, z up): small, in the
       ; black gap at the poster's foot. Shrunk less in height, which keeps
       ; the bitmap font nearer full size and so sharper.
-      (quit_size ((gh1 (0.44 0.72)) (gh2 (0.41 0.67)) (gh2x (0.41 0.67)) (gh80s (0.52 0.72))))
+      (quit_size ((gh2 (0.41 0.67)) (gh2x (0.41 0.67))))
       ; The rows drawn a little smaller, towards one fixed point (the top
       ; row, or Quit), to make room below Options for Quit or close the gap
       ; above it.
-      (menu_shrink ((gh1 (0.93 career)) (gh2 (0.95 quit)) (gh2x (0.95 quit)) (gh80s (0.93 career))))
+      (menu_shrink ((gh2 (0.95 quit)) (gh2x (0.95 quit))))
       ; The whole menu raised by this much (z up), with the shrink.
-      (menu_lift ((gh1 0) (gh2 0) (gh2x 0) (gh80s 6)))
-      ; Per game, as the menus' rows sit 16 apart in GH1's and GH2's and 30
-      ; in the 80s': right under Options' right end, as GH1's, but in GH2's
-      ; drawn in from the monster at its right.
-      (quit_place ((gh1 (-4 -14)) (gh2 (44 -14)) (gh2x (44 -14)) (gh80s (35 -26))))
+      (menu_lift ((gh2 0) (gh2x 0)))
+      (quit_place ((gh2 (44 -14)) (gh2x (44 -14))))
       ; The build's version ($ghc_version, menus.cpp): a copy of the help
       ; bar's text, drawn with the menu but placed from the help bar's group,
       ; which gives it the help bar's size and faces it to the menu's light
@@ -147,7 +144,7 @@
                      {nameprof_screen set is_editing FALSE}
                      {nameprof_screen set profile_slot 0}
                      {nameprof_screen set next_screen
-                        {if_else {ghc_campaigns} ghc_campaign_screen sel_difficulty_screen}}
+                        sel_difficulty_screen}
                      {ui goto_screen nameprof_screen}
                   }
                }
@@ -214,26 +211,6 @@
       )
    )
 }
-; The games whose menus these can turn into: those with a campaign
-; ({campaigns}, content/campaigns.h). The 360's songs have no menus of
-; their own, so its campaign is not one of these.
-{func ghc_themes
-   {do
-      ($themes)
-      {set $themes ()}
-      {resize $themes 0}
-      {foreach $game (gh1 gh2 gh80s)
-         {if {campaigns has $game} {push_back $themes $game}}
-      }
-      $themes
-   }
-}
-; The main screen, as the game's own but for fade_panel, which Quit fades
-; through, and for yellow: held, it lists those games (picker.dta), and the
-; one picked becomes the theme, its menus and music, back on this screen.
-; With no more of them than $ghc_tap_flips, a tap is the next instead: two
-; are no list to pick from.
-{set $ghc_tap_flips 2}
 ; A screen takes its panels as it is typed: the hub's guitarist's
 ; (preshow_guitarist.dta, read later) made first.
 {if {! {exists ghc_preshow_char}} {new CharsysPanel ghc_preshow_char}}
@@ -275,7 +252,6 @@
       (ghc_help
          {do
             ($actions {array 0})
-            {ghc_act $actions {> {size {ghc_themes}} 1} pick ghc_theme}
             ; Start puts up a seated player's menu, or joins another
             ; controller (profiles.dta).
             {ghc_act $actions TRUE profile ghc_profile_help}
@@ -286,31 +262,8 @@
          {cond
             ({ghc_profile_panel button $player_num $button} TRUE)
             ({ghc_pick_button $button} TRUE)
-            ({&& {ghc_pressed $button pick} {> {size {ghc_themes}} 1}}
-               {if_else {<= {size {ghc_themes}} $ghc_tap_flips}
-                  {$this ghc_theme_next}
-                  {ghc_pick_panel open_with {ghc_themes} {campaigns active}}
-               }
-               TRUE
-            )
             (TRUE kDataUnhandled)
          }
-      )
-      (ghc_theme_next
-         {do
-            ($themes {ghc_themes})
-            ($at 0)
-            {find_elem $themes {campaigns active} $at}
-            {$this ghc_picked {elem $themes {mod {'+' $at 1} {size $themes}}}}
-         }
-      )
-      (ghc_picked
-         ($game)
-         {ghc_select}
-         {set $ghc_switch $game}
-         {set $ghc_switch_next main_screen}
-         {set $ghc_switch_as menus}
-         {ui goto_screen ghc_switch_screen}
       )
    )
 }

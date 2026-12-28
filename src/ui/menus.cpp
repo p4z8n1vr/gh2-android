@@ -47,12 +47,8 @@ namespace gh2
         // After the pickers, whose venue screen Face-Off's maps take.
         script::patchUi(kMultiplayerDta);
         script::patchUi(kInSongDta);
-        locale::add("ghc_select_campaign", "select campaign");
-        locale::add("campaign_gh1", "GUITAR HERO");
         locale::add("campaign_gh2", "GUITAR HERO II");
         locale::add("campaign_gh2x", "GUITAR HERO 2X");
-        locale::add("campaign_gh80s", "ROCKS THE 80S");
-        locale::add("ghc_theme", "THEME");
         locale::add("ghc_setlist", "SETLIST");
         locale::add("ghc_sort", "SORT");
         locale::add("ghc_section", "SECTION");
@@ -64,14 +60,7 @@ namespace gh2
         locale::add("ghc_hd_sd", "HD / SD");
         locale::add("ghc_sd_hd", "SD / HD");
         locale::add("ghc_sd_sd", "SD / SD");
-        locale::add("setlist_gh1", "GH1");
         locale::add("setlist_gh2", "GH2");
         locale::add("setlist_gh2x", "GH2X");
-        locale::add("setlist_gh80s", "80s");
-        // Placeholders: the note engine (note_engine.h) shown and picked.
-        locale::add("ghc_engine_gh1", "ENGINE GH1");
-        locale::add("ghc_engine_gh2", "ENGINE GH2");
-        // The campaign picker's, whose poster shows which (campaigns.dta).
-        locale::add("ghc_engine", "ENGINE");
     }
 }

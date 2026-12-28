@@ -102,17 +102,13 @@ namespace gh2::settings
             {"note_speed_hard", Type::kInt, 43, 500, 1, 60},
             // horizon_y (track_graphics.dta): the PS2's 110, the 360's 120.
             {"highway_length", Type::kInt, 50, 500, 5, 110},
-            // With both in PUT_DISC_HERE. A .chd is smaller; an .iso reads
-            // faster, which only shows with the game run far above 1x.
-            {"prefer", Type::kChoice, 0, 1, 1, kChd, "chd iso"},
-            {"band", Type::kChoice, 0, 3, 1, kBandVenue, "venue gh2 gh1 gh2x"},
+            {"band", Type::kChoice, 0, 2, 1, kBandVenue, "venue gh2 gh2x"},
             {"depth_of_field", Type::kBool, 0, 1, 1, 1},
-            {"gh1_band_shadows", Type::kChoice, 0, 2, 1, kShadowsGh2, "off classic gh2"},
             // Off: the pickers. Retail's quickplay goes from the difficulty
             // straight to the song.
             {"song_defaults", Type::kBool, 0, 1, 1, 1},
-            {"in_song_ui", Type::kChoice, 0, 3, 1, kInSongVenue, "venue gh1 gh2 gh80s"},
-            {"menu_music", Type::kChoice, 0, 4, 1, kMusicTheme, "theme gh1 gh2 gh80s all"},
+            {"in_song_ui", Type::kChoice, 0, 1, 1, kInSongVenue, "venue gh2"},
+            {"menu_music", Type::kChoice, 0, 2, 1, kMusicTheme, "theme gh2 all"},
             // Retail plays one loop over and over.
             {"menu_music_order", Type::kChoice, 0, 2, 1, kOrderLoop, "playlist loop shuffle"},
             // hd: the 360 disc's venues, characters and guitars, and its

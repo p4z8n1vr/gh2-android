@@ -2,7 +2,7 @@
 
 #include "disc/ark.h"
 #include "formats/bitmap.h"
-#include "gh1/scene.h"
+#include "milo/scene.h"
 #include "instrument_icons.h"
 #include "render/texture_store.h"
 
@@ -229,20 +229,20 @@ namespace gh2::setlist_printout
         if (!tex || !mat || milo::find(scene, "ghc_printout.mesh"))
             return;
         // Read from GH2's disc, whichever game's scene this is.
-        const auto stats = gh1::loadScene(0u, "ui/gen/endgame_stats_multi.milo_ps2");
+        const auto stats = scene::loadScene(0u, "ui/gen/endgame_stats_multi.milo_ps2");
         const auto paperTex = stats ? milo::find(*stats, "printerpaper1.tex") : std::nullopt;
         const auto paperMat = stats ? milo::find(*stats, "printerpaper1.mat") : std::nullopt;
-        const auto multi = gh1::loadScene(0u, "ui/gen/multi.milo_ps2");
+        const auto multi = scene::loadScene(0u, "ui/gen/multi.milo_ps2");
         const auto tapeTex = multi ? milo::find(*multi, "dl_maskingtape3.tex") : std::nullopt;
         auto printout = quad(scene, "ghc_printout.mesh", kPrintout);
         auto sticker = quad(scene, "ghc_sticker.mesh", kSticker);
         auto art = quad(scene, "ghc_art.mesh", kArt);
         auto tape = quad(scene, "ghc_tape.mesh", kTape);
         const auto logo = ark::readFile(0u, kStickerFile);
-        milo::Bytes stickerTex = logo ? gh1::texWith(scene.bodies[*tex], untapedSticker(*logo), true) : milo::Bytes();
+        milo::Bytes stickerTex = logo ? scene::texWith(scene.bodies[*tex], untapedSticker(*logo), true) : milo::Bytes();
         // Blank until a picture is set: a stand-in naming none is a
         // bitmap of its own, all clear.
-        milo::Bytes artTex = gh1::texWith(scene.bodies[*tex], textures::standIn(0u, kArtStandIn, kArtStandIn), true);
+        milo::Bytes artTex = scene::texWith(scene.bodies[*tex], textures::standIn(0u, kArtStandIn, kArtStandIn), true);
         milo::Bytes stickerMat = scene.bodies[*mat], artMat = scene.bodies[*mat], tapeMat = scene.bodies[*mat];
         if (!paperTex || !paperMat || !tapeTex || !printout || !sticker || !art || !tape || stickerTex.empty() ||
             artTex.empty() || !milo::replaceStr(stickerMat, "setlist1.tex", "ghc_sticker.tex") ||
@@ -269,7 +269,7 @@ namespace gh2::setlist_printout
         {
             const std::string name = std::string("ghc_icon_") + icon.part;
             auto mesh = quad(scene, name + ".mesh", kIcon);
-            milo::Bytes iconTex = gh1::texWith(scene.bodies[*tex], milo::Bytes(icon.bitmap, icon.bitmap + icon.size), true);
+            milo::Bytes iconTex = scene::texWith(scene.bodies[*tex], milo::Bytes(icon.bitmap, icon.bitmap + icon.size), true);
             milo::Bytes iconMat = scene.bodies[*mat];
             if (!mesh || iconTex.empty() || !milo::replaceStr(iconMat, "setlist1.tex", name + ".tex"))
                 continue;

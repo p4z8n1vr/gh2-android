@@ -1,6 +1,5 @@
 #include "host/boot_picture.h"
 
-#include "disc/disc.h"
 #include "save/save.h"
 #include "settings/settings.h"
 
@@ -17,24 +16,18 @@ namespace gh2::boot_picture
     {
         constexpr char kMagic[8] = {'G', 'H', 'C', 'B', 'O', 'O', 'T', '1'};
 
-        // What the picture depends on, as one line.
-        const std::string &key()
-        {
-            static const std::string made = []
-            {
-                std::string out = save::lastGame() + (settings::get(settings::kWidescreen) ? " wide" : " narrow") +
-                                  (settings::get(settings::kFastBoot) ? " fast" : " slow");
-                for (const auto &image : disc::images())
-                    out += " " + image.filename().string();
-                return out;
-            }();
-            return made;
-        }
+        std::string s_key;
 
         std::string path()
         {
             return (std::filesystem::path(settings::userDataPath("cache")) / "boot_picture.bin").string();
         }
+    }
+
+    void selectDisc(const std::filesystem::path &image)
+    {
+        s_key = save::lastGame() + (settings::get(settings::kWidescreen) ? " wide" : " narrow") +
+                (settings::get(settings::kFastBoot) ? " fast " : " slow ") + image.filename().string();
     }
 
     std::optional<Picture> kept()
@@ -47,7 +40,7 @@ namespace gh2::boot_picture
             return std::nullopt;
         std::string was(keyLength, '\0');
         Picture picture;
-        if (!in.read(was.data(), keyLength) || was != key() ||
+        if (!in.read(was.data(), keyLength) || was != s_key ||
             !in.read(reinterpret_cast<char *>(&picture.width), sizeof picture.width) ||
             !in.read(reinterpret_cast<char *>(&picture.height), sizeof picture.height) ||
             !in.read(reinterpret_cast<char *>(&picture.aspect), sizeof picture.aspect) || picture.width == 0u ||
@@ -63,7 +56,7 @@ namespace gh2::boot_picture
     {
         // A thread of its own: the worker's queue holds the boot's font bake
         // for seconds, and a run quit before then never kept it.
-        std::thread([picture = std::move(picture), key = key(), to = path()]
+        std::thread([picture = std::move(picture), key = s_key, to = path()]
                     {
                         const std::string part = to + ".part";
                         std::error_code error;

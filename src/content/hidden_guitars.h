@@ -27,7 +27,7 @@
 // added, and shows in game as its own name.
 
 #include "formats/dtb.h"
-#include "gh1/rig.h"
+#include "milo/scene.h"
 #include "milo/milo.h"
 
 namespace gh2
@@ -36,13 +36,10 @@ namespace gh2
     // from how the disc's guitars stand under the guitar spot (`stand`, one
     // of theirs' local), so that on show it faces away: its verts take the
     // turn. False if its mesh cannot be read.
-    bool faceGuitarFront(milo::Dir &scene, const gh1::Xfm &stand);
+    bool faceGuitarFront(milo::Dir &scene, const scene::Xfm &stand);
 
     // Those in a game's guitars and its store's, for every game whose disc
-    // holds them: all four in GH2's, the 360's and the 80s', and with `gh1`
-    // the controller and the air guitar in GH1's. False, with nothing
-    // changed, if the two are not that game's config.
-    bool offerHiddenGuitars(dtb::Node &guitars, dtb::Node &store, bool gh1);
+    bool offerHiddenGuitars(dtb::Node &guitars, dtb::Node &store);
 
     // guitar_copy.dta's text. Before any game adds its own for the same
     // tokens (GH1 names the finishes it shares by the whole guitar): the

@@ -3,10 +3,6 @@
 #include "addresses.h"
 #include "disc/ark.h"
 #include "content/band.h"
-#include "content/crowd_cards.h"
-#include "content/focus.h"
-#include "content/shot_spot.h"
-#include "content/floor_spot.h"
 #include "content/encores.h"
 #include "content/quickplay.h"
 #include "content/games.h"
@@ -15,7 +11,6 @@
 #include "content/tour_or_higher.h"
 #include "content/locale.h"
 #include "content/outfits.h"
-#include "content/campaign_case.h"
 #include "hub/hub_scene.h"
 #include "hub/menu_guitarist.h"
 #include "content/campaigns.h"
@@ -28,7 +23,6 @@
 #include "ui/fast_boot.h"
 #include "frame_step.h"
 #include "game_overrides.h"
-#include "gh1/face.h"
 #include "custom/install.h"
 #include "highway/cyan_stars.h"
 #include "gameplay/extended/guitar/gem_kinds.h"
@@ -45,8 +39,6 @@
 #include "highway/extended/guitar/tap_gems.h"
 #include "highway/extended/guitar/tap_line.h"
 #include "highway/gem_looks.h"
-#include "gh1/install.h"
-#include "gh80s/install.h"
 #include "gh2x/install.h"
 #include "ui/help_bar.h"
 #include "ui/controllers.h"
@@ -55,7 +47,6 @@
 #include "ui/song_crown.h"
 #include "ui/faceoff_hud.h"
 #include "ui/hud_messages.h"
-#include "ui/zebra_wall.h"
 #include "settings/latency.h"
 #include "settings/settings.h"
 #include "ui/list_scroll.h"
@@ -74,7 +65,6 @@
 #include "gameplay/engine/hopo_lock.h"
 #include "lefty_guitarist.h"
 #include "highway/note_speed.h"
-#include "gameplay/engine/note_engine.h"
 #include "highway/retrack.h"
 #include "streak/counter.h"
 #include "streak/note_streak.h"
@@ -113,26 +103,16 @@ namespace
         gh2::ark::install(runtime, gh2::kSlus21447);
         gh2::installHeaps();
         gh2::installGuitarCopy();
-        // Before GH1's lists, built from GH2's song list and its type.
         gh2::installSongCrown(runtime, gh2::kSlus21447);
-        // Before the 80s, whose setlist reads its song list scene.
-        gh2::installZebraWall();
-        gh2::installEighties();
-        gh2::installGh1();
         gh2::installClassicLogo();
         gh2::installGh2x();
         gh2::installCustomSongs();
         gh2::song_speed::install(runtime, gh2::kSlus21447);
         gh2::practice_sounds::install(runtime, gh2::kSlus21447);
         gh2::installHiddenGuitars();
-        gh2::installGh1Face(runtime, gh2::kSlus21447);
         gh2::outfits::install(runtime, gh2::kSlus21447);
         gh2::band::install(runtime, gh2::kSlus21447);
         gh2::quickplay::install(runtime, gh2::kSlus21447);
-        gh2::crowd_cards::install(runtime, gh2::kSlus21447);
-        gh2::focus::install(runtime, gh2::kSlus21447);
-        gh2::shot_spot::install(runtime, gh2::kSlus21447);
-        gh2::floor_spot::install(runtime, gh2::kSlus21447);
         gh2::installNullRnd(runtime, gh2::kSlus21447);
         gh2::installNativeRnd(runtime, gh2::kSlus21447);
         gh2::installMeshCapture(runtime, gh2::kSlus21447);
@@ -176,7 +156,6 @@ namespace
         gh2::installFaceoffHud(runtime, gh2::kSlus21447);
         gh2::installHudMessages(runtime, gh2::kSlus21447);
         gh2::installFontBake();
-        gh2::installNoteEngine(runtime, gh2::kSlus21447);
         // Over the note engine's: a custom chart's kinds answer before GH1's
         // marking, its taps and opens before GH1's hammer-on rules, and the
         // frets held for its sustains are left out of what either engine sees.
@@ -224,11 +203,6 @@ namespace
         // After the help bar, which recolours its scene's own pixels.
         gh2::installGh2xAssets(runtime, gh2::kSlus21447);
         gh2::prebakeFonts();
-        // After the 360's scenes, the streak counter and the font bake: its
-        // highway starts from theirs, and is served over the 360's.
-        gh2::installGh1Highway();
-        // After the 360's menu art, whose speed poster it puts the amp over.
-        gh2::campaign_case::install();
         gh2::hub_scene::install();
         gh2::setlists::install(runtime, gh2::kSlus21447);
         gh2::encores::install(runtime, gh2::kSlus21447);

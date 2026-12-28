@@ -410,8 +410,6 @@
 (save_success_ps2 "Progres berhasil disimpan.")
 (unformatted_card_ps2 "File simpanan perlu diformat. Format sekarang?")
 (mc_new_profile_warning_ps2 "Jika Anda melanjutkan, progres yang belum disimpan akan hilang.")
-(song_current_venue_gh1 "Selesaikan %i/5 lagu untuk melanjutkan")
-(song_win_gh1 "Selesaikan %i/5 lagu untuk menang")
 
 ; Lessons
 (tutorials "Panduan")
@@ -523,8 +521,6 @@
 (ghc_duplicate_profile "NAMA SUDAH DIGUNAKAN")
 (ghc_duplicate_profile_msg "Nama profil ini sudah digunakan. Masukkan nama lain.")
 (ghc_players_reorder "URUTKAN")
-(ghc_select_campaign "pilih karier")
-(ghc_theme "TEMA")
 (ghc_setlist "DAFTAR LAGU")
 (ghc_sort "URUTKAN")
 (ghc_section "BAGIAN")

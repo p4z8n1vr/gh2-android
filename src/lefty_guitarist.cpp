@@ -33,7 +33,7 @@
 
 #include "lefty_guitarist.h"
 
-#include "gh1/rig.h"
+#include "milo/scene.h"
 #include "guest.h"
 #include "hook.h"
 #include "milo/layout.h"
@@ -87,7 +87,7 @@ namespace gh2
         // A Transform as the rig's Xfm (gh1/rig.h), where a * b is a and then
         // b: in memory its rows are at +0, +0x10 and +0x20, and its position
         // at +0x30.
-        using gh1::Xfm;
+        using scene::Xfm;
         constexpr Xfm kIdentity = {{1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f}, {}};
         // Left for right in the guitarist's own space, whose x that is.
         constexpr Xfm kFlipped = {{-1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f}, {}};

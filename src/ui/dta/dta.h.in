@@ -1,6 +1,6 @@
 #pragma once
 
-// The port's scripts, from src/ui/dta/ and src/gh1/, compiled in by CMake.
+// The port's scripts, from src/ui/dta/, compiled in by CMake.
 
 inline constexpr const char kLagPanelDta[] = R"dta(@GHC_LAG_PANEL_DTA@)dta";
 inline constexpr const char kMenuRulesDta[] = R"dta(@GHC_MENU_RULES_DTA@)dta";
@@ -16,10 +16,8 @@ inline constexpr const char kCrowdDta[] = R"dta(@GHC_CROWD_DTA@)dta";
 inline constexpr const char kSelCharacterDta[] = R"dta(@GHC_SEL_CHARACTER_DTA@)dta";
 inline constexpr const char kQuickplayDta[] = R"dta(@GHC_QUICKPLAY_DTA@)dta";
 inline constexpr const char kCampaignsDta[] = R"dta(@GHC_CAMPAIGNS_DTA@)dta";
-inline constexpr const char kGh1MenusDta[] = R"dta(@GHC_GH1_MENUS_DTA@)dta";
 inline constexpr const char kGuitarCopyDta[] = R"dta(@GHC_GUITAR_COPY_DTA@)dta";
 inline constexpr const char kPreshowPicksDta[] = R"dta(@GHC_PRESHOW_PICKS_DTA@)dta";
-inline constexpr const char kGh1ScriptsDta[] = R"dta(@GHC_GH1_SCRIPTS_DTA@)dta";
 inline constexpr const char kQuickplayPickersDta[] = R"dta(@GHC_QUICKPLAY_PICKERS_DTA@)dta";
 inline constexpr const char kQuickplaySetupDta[] = R"dta(@GHC_QUICKPLAY_SETUP_DTA@)dta";
 inline constexpr const char kMultiplayerDta[] = R"dta(@GHC_MULTIPLAYER_DTA@)dta";

@@ -152,10 +152,8 @@
 {set $ghc_qp_stand_for
    (
       (grim (-9 -29 0) 8) ; GH2's: right and well toward the camera, his wings off the wall
-      (grimgh1 (-12 -30 0)) ; right and well toward the camera, his wings off the wall
       (punk1 (-5 -15 0)) ; right and a little forward, his intro_03 clear of the door
       (punk (-5.5 -9.5 0)) ; a little right, his jumps and spins off the wall
-      (alternagh1 (-6 -16 0) 10)
       (glam1 (-4 -18 0)) ; well right
       (goth1 (-6 -9 0) 10)
       (metal1 (-1 -13 0) -18) ; right, turned clockwise toward the camera
@@ -381,7 +379,7 @@
    {do
       ($shown {ghc_qp_venue_mesh $panel})
       ($door {$panel find cs_door.mesh})
-      {foreach $g (gh1 gh2 gh80s)
+      {foreach $g (gh2)
          {if {campaigns has $g}
             {foreach $v {campaigns venues $g}
                {ghc_qp_hang_poster $panel {sprint "ghc_venue_" $g "_" $v} $shown $door}
@@ -459,7 +457,6 @@
 {func ghc_qp_place ($panel)
    {do
       ($for $ghc_qp_stand_for)
-      ; The outfit's own spot (alternagh1), else its character's (alterna).
       ($own {if_else {find_exists $for {game get_character_outfit}}
          {find $for {game get_character_outfit}}
          {if_else {find_exists $for {game get_character}} {find $for {game get_character}} 0}

@@ -149,8 +149,6 @@ namespace gh2
         push.flags = mode;
         if (material.prelit)
             push.flags |= kFlagPrelit;
-        if (material.vertDyn)
-            push.flags |= kFlagVertDyn;
         // A src-alpha blend without alpha_cut tests alpha the same way but
         // still writes Z where it fails (TEST 0x200d, PsMat::Update
         // 0x19d10c), leaving colour and the alpha bit alone. With no Z to
@@ -184,8 +182,6 @@ namespace gh2
         push.flags |= (draw.skinBones - 1u) << kSkinBonesShift;
         if (material.highlight)
             push.flags |= kFlagHighlight;
-        if (material.decal)
-            push.flags |= kFlagDecal;
         if (material.add16)
             push.flags |= kFlagAdd16;
         // A draw on the screen has no camera and nothing to clip.

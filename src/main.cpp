@@ -1,5 +1,6 @@
 // SDLActivity starts this entry point in the private game process.
 #include "disc/disc.h"
+#include "host/boot_picture.h"
 #include "host/log.h"
 #include "host/song_log.h"
 #include "host/frontend.h"
@@ -155,6 +156,7 @@ int main(int argc, char *argv[])
     // SDLActivity's Java-created thread has a small stack.
     auto instance = std::make_unique<PS2Runtime>();
     PS2Runtime &runtime = *instance;
+    gh2::boot_picture::selectDisc(discPath);
     runtime.setHostFrontend(gh2::frontend(renderer, renderSize));
     if (!runtime.initialize("Guitar Hero 2"))
         return fail(text("Could not start the selected renderer. Check GHClassic.log or change Graphics → Renderer.",

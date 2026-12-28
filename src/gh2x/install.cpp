@@ -204,7 +204,7 @@ namespace gh2
             if (dtb::Node *songs = child(*store, "song"))
                 rename(*songs);
             requireAs(*guitars, *theirGuitars);
-            offerHiddenGuitars(*guitars, *store, false);
+            offerHiddenGuitars(*guitars, *store);
             if (!scalePayouts(campaign, *store))
                 std::cerr << "[gh2x] cannot scale the 360 career's cash to its store" << std::endl;
             // loading_tip13 is about the Xbox Live leaderboards.

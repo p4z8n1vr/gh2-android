@@ -25,10 +25,8 @@
 
 #include "save/save.h"
 
-#include "gameplay/engine/note_engine.h"
 #include "guest.h"
 #include "hook.h"
-#include "save/gh1_stream.h"
 #include "save/gh2_text.h"
 #include "save/profiles.h"
 #include "save/ps2_card.h"
@@ -88,10 +86,6 @@ namespace gh2::save
         gh2::SongGames s_songGames;
         std::string s_game = "gh2"; // whose career the Campaign holds
         std::map<std::string, std::array<std::string, 5>> s_scoreNames; // by game
-        std::vector<CardGame> s_cardGames;
-        // An import's high scores from the other games' folders, by song.
-        using Lists = std::array<std::array<gh2::ScoreEntry, gh2::kScoresPerList>, gh2::kDifficulties>;
-        std::map<std::string, Lists> s_imported;
 
         std::string path()
         {
@@ -133,36 +127,23 @@ namespace gh2::save
             return *s_state;
         }
 
-        // A game's sections under a note engine: its own name under GH2's,
-        // which every save before engines holds, else "gh1@gh1".
-        std::string sectionGame(const std::string &game, NoteEngine engine = noteEngine())
+        // [band N <game> <difficulty>], if the save has it.
+        const Section *bandSection(int slot, const std::string &game, const char *difficulty)
         {
-            return engine == NoteEngine::kGh2 ? game : game + "@" + noteEngineName(engine);
+            return s_store.find("band " + std::to_string(slot + 1) + " " + game + " " + difficulty);
         }
 
-        // A PS2 card holds careers played under GH2's engine alone.
-        bool cardsPlayed()
+        // [quickplay <game> <difficulty>], if the save has it.
+        const Section *quickplaySection(const std::string &game, const char *difficulty)
         {
-            return noteEngine() == NoteEngine::kGh2;
-        }
-
-        // [band N <game> <difficulty>] under that engine, if the save has it.
-        const Section *bandSection(int slot, const std::string &game, NoteEngine engine, const char *difficulty)
-        {
-            return s_store.find("band " + std::to_string(slot + 1) + " " + sectionGame(game, engine) + " " + difficulty);
-        }
-
-        // [quickplay <game> <difficulty>] under that engine, if the save has it.
-        const Section *quickplaySection(const std::string &game, NoteEngine engine, const char *difficulty)
-        {
-            return s_store.find("quickplay " + sectionGame(game, engine) + " " + difficulty);
+            return s_store.find("quickplay " + game + " " + difficulty);
         }
 
         gh2::Games games()
         {
-            gh2::Games out{sectionGame(s_game), {}};
+            gh2::Games out{s_game, {}};
             for (const auto &[song, game] : s_songGames)
-                out.songs[song] = sectionGame(game);
+                out.songs[song] = game;
             return out;
         }
 
@@ -170,8 +151,6 @@ namespace gh2::save
         // beside save.bin. Empty when there is none.
         std::string exportPath()
         {
-            if (!cardsPlayed())
-                return {};
             if (!s_exportCard.empty() || !settings::get(settings::kExportCard))
                 return s_exportCard;
             return (std::filesystem::path(path()).parent_path() / "GHClassic.ps2").string();
@@ -367,53 +346,6 @@ namespace gh2::save
             };
         }
 
-        // `game`'s save for its folder: the one already there, or one of no
-        // progress, with its songs' high scores from `save`. GH1 keeps a table
-        // per band, and each gets the same.
-        std::vector<uint8_t> otherSave(const CardGame &game, const gh2::Save &save,
-                                       const std::optional<std::vector<uint8_t>> &there)
-        {
-            if (game.gh1Layout)
-            {
-                std::optional<gh1::Save> out = there ? gh1::parse(there->data(), there->size()) : std::nullopt;
-                if (!out)
-                    out = gh1::blank();
-                for (const gh2::SongScores &song : save.scores)
-                {
-                    if (gameOf(song.song) != game.game)
-                        continue;
-                    auto it = std::find_if(out->scores.begin(), out->scores.end(),
-                                           [&](const gh1::SongScores &s) { return s.song == song.song; });
-                    if (it == out->scores.end())
-                        it = out->scores.insert(out->scores.end(), gh1::SongScores{song.song, {}});
-                    for (int band = 0; band < gh1::kProfiles; ++band)
-                        for (int d = 0; d < gh1::kDifficulties; ++d)
-                            for (int rank = 0; rank < gh1::kScoresPerList; ++rank)
-                                it->lists[band * gh1::kDifficulties + d][rank] = {song.lists[d][rank].name,
-                                                                                  song.lists[d][rank].score};
-                }
-                return gh1::write(*out);
-            }
-            std::optional<gh2::Save> out = there ? gh2::parse(there->data(), there->size()) : std::nullopt;
-            if (!out)
-                out = gh2::blank();
-            for (const gh2::SongScores &song : save.scores)
-            {
-                if (gameOf(song.song) != game.game)
-                    continue;
-                auto it = std::find_if(out->scores.begin(), out->scores.end(),
-                                       [&](const gh2::SongScores &s) { return s.song == song.song; });
-                if (it == out->scores.end())
-                    out->scores.push_back(song);
-                else
-                    it->lists = song.lists;
-            }
-            return gh2::write(*out);
-        }
-
-        // Every game's folder, GH2's with the icon SetupMCIcon (0x14b098) last
-        // built. The game whose career `save` is takes it whole; each other
-        // takes its songs' high scores.
         void writeCard(uint8_t *rdram, const gh2::Save &save, const std::string &to)
         {
             std::optional<Ps2Card> card = Ps2Card::open(to);
@@ -439,26 +371,17 @@ namespace gh2::save
             // Its own songs alone: the game would drop the rest on loading.
             gh2::Save own = save;
             std::erase_if(own.scores, [](const gh2::SongScores &s) { return gameOf(s.song) != s_game; });
-            std::vector<CardGame> folders = {{"gh2", guestString(rdram, s_addresses->mcBaseDir), false, kBufferSize,
-                                              {iconSys, iconSys + kIconSysSize}, guestString(rdram, s_addresses->mcIconFile),
-                                              {iconData, iconData + load<uint32_t>(rdram, s_addresses->mcIconSize)}}};
-            folders.insert(folders.end(), s_cardGames.begin(), s_cardGames.end());
-            bool ok = true;
-            for (const CardGame &game : folders)
+            const std::string dir = guestString(rdram, s_addresses->mcBaseDir);
+            auto stream = gh2::write(own);
+            if (stream.size() > kBufferSize)
             {
-                // GH1's own layout holds only what otherSave gives it.
-                const std::vector<uint8_t> stream = game.game == s_game && !game.gh1Layout
-                                                        ? gh2::write(own)
-                                                        : otherSave(game, save, card->read(game.dir, saveFile));
-                if (stream.size() > game.dataSize)
-                {
-                    std::cerr << "[save] " << game.game << "'s save does not fit its card file; not exported" << std::endl;
-                    continue;
-                }
-                ok = ok && card->replaceDir(game.dir, saveFolder(game.dir, saveFile, stream, game.dataSize, game.iconSys,
-                                                                 game.iconFile, game.icon));
+                std::cerr << "[save] save does not fit its card file" << std::endl;
+                return;
             }
-            if (!ok || !card->save(to))
+            auto folder = saveFolder(dir, saveFile, std::move(stream), kBufferSize,
+                                     {iconSys, iconSys + kIconSysSize}, guestString(rdram, s_addresses->mcIconFile),
+                                     {iconData, iconData + load<uint32_t>(rdram, s_addresses->mcIconSize)});
+            if (!card->replaceDir(dir, folder) || !card->save(to))
                 std::cerr << "[save] could not write " << to << std::endl;
             else
                 std::cout << "[save] exported to " << to << std::endl;
@@ -531,79 +454,13 @@ namespace gh2::save
             return true;
         }
 
-        // GH1 keeps a table per band; a song takes its best five across them.
-        Lists bestOfBands(const gh1::SongScores &song)
-        {
-            Lists lists;
-            for (int d = 0; d < gh1::kDifficulties; ++d)
-            {
-                std::vector<gh2::ScoreEntry> all;
-                for (int band = 0; band < gh1::kProfiles; ++band)
-                    for (const gh1::ScoreEntry &e : song.lists[band * gh1::kDifficulties + d])
-                        if (std::none_of(all.begin(), all.end(), [&](const gh2::ScoreEntry &a) { return a == gh2::ScoreEntry{e.name, e.score}; }))
-                            all.push_back({e.name, e.score});
-                std::stable_sort(all.begin(), all.end(), [](const auto &a, const auto &b) { return a.score > b.score; });
-                for (int rank = 0; rank < gh1::kScoresPerList && rank < static_cast<int>(all.size()); ++rank)
-                    lists[d][rank] = all[rank];
-            }
-            return lists;
-        }
-
-        // An import's other games: each one's folder on the card gives its
-        // songs' high scores.
-        void readImportedScores(uint8_t *rdram)
-        {
-            s_imported.clear();
-            const std::optional<Ps2Card> card = Ps2Card::open(s_importCard);
-            if (!card)
-                return;
-            const std::string saveFile = guestString(rdram, s_addresses->mcSaveFile);
-            for (const CardGame &game : s_cardGames)
-            {
-                const std::optional<std::vector<uint8_t>> data = card->read(game.dir, saveFile);
-                if (!data)
-                    continue;
-                size_t songs = 0;
-                bool parsed = false;
-                if (game.gh1Layout)
-                {
-                    if (const std::optional<gh1::Save> save = gh1::parse(data->data(), data->size()))
-                    {
-                        parsed = true;
-                        for (const gh1::SongScores &song : save->scores)
-                            if (gameOf(song.song) == game.game)
-                                s_imported[song.song] = bestOfBands(song), ++songs;
-                    }
-                }
-                else if (const std::optional<gh2::Save> save = gh2::parse(data->data(), data->size()))
-                {
-                    parsed = true;
-                    for (const gh2::SongScores &song : save->scores)
-                        if (gameOf(song.song) == game.game)
-                            s_imported[song.song] = song.lists, ++songs;
-                }
-                if (parsed)
-                    std::cout << "[save] " << game.game << ": high scores for " << songs << " songs from "
-                              << s_importCard << std::endl;
-                else
-                    std::cerr << "[save] " << game.dir << " on " << s_importCard << " is damaged" << std::endl;
-            }
-        }
-
         void loadData1(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
             s_loaded = Loaded::kNothing;
-            if (!s_importCard.empty() && !cardsPlayed())
-            {
-                std::cerr << "[save] " << s_importCard << " not imported: its careers are GH2's engine's" << std::endl;
-                s_importCard.clear();
-            }
             Store store;
             const ReadResult read = readFile(path(), store);
             if (read == ReadResult::kOk)
                 s_store = std::move(store);
-            if (!s_importCard.empty())
-                readImportedScores(rdram);
             if (readCardSave(rdram))
             {
                 s_loaded = Loaded::kCard;
@@ -611,11 +468,9 @@ namespace gh2::save
             }
             // Only the other games' scores on the card: over save.bin, or a
             // fresh campaign.
-            if (read == ReadResult::kOk || (read == ReadResult::kMissing && !s_imported.empty()))
+            if (read == ReadResult::kOk)
             {
                 s_loaded = Loaded::kStore;
-                if (!s_imported.empty())
-                    s_loadedFrom = s_importCard;
                 return finish(ctx, kNoError);
             }
             switch (read)
@@ -695,10 +550,6 @@ namespace gh2::save
                     else
                         save.reset();
                 }
-                if (save)
-                    for (gh2::SongScores &song : save->scores)
-                        if (const auto it = s_imported.find(song.song); it != s_imported.end())
-                            song.lists = it->second;
                 std::vector<uint8_t> bytes;
                 if (save)
                 {
@@ -713,7 +564,7 @@ namespace gh2::save
                 else
                 {
                     std::memcpy(buffer, bytes.data(), bytes.size());
-                    if ((s_loaded == Loaded::kCard || !s_imported.empty()) && s_fresh)
+                    if (s_loaded == Loaded::kCard && s_fresh)
                         storeCardSave(*save);
                     if (const std::string to = exportPath(); !to.empty())
                     {
@@ -746,30 +597,25 @@ namespace gh2::save
         }
     }
 
-    std::array<std::set<std::string>, 4> passedSongs(const std::string &game, int slot, std::optional<NoteEngine> engine)
+    std::array<std::set<std::string>, 4> passedSongs(const std::string &game, int slot)
     {
         std::array<std::set<std::string>, 4> passed;
-        for (const NoteEngine e : kNoteEngines)
-            if (!engine || e == *engine)
-                for (int d = 0; d < gh2::kDifficulties; ++d)
-                    if (const Section *section = bandSection(slot, game, e, kDifficulties[d]))
-                        songsWith(*section, "stars=", passed[static_cast<size_t>(d)]);
+        for (int d = 0; d < gh2::kDifficulties; ++d)
+            if (const Section *section = bandSection(slot, game, kDifficulties[d]))
+                songsWith(*section, "stars=", passed[static_cast<size_t>(d)]);
         return passed;
     }
 
-    std::array<std::set<std::string>, 4> fullComboSongs(const std::string &game, int slot,
-                                                        std::optional<NoteEngine> engine)
+    std::array<std::set<std::string>, 4> fullComboSongs(const std::string &game, int slot)
     {
         std::array<std::set<std::string>, 4> found;
-        for (const NoteEngine e : kNoteEngines)
-            if (!engine || e == *engine)
-                for (int d = 0; d < gh2::kDifficulties; ++d)
-                    for (const Section *section :
-                         {bandSection(slot, game, e, kDifficulties[d]), quickplaySection(game, e, kDifficulties[d])})
-                        if (section)
-                            for (const auto &[key, value] : section->values)
-                                if (key.rfind("fc.", 0) == 0)
-                                    found[static_cast<size_t>(d)].insert(key.substr(3));
+        for (int d = 0; d < gh2::kDifficulties; ++d)
+            for (const Section *section :
+                 {bandSection(slot, game, kDifficulties[d]), quickplaySection(game, kDifficulties[d])})
+                if (section)
+                    for (const auto &[key, value] : section->values)
+                        if (key.rfind("fc.", 0) == 0)
+                            found[static_cast<size_t>(d)].insert(key.substr(3));
         return found;
     }
 
@@ -777,7 +623,7 @@ namespace gh2::save
     {
         if (slot < 0 || slot >= gh2::kProfiles || difficulty < 0 || difficulty >= gh2::kDifficulties)
             return;
-        s_store.section("band " + std::to_string(slot + 1) + " " + sectionGame(s_game) + " " + kDifficulties[difficulty])
+        s_store.section("band " + std::to_string(slot + 1) + " " + s_game + " " + kDifficulties[difficulty])
             .set("fc." + song, "1");
     }
 
@@ -786,7 +632,7 @@ namespace gh2::save
         // Named songs (save/results.h) keep theirs in [best], by chart.
         if (difficulty < 0 || difficulty >= gh2::kDifficulties || isNamed(song))
             return;
-        s_store.section("quickplay " + sectionGame(gameOf(song)) + " " + kDifficulties[difficulty]).set("fc." + song, "1");
+        s_store.section("quickplay " + gameOf(song) + " " + kDifficulties[difficulty]).set("fc." + song, "1");
     }
 
     bool hasFullCombo(const std::string &song, int difficulty)
@@ -797,10 +643,10 @@ namespace gh2::save
         if (isNamed(song))
             return anyFullCombo(song, name);
         const std::string game = gameOf(song), key = "fc." + song;
-        if (const Section *section = quickplaySection(game, noteEngine(), name); section && section->get(key))
+        if (const Section *section = quickplaySection(game, name); section && section->get(key))
             return true;
         for (int slot = 0; slot < gh2::kProfiles; ++slot)
-            if (const Section *section = bandSection(slot, game, noteEngine(), name); section && section->get(key))
+            if (const Section *section = bandSection(slot, game, name); section && section->get(key))
                 return true;
         return false;
     }
@@ -808,25 +654,21 @@ namespace gh2::save
     std::set<std::string> unlockedSongs(const std::string &game)
     {
         std::set<std::string> unlocked;
-        for (const NoteEngine engine : kNoteEngines)
-            for (int slot = 0; slot < gh2::kProfiles; ++slot)
-                for (const char *difficulty : kDifficulties)
-                    if (const Section *section = bandSection(slot, game, engine, difficulty))
-                        songsWith(*section, "unlocked", unlocked);
+        for (int slot = 0; slot < gh2::kProfiles; ++slot)
+            for (const char *difficulty : kDifficulties)
+                if (const Section *section = bandSection(slot, game, difficulty))
+                    songsWith(*section, "unlocked", unlocked);
         return unlocked;
     }
 
     bool unlockedItem(const std::string &game, const std::string &item)
     {
-        std::set<std::string> games;
-        for (const NoteEngine engine : kNoteEngines)
-            games.insert(sectionGame(game, engine));
         for (const Section &section : s_store.sections)
         {
-            // [band N <game>] and [band N <game> <difficulty>], under any engine.
+            // [band N <game>] and [band N <game> <difficulty>].
             std::istringstream name(section.name);
             std::string band, slot, named;
-            if (!(name >> band >> slot >> named) || band != "band" || !games.count(named))
+            if (!(name >> band >> slot >> named) || band != "band" || named != game)
                 continue;
             for (const auto &[key, value] : section.values)
             {
@@ -918,8 +760,8 @@ namespace gh2::save
             if (ini::writeReplacing(path, lines))
                 std::cerr << "[save] could not write " << path << std::endl;
         };
-        // The game and engine at once, as a quit straight after must keep
-        // them; the rest off the game thread, as a list scrolled fast
+        // The game at once, as a quit straight after must keep
+        // it. The rest off the game thread, as a list scrolled fast
         // changes it every few frames.
         if (section == "game")
             write();
@@ -1005,16 +847,6 @@ namespace gh2::save
                     });
     }
 
-    std::string keptEngine()
-    {
-        return state("game", "engine");
-    }
-
-    void keepEngine(const std::string &engine)
-    {
-        keepState("game", "engine", engine);
-    }
-
     void enterGame(const std::string &game, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         s_game = game;
@@ -1057,11 +889,6 @@ namespace gh2::save
     void exportCard(const std::string &path)
     {
         s_exportCard = path;
-    }
-
-    void addCardGame(CardGame game)
-    {
-        s_cardGames.push_back(std::move(game));
     }
 
     void addScoreSongs(const std::string &game, const std::vector<std::string> &songs,

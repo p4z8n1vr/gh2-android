@@ -7,9 +7,8 @@
 #include "ui/classic_scene.h"
 
 #include "classic_logo.h"
-#include "content/games.h"
 #include "disc/ark.h"
-#include "gh1/scene.h"
+#include "milo/scene.h"
 #include "milo/objects.h"
 
 #include <cstring>
@@ -29,16 +28,9 @@ namespace gh2
         {
             float x, z, width, height;
         };
-        struct Places
-        {
-            const char *game;
-            Place main, splash;
-        };
-        constexpr Places kPlaces[] = {
-            {"gh1", {-1.6f, 10.1f, 240.0f, 45.0f}, {0.7f, -85.1f, 354.5f, 66.5f}},
-            {"gh2", {-19.8f, 56.6f, 244.3f, 45.8f}, {-30.2f, -5.0f, 239.1f, 44.8f}},
-            {"gh80s", {2.2f, 113.7f, 112.7f, 21.1f}, {8.5f, 23.2f, 225.5f, 42.3f}},
-        };
+
+        constexpr Place kMain{-19.8f, 56.6f, 244.3f, 45.8f};
+        constexpr Place kSplash{-30.2f, -5.0f, 239.1f, 44.8f};
 
         struct HelpBar
         {
@@ -88,31 +80,23 @@ namespace gh2
         }
     }
 
-    bool addClassicLogo(milo::Dir &scene, const std::string &game, const std::string &screen)
+    static bool addClassicLogo(milo::Dir &scene, const std::string &screen)
     {
         const bool splash = screen == "splash";
         if ((!splash && screen != "main") || milo::find(scene, kMesh))
             return false;
-        const Places *places = nullptr;
-        for (const Places &p : kPlaces)
-            if (game == p.game)
-                places = &p;
-        const ClassicLogo *logo = nullptr;
-        for (const ClassicLogo &l : kClassicLogos)
-            if (game == l.game)
-                logo = &l;
         const auto &parts = helpBar();
-        if (!places || !logo || !parts)
+        if (!parts)
             return false;
 
-        milo::Bytes tex = gh1::texWith(parts->tex, milo::Bytes(logo->bitmap, logo->bitmap + logo->size), true);
+        milo::Bytes tex = scene::texWith(parts->tex, milo::Bytes(kClassicGh2, kClassicGh2 + sizeof kClassicGh2), true);
         milo::Bytes mat = parts->mat, mesh = parts->mesh;
         const std::string view = splash ? "splash.view" : "main.view";
         if (tex.empty() || !milo::replaceStr(mat, "help_box_mid.tex", kTex) || !milo::setMatDrawn(mat, scene.version, 3u, 3u) ||
             !milo::replaceStr(mesh, "help_box_corner.mat", kMat) || !milo::replaceStr(mesh, "help_box_right.mesh", kMesh) ||
-            !milo::replaceStr(mesh, "helpbar.view", view) || !placeQuad(mesh, splash ? places->splash : places->main))
+            !milo::replaceStr(mesh, "helpbar.view", view) || !placeQuad(mesh, splash ? kSplash : kMain))
         {
-            std::cerr << "[classic] cannot build " << game << "'s " << screen << std::endl;
+            std::cerr << "[classic] cannot build " << screen << std::endl;
             return false;
         }
 
@@ -125,7 +109,7 @@ namespace gh2
                 placed = splash ? milo::addAfter(scene.bodies[i], beside, kMesh) : milo::addBefore(scene.bodies[i], beside, kMesh);
         if (!placed)
         {
-            std::cerr << "[classic] no " << beside << " in " << game << "'s " << screen << std::endl;
+            std::cerr << "[classic] no " << beside << " in " << screen << std::endl;
             return false;
         }
         milo::add(scene, "Tex", kTex, std::move(tex));
@@ -136,19 +120,13 @@ namespace gh2
 
     void installClassicLogo()
     {
-        for (const char *game : {"gh2", "gh80s"})
-        {
-            const auto disc = std::string(game) == "gh2" ? std::optional<size_t>(0u) : games::disc(game);
-            if (!disc)
-                continue;
-            for (const char *screen : {"main", "splash"})
-                ark::addFix(*disc, std::string("ui/gen/") + screen + ".milo_ps2",
-                            [game = std::string(game), screen = std::string(screen)](std::vector<uint8_t> &file)
-                            {
-                                auto scene = milo::read(file);
-                                if (scene && addClassicLogo(*scene, game, screen))
-                                    file = milo::write(*scene);
-                            });
-        }
+        for (const char *screen : {"main", "splash"})
+            ark::addFix(0u, std::string("ui/gen/") + screen + ".milo_ps2",
+                        [screen = std::string(screen)](std::vector<uint8_t> &file)
+                        {
+                            auto scene = milo::read(file);
+                            if (scene && addClassicLogo(*scene, screen))
+                                file = milo::write(*scene);
+                        });
     }
 }
