@@ -18,26 +18,16 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
-#include <mutex>
 #include <numeric>
 #include <optional>
 #include <thread>
 #include <utility>
 #include <vector>
 
-// How a poster is made: made(game), once per game, on prepare's thread.
-// mapPosters does GH2's and the 80s', gh1Posters GH1's; their steps are
-// numbered alike. Every picture is a picture::Image, floats 0 to 255.
-//
-//   1. The map: the venue map's pages read off the disc and stacked into
-//      one tall picture (GH2 and the 80s: stripOf, from venue select's
-//      sv_map*.tex, its paint carried on past where its pages stop by
-//      fieldOf, roadFoot and mirrored; GH1: its map1-3 bitmaps).
-//   2. The paper strips: the map pages' own torn edges, cut off them
-//      (Edges), and the 360 venue select's corner tape (tapes).
-//   Then for each venue (kGh2, kGh80s, kGh1):
-//   3. Its drawing (and on GH2 and the 80s its ribbon) scaled and laid
-//      where the map has it.
+// Build the posters once on the preparation thread.
+//   1. Stack the venue selection map pages and extend their painted edges.
+//   2. Cut the paper borders from the map and prepare the corner tape.
+//   3. Position each venue drawing and ribbon as they appear on the map.
 //   4. The window: a poster-shaped crop of the map round the drawing, as
 //      wide as makes the drawing fill the band between the title and the
 //      name (kBand0 to kBand1, kRoom), slid to stay on the map's paint.
@@ -374,9 +364,7 @@ namespace gh2::venue_posters
 
         // ---- paper edge and tape ---------------------------------------
 
-        // A game's map's own paper: strips cut from its top, bottom and a
-        // middle page at 512 (the 80s' top page is short: its bottom's,
-        // flipped).
+        // Paper strips from the top, bottom and middle pages.
         struct Edges
         {
             Image top, bottom, left, right;
@@ -996,21 +984,14 @@ namespace gh2::venue_posters
             return p;
         }
 
-        // GH2's or the 80s': a straight crop of venue select's picture, the
-        // drawing and ribbon where and as big as the scene has them, the
-        // window sized round them and slid to stay on the map.
-        std::map<std::string, Image> mapPosters(const std::string &game)
+        // Crop each poster around the venue and its ribbon.
+        std::map<std::string, Image> mapPosters()
         {
             std::map<std::string, Image> out;
-            const auto disc = games::disc(game), gh2 = games::disc("gh2");
-            if (!disc || !gh2)
+            const auto sc = scene(0u, "ui/gen/sel_venue.milo_ps2");
+            if (!sc)
                 return out;
-            const auto sc = scene(*disc, "ui/gen/sel_venue.milo_ps2");
-            const auto gh2Scene = game == "gh2" ? sc : scene(*gh2, "ui/gen/sel_venue.milo_ps2");
-            if (!sc || !gh2Scene)
-                return out;
-            // 1. The map, one picture down all its pages.
-            const auto field = fieldOf(*gh2Scene);
+            const auto field = fieldOf(*sc);
             const auto stripped = field ? stripOf(*sc, *field) : std::nullopt;
             if (!stripped)
                 return out;
@@ -1100,14 +1081,6 @@ namespace gh2::venue_posters
             return out;
         }
 
-        // Never destroyed: prepare's thread may outlive main's statics.
-        struct Made
-        {
-            std::mutex mutex;
-            std::map<std::string, std::map<std::string, std::shared_ptr<const TextureData>>> games; // under mutex
-        };
-        Made &s_made = *new Made;
-
         using Posters = std::map<std::string, std::shared_ptr<const TextureData>>;
 
         // A game's posters as made_cache keeps them: each its venue's name
@@ -1150,18 +1123,14 @@ namespace gh2::venue_posters
             return out;
         }
 
-        // Made from the disc the first run, read back from made_cache after.
-        const Posters &made(const std::string &game)
+        Posters loadPosters()
         {
-            const std::lock_guard lock(s_made.mutex);
-            if (const auto found = s_made.games.find(game); found != s_made.games.end())
-                return found->second;
-            const std::string kept = "posters_" + game;
+            constexpr const char *kept = "posters_gh2";
             if (const auto bytes = made_cache::read(kept))
                 if (auto posters = unpack(*bytes))
-                    return s_made.games[game] = std::move(*posters);
-            auto &out = s_made.games[game];
-            for (const auto &[venue, image] : mapPosters(game))
+                    return std::move(*posters);
+            Posters out;
+            for (const auto &[venue, image] : mapPosters())
             {
                 auto data = std::make_shared<TextureData>();
                 data->width = uint32_t(image.w);
@@ -1172,23 +1141,27 @@ namespace gh2::venue_posters
             made_cache::write(kept, pack(out));
             return out;
         }
+
+        // Initialization is synchronized with the first render. The detached
+        // preparation thread may outlive the main thread's static destructors.
+        const Posters &made()
+        {
+            static const Posters *const posters = new Posters(loadPosters());
+            return *posters;
+        }
     }
 
-    const std::vector<Venue> &venues(const std::string &game)
-    {
-        static const std::vector<Venue> none;
-        return game == "gh2" ? kGh2 : none;
-    }
+    const std::vector<Venue> &venues() { return kGh2; }
 
-    std::shared_ptr<const TextureData> poster(const std::string &game, const std::string &venue)
+    std::shared_ptr<const TextureData> poster(const std::string &venue)
     {
-        const auto &all = made(game);
+        const auto &all = made();
         const auto found = all.find(venue);
         return found != all.end() ? found->second : nullptr;
     }
 
     void prepare()
     {
-        std::thread([] { made("gh2"); }).detach();
+        std::thread([] { made(); }).detach();
     }
 }

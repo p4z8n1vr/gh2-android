@@ -27,7 +27,7 @@ namespace gh2::hub_scene
         constexpr const char *kMesh = "char_punk.mesh", *kMat = "char_punk.mat", *kTex = "char_punk.tex";
         constexpr const char *kGroup = "cs_icons.grp";
 
-        // A flat picture of each mounted game's venues, named for its game
+        // A flat picture of GH2's venues, named for its game
         // and venue (ghc_venue_<game>_<venue>.mesh, .mat and .tex), drawn
         // after the portrait.
         bool addVenues(milo::Dir &scene)
@@ -43,44 +43,41 @@ namespace gh2::hub_scene
             // (quickplay_setup.dta ghc_qp_show_venue).
             const poster_meshes::Mesh picture =
                 poster_meshes::quad(1.0f, float(venue_posters::kHeight) / float(venue_posters::kWidth), 1.0f, 0.0f);
+            std::vector<venue_posters::Venue> venues = venue_posters::venues();
+            venues.push_back({"unknown", nullptr, nullptr});
+            for (const venue_posters::Venue &v : venues)
             {
-                constexpr const char *game = "gh2";
-                std::vector<venue_posters::Venue> venues = venue_posters::venues(game);
-                venues.push_back({"unknown", nullptr, nullptr});
-                for (const venue_posters::Venue &v : venues)
-                {
-                    const char *venue = v.venue;
-                    // Its art read as its poster, made from the disc's art
-                    // the first time it is drawn; the art itself if that
-                    // cannot be.
-                    const textures::Source art = artOf(0u, v.art);
-                    textures::addEdit(textures::add(art),
-                                      [g = std::string(game), v = std::string(venue)](TextureData &data)
-                                      {
-                                          if (const auto made = venue_posters::poster(g, v))
-                                              data = *made;
-                                      });
-                    const std::string name = std::string("ghc_venue_") + game + "_" + venue;
-                    milo::Bytes ownMat = mat;
-                    if (!milo::replaceStr(ownMat, kTex, name + ".tex"))
-                        return false;
-                    // A portrait's Mat is ink, its colour black, at 17 in
-                    // Mat 27 (r g b): the venue's own.
-                    if (ownMat.size() >= 29u)
-                        for (size_t at : {17u, 21u, 25u})
-                        {
-                            const float one = 1.0f;
-                            std::memcpy(ownMat.data() + at, &one, 4u);
-                        }
-                    const auto ownMesh = poster_meshes::meshBody(mesh, kMat, picture, name + ".mesh", name + ".mat");
-                    if (!ownMesh)
-                        return false;
-                    milo::add(scene, "Tex", name + ".tex", poster_meshes::texOf(tex, art));
-                    milo::add(scene, "Mat", name + ".mat", std::move(ownMat));
-                    milo::add(scene, "Mesh", name + ".mesh", *ownMesh);
-                    if (milo::Bytes *group = milo::body(scene, "Group", kGroup))
-                        milo::addAfter(*group, kMesh, name + ".mesh");
-                }
+                const char *venue = v.venue;
+                // Its art read as its poster, made from the disc's art
+                // the first time it is drawn; the art itself if that
+                // cannot be.
+                const textures::Source art = artOf(0u, v.art);
+                textures::addEdit(textures::add(art),
+                                  [v = std::string(venue)](TextureData &data)
+                                  {
+                                      if (const auto made = venue_posters::poster(v))
+                                          data = *made;
+                                  });
+                const std::string name = std::string("ghc_venue_gh2_") + venue;
+                milo::Bytes ownMat = mat;
+                if (!milo::replaceStr(ownMat, kTex, name + ".tex"))
+                    return false;
+                // A portrait's Mat is ink, its colour black, at 17 in
+                // Mat 27 (r g b): the venue's own.
+                if (ownMat.size() >= 29u)
+                    for (size_t at : {17u, 21u, 25u})
+                    {
+                        const float one = 1.0f;
+                        std::memcpy(ownMat.data() + at, &one, 4u);
+                    }
+                const auto ownMesh = poster_meshes::meshBody(mesh, kMat, picture, name + ".mesh", name + ".mat");
+                if (!ownMesh)
+                    return false;
+                milo::add(scene, "Tex", name + ".tex", poster_meshes::texOf(tex, art));
+                milo::add(scene, "Mat", name + ".mat", std::move(ownMat));
+                milo::add(scene, "Mesh", name + ".mesh", *ownMesh);
+                if (milo::Bytes *group = milo::body(scene, "Group", kGroup))
+                    milo::addAfter(*group, kMesh, name + ".mesh");
             }
             return true;
         }
