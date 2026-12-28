@@ -55,10 +55,6 @@ namespace gh2::vector_fonts
     };
     std::optional<Glyph> glyph(std::string name, uint8_t code);
 
-    // Point (x, y), in the pack's pixels, is inside glyph layer `layer`, as
-    // mesh.frag tests it. Any thread.
-    bool inside(uint32_t layer, float x, float y);
-
     // Glyph layer `layer`'s coverage, 0 to 1, of each pixel of a sheet from
     // (x0, y0) to (x1, y1), rows in turn, with its glyph's cell at sheet
     // pixel (ox, oy) and a sheet pixel spanning (sx, sy) of the pack's: a

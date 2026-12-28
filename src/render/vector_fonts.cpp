@@ -520,23 +520,11 @@ namespace gh2::vector_fonts
 
     std::vector<float> coverage(uint32_t layer, int x0, int y0, int x1, int y1, float ox, float oy, float sx, float sy)
     {
-        constexpr int kSamples = 4; // a pixel's coverage from kSamples by kSamples points
-        std::vector<float> out;
-        out.reserve(static_cast<size_t>(std::max(x1 - x0, 0) * std::max(y1 - y0, 0)));
-        for (int y = y0; y < y1; ++y)
-            for (int x = x0; x < x1; ++x)
-            {
-                int hits = 0;
-                for (int j = 0; j < kSamples; ++j)
-                    for (int i = 0; i < kSamples; ++i)
-                        hits += inside(layer, (x - ox + (i + 0.5f) / kSamples) * sx - 0.5f, (y - oy + (j + 0.5f) / kSamples) * sy - 0.5f);
-                out.push_back(static_cast<float>(hits) / (kSamples * kSamples));
-            }
-        return out;
-    }
-
-    bool inside(uint32_t layer, float x, float y)
-    {
+        if (x1 <= x0 || y1 <= y0)
+            return {};
+        constexpr int kSamples = 4;
+        const size_t width = static_cast<size_t>(x1 - x0);
+        std::vector<float> out(width * static_cast<size_t>(y1 - y0));
         const std::vector<uint32_t> &vf = pack().glyphs;
         const auto f = [&vf](uint32_t i)
         {
@@ -545,25 +533,55 @@ namespace gh2::vector_fonts
             return v;
         };
         const uint32_t at = vf[0] + layer * 8u;
-        if (x < f(at) || y < f(at + 1u) || x > f(at + 2u) || y > f(at + 3u))
-            return false;
         const int bands = static_cast<int>(vf[at + 7u]);
-        const int b = std::clamp(static_cast<int>(std::floor((y - f(at + 4u)) / f(at + 5u))), 0, bands - 1);
-        const uint32_t band = vf[at + 6u] + static_cast<uint32_t>(b);
-        const uint32_t first = vf[vf[1] + band * 2u], count = vf[vf[1] + band * 2u + 1u];
-        bool in = false;
-        for (uint32_t i = 0; i < count; ++i)
+
+        // Every sample on a scanline sees the same outline crossings.
+        // Walk them from left to right, counting only those strictly to
+        // the right of each point, as in mesh.frag's even-odd test.
+        std::vector<float> samples;
+        samples.reserve(width * kSamples);
+        for (int x = x0; x < x1; ++x)
+            for (int i = 0; i < kSamples; ++i)
+                samples.push_back((x - ox + (i + 0.5f) / kSamples) * sx - 0.5f);
+        const auto begin = std::lower_bound(samples.begin(), samples.end(), f(at));
+        const auto end = std::upper_bound(begin, samples.end(), f(at + 2u));
+        std::vector<float> crossings;
+        for (int row = y0; row < y1; ++row)
         {
-            // Two words, each two i16 coordinates in 1/32 pixels (mesh.frag's vectorLine).
-            const uint32_t a = vf[vf[2] + (first + i) * 2u], c = vf[vf[2] + (first + i) * 2u + 1u];
-            const float x0 = static_cast<float>(static_cast<int16_t>(a & 0xffffu)) / 32.0f;
-            const float y0 = static_cast<float>(static_cast<int16_t>(a >> 16)) / 32.0f;
-            const float x1 = static_cast<float>(static_cast<int16_t>(c & 0xffffu)) / 32.0f;
-            const float y1 = static_cast<float>(static_cast<int16_t>(c >> 16)) / 32.0f;
-            if ((y0 > y) != (y1 > y) && x < x0 + (y - y0) * (x1 - x0) / (y1 - y0))
-                in = !in;
+            float *pixels = out.data() + static_cast<size_t>(row - y0) * width;
+            for (int j = 0; j < kSamples; ++j)
+            {
+                const float y = (row - oy + (j + 0.5f) / kSamples) * sy - 0.5f;
+                if (y < f(at + 1u) || y > f(at + 3u))
+                    continue;
+                crossings.clear();
+                const int b = std::clamp(static_cast<int>(std::floor((y - f(at + 4u)) / f(at + 5u))), 0, bands - 1);
+                const uint32_t band = vf[at + 6u] + static_cast<uint32_t>(b);
+                const uint32_t first = vf[vf[1] + band * 2u], count = vf[vf[1] + band * 2u + 1u];
+                for (uint32_t i = 0; i < count; ++i)
+                {
+                    // Two words, each two i16 coordinates in 1/32 pixels (mesh.frag's vectorLine).
+                    const uint32_t a = vf[vf[2] + (first + i) * 2u], c = vf[vf[2] + (first + i) * 2u + 1u];
+                    const float ax = static_cast<float>(static_cast<int16_t>(a & 0xffffu)) / 32.0f;
+                    const float ay = static_cast<float>(static_cast<int16_t>(a >> 16)) / 32.0f;
+                    const float bx = static_cast<float>(static_cast<int16_t>(c & 0xffffu)) / 32.0f;
+                    const float by = static_cast<float>(static_cast<int16_t>(c >> 16)) / 32.0f;
+                    if ((ay > y) != (by > y))
+                        crossings.push_back(ax + (y - ay) * (bx - ax) / (by - ay));
+                }
+                std::sort(crossings.begin(), crossings.end());
+                auto sample = begin;
+                for (size_t i = 0; i < crossings.size(); ++i)
+                {
+                    const auto next = std::lower_bound(sample, end, crossings[i]);
+                    if ((crossings.size() - i) & 1u)
+                        for (auto p = sample; p != next; ++p)
+                            pixels[(p - samples.begin()) / kSamples] += 1.0f / (kSamples * kSamples);
+                    sample = next;
+                }
+            }
         }
-        return in;
+        return out;
     }
 
     void tablesSince(size_t known, std::vector<std::vector<uint32_t>> &out)
