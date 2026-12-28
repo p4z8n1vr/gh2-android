@@ -92,7 +92,7 @@ namespace gh2
                 out[3].v[c] += (eye[k] - w[12 + k]) * m[k][c];
         // w: what the normal is scaled back by, the matrix's own scale,
         // where the position keeps it (a guitar drawn at 5 times its
-        // size reflects wildly otherwise, gh1/screens.cpp's store).
+        // size reflects wildly otherwise).
         const float length = std::sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
         out[3].v[3] = length > 1e-6f ? 1.0f / length : 1.0f;
     }

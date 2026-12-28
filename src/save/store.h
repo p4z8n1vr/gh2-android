@@ -11,7 +11,7 @@
 
 namespace gh2::save
 {
-    // GH Classic's own section, no game's: [classic] campaign = gh80s.
+    // The active campaign is saved in [classic] as campaign = gh2.
     constexpr const char *kOwnSection = "classic";
 
     struct Section

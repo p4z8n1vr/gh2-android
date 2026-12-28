@@ -6,7 +6,7 @@
 // takes one fret by the highest held alone, so a lower one held beside it
 // passes (Swing, 0x24d518); an open chord's is matched as a chord's is, by
 // every fret held, strummed (Swing), fretted late (TryToFinishSwing) or
-// hammered on (TryToHopo), under either note engine. Drawn by
+// hammered on (TryToHopo). Drawn by
 // highway/extended/guitar/open_gems, its frets over an open's bar.
 
 #include "addresses.h"

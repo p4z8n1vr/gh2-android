@@ -48,14 +48,13 @@ This port builds on [GHClassic](https://github.com/noahbaxter/GHClassic) by Noah
 - [AdrenoTools](https://github.com/bylaws/libadrenotools) for optional Vulkan driver loading
 - [PS2Recomp](https://github.com/ran-j/PS2Recomp) ([fork](https://github.com/noahbaxter/PS2Recomp/tree/ghrecomp))
 - [luisfelipe1004](https://github.com/luisfelipe1004): [performance patches](https://github.com/noahbaxter/GHClassic/compare/a04cdbfc...d3485bef) for steady frame pacing
-- Project Deluge: debug builds of GH1, GH2 and Rocks the 80s that the function names come from, matched onto the retail executable
+- Project Deluge for the debug builds used to identify functions in the Guitar Hero II retail executable
 - [MiloHax](https://github.com/hmxmilohax): those builds collected ([milo-executable-library](https://github.com/hmxmilohax/milo-executable-library)), menu script references ([milo-script-library](https://github.com/hmxmilohax/milo-script-library)), and [gh2-calibration-fix](https://github.com/hmxmilohax/gh2-calibration-fix)
 - [PCSX2](https://github.com/PCSX2/pcsx2) and [psx-spx](https://psx-spx.consoledev.net/): SPU2 reference code/reverb coefficients
 - [ps2tek](https://github.com/PSI-Rockin/ps2tek): PS2 hardware reference
 - [ps2sdk](https://github.com/ps2dev/ps2sdk) and mymc: memory card format, sound library names
 - [libchdr](https://github.com/rtissera/libchdr): reading `.chd` disc images
 - [Redump](http://redump.org/): disc hashes the images are checked against
-- ["Silent Hill 3 Ps2 Game cover"](https://skfb.ly/oR9ZT) by eyewideasca, [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/): the campaign picker's game case
 - [Staszek Szybki Jest](https://commons.wikimedia.org/wiki/File:Simple_gold_crown.svg) on Wikimedia Commons: the full combo crown (public domain)
 
 ## License

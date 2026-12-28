@@ -80,7 +80,7 @@ namespace gh2::look
             // when only one scene has it. One the 360 gave a picture, asked
             // for without it, is the PS2's Mat of that name: its guitar
             // beside the 360's guitarist, drawn as the PS2 shades it. The
-            // board is the 360's whatever fretboard is on it, GH1's too, as
+            // board is the 360's whatever fretboard is on it, as
             // the 360's track puts each on the one Mat.
             auto byDiffuse = byMat->second.find(diffuse);
             if (byDiffuse == byMat->second.end() && byMat->second.size() == 1u &&

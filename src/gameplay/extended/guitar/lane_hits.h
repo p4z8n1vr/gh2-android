@@ -1,7 +1,7 @@
 #pragma once
 
 // A custom chart's trill and tremolo lanes (custom/chart.h) judged as YARG
-// judges them (BaseEngine.Generic, GuitarEngine), under either note engine:
+// judges them (BaseEngine.Generic, GuitarEngine):
 // a lane's note gone by unplayed is hit for the player while they played
 // the lane in the last 160 ms, its first note excepted, which they hit
 // themselves. Playing it is a strum or a fret pressed with the lane's

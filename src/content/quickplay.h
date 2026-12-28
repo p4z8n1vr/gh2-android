@@ -1,7 +1,7 @@
 #pragma once
 
-// Quickplay across games (ui/dta/quickplay_pickers.dta): a song played as
-// its own game's, or with the guitarist, guitar and venue picked.
+// Quickplay (ui/dta/quickplay_pickers.dta) uses the song defaults or
+// the player's choice of guitarist, guitar and venue.
 //
 //   {quickplay song_defaults}        TRUE while a song plays as its own game's
 //                                    guitarist and venue, none picked
@@ -19,10 +19,10 @@
 //   {quickplay picked <what>}        TRUE once one has been picked
 //   {quickplay look <character> [<outfit>]}  the outfit last looked at on
 //                                    that character in quickplay's picker
-//   {quickplay in_song_ui [<venue|gh1|gh2|gh80s>]}  whose screens around a
+//   {quickplay in_song_ui [<venue|gh2>]}  whose screens around a
 //                                    song and highway outside a career, kept in
 //                                    settings.ini (content/campaigns.h)
-//   {quickplay menu_music [<theme|gh1|gh2|gh80s|all>]}  whose menu loops
+//   {quickplay menu_music [<theme|gh2|all>]}  whose menu loops
 //                                    outside a career, from the next change
 //                                    of menus (content/campaigns.h)
 //   {quickplay menu_music_order [<playlist|loop|shuffle>]}  and how they

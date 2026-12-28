@@ -6,7 +6,7 @@
 //   [profile 1 best]
 //   version = 1
 //   gh2.shoutatthedevil.gh2.guitar.expert.guitar = 123456 5 98 412 0
-//   custom.3f9a12c4d5e6f708.gh1.bass.hard.gamepad = ...
+//   custom.3f9a12c4d5e6f708.gh2.bass.hard.gamepad = ...
 //
 // the song (its game's and name, or a custom chart's hash), engine, part,
 // difficulty and controller (guitar or gamepad, a keyboard a guitar), and

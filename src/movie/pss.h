@@ -5,7 +5,6 @@
 // GH2 movie carries the same audio: each 0xBD payload opens with 4 bytes
 // (ffa00000), the first then holds a Sony "SShd" header (PCM16LE, 48000 Hz,
 // 2 channels, 0x200-byte interleave) and an "SSbd" header before samples.
-// GH1's intro (videos/ghintro.pss) is the same at 44100 Hz.
 
 #include <cstddef>
 #include <cstdint>
@@ -35,7 +34,7 @@ namespace gh2::movie
     {
     public:
         // One 0xBD payload; `each` gets whole stereo frames as they complete.
-        // False when the header is not the PCM GH1's and GH2's movies use.
+        // False when the header is not the PCM format used by GH2.
         bool feed(const uint8_t *data, size_t size, const std::function<void(const int16_t *, size_t)> &each);
 
         // The header's rate, 48000 or 44100; 0 before the header.

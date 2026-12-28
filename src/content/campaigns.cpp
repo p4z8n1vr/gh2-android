@@ -75,9 +75,7 @@ namespace gh2::campaigns
         const std::vector<const char *> kVenueFiles = {"world/", "venues/"};
         // The in-song look lends the screens around the song: loading before
         // and after, pause and its settings, lose, the results and the high
-        // scores. Their scenes as its scripts name them, and the
-        // pieces beside them: the 80s' pause art is pause_lose_tex, its
-        // loading words loading_word, and the results' photo picture_endgame.
+        // scores. Include the scenes and their supporting assets.
         const std::set<std::string> kSongPanels = {
             "loading_panel",          "loading_screen",           "practice_loading_screen",
             "meta_loading_panel",     "meta_loading_screen",      "pause_panel",
@@ -419,11 +417,8 @@ namespace gh2::campaigns
 
         std::optional<size_t> indexOf(const std::string &game);
 
-        // Outside a career, the game whose screens around a song and highway
-        // (gems, strikeline and HUD, all but its surface, which is the
-        // guitarist's) it has (in_song_ui): the venue's, or one game's where
-        // it is there. In a career, the active one's, whatever note engine
-        // judges.
+        // Select the in-song screens, gems, strikeline and HUD. The
+        // guitarist supplies the fretboard surface.
         size_t lookFor(uint8_t *rdram, size_t venue)
         {
             static const char *const kGames[] = {"", "gh2"};
@@ -535,9 +530,7 @@ namespace gh2::campaigns
             return loops;
         }
 
-        // The menus' music outside a career (menu_music): the menus' game's,
-        // one game's, or every game's loops, the menus' game's first and all
-        // streamed, as GH1's are. In a career, the career's own.
+        // Career uses its own menu music. Other modes follow menu_music.
         void musicFrom(const script::Call &call)
         {
             static const char *const kGames[] = {"", "gh2"};
@@ -733,8 +726,7 @@ namespace gh2::campaigns
             return nullptr;
         }
 
-        // The active game's own, read off its disc: punk1 and rockabill1 in
-        // GH2, goth2 the second in the 80s.
+        // Read GH2's default characters (punk1 and rockabill1) from the disc.
         std::string defaultCharacter(bool second)
         {
             static std::map<std::pair<size_t, bool>, std::string> s_found;
@@ -794,8 +786,7 @@ namespace gh2::campaigns
         // and their outfits, its guitars and their finishes.
         struct Guitar
         {
-            // (as <guitar>) names the game disc's guitar this one is a model
-            // of, where the two are named apart (gh1/career.cpp).
+            // (as <guitar>) maps a model to the guitar key used on disc.
             std::string key, type, as;
             std::vector<std::array<std::string, 3>> skins; // key, outfit, mat
 
@@ -1287,7 +1278,7 @@ namespace gh2::campaigns
         // VideoProvider keeps the config's (store (video ...)) it found as it
         // was made (0x11b0c8, at +0x3c), the boot's game's: a video looked up
         // (GetVideoData, 0x11b350) in the menus' game's store, as kept
-        // (build), whose files menusFrom lends: GH1's bonus videos too.
+        // (build), whose files menusFrom lends.
         struct VideoTag;
         void onGetVideoData(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {

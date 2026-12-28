@@ -14,7 +14,7 @@
 // Only with the frustum_cull setting, which is off: the cull saves the PS2
 // drawing and can only take from the picture. GH2's career ending has it
 // regardless, the 360's too: nothing else stops drawing the guitarist the
-// saucer takes. GH1's does not, whose rising camera would lose its band.
+// saucer takes.
 
 #include "render/native_cull.h"
 

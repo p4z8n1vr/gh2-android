@@ -116,9 +116,7 @@ namespace gh2::setlists
         // The selected setlist when the provider fills quickplay's list
         // (its +0x30, set_quickplay, is also set for practice and
         // multiplayer), in quickplay, Face-Off and Pro Face-Off
-        // (ui/dta/multiplayer.dta) and practice; co-op's is its own career's. The game
-        // played's too: GH2's own list reads the Campaign, which holds only
-        // the careers of the note engine judging.
+        // (ui/dta/multiplayer.dta) and practice. Co-op uses its career list.
         const Setlist *ours(uint8_t *rdram, uint32_t provider)
         {
             if (load<uint32_t>(rdram, provider + 0x30u) == 0u)
@@ -157,8 +155,7 @@ namespace gh2::setlists
 
         // A setlist's tiers' rows, as Campaign::GetQuickplaySongs
         // (0x12db78): the first two tiers, and every song a band has
-        // unlocked in the game's career on any difficulty, under either
-        // note engine, as the save's sections say: its later tiers, its
+        // unlocked in Career on any difficulty. The save records later tiers,
         // encores (each venue's last song, CampaignState::GetEncoreForVenue
         // 0x132ce0) and the store songs bought. All access (+0x80, the
         // unlock-all cheat) opens every one. A game with no career yet has

@@ -127,8 +127,7 @@ namespace gh2::gh2x
 
         // Rev 28 on both discs; the 360's has no strips. The PS2's goes on
         // with one block a face group: strip count and, unless none, index
-        // total, each strip's end and the indices. One strip a triangle, as
-        // GH1's are made (gh1/scene.cpp).
+        // total, each strip's end and the indices. Use one strip per triangle.
         std::optional<Bytes> mesh(const Bytes &body)
         {
             Reader r{body};

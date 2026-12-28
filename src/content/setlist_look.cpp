@@ -92,8 +92,6 @@ namespace gh2::setlist_look
         constexpr const char *kObjects = "ui/gen/ui_objects.dtb";
         auto scene = scene::loadScene(0u, kOwnScene);
         const auto lst = scene ? milo::find(*scene, "ss_song.lst") : std::nullopt;
-        // As the game gets it: with GH1's list type, where that has
-        // been added (gh1/menus.cpp).
         const auto objects = ark::readFile(kObjects);
         auto root = objects ? dtb::raw(*objects) : std::nullopt;
         auto *types = root ? const_cast<dtb::Node *>(dtb::find(*root, "UIList")) : nullptr;

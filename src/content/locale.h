@@ -1,15 +1,7 @@
 #pragma once
 
-// Text beyond the locale's own, for tokens the host adds, and each game's
-// text where it belongs outside a career.
-//
-// Every game's table names the same things by the same tokens: the 80s'
-// "fest" is its Rock for Safety Tour where GH2's is the Vans Warped Tour, and
-// GH1's rooms and guitarists are under GH2's venues' and characters' names.
-// Outside a career the table is GH2's, and a token whose text another game
-// has its own of takes its owner's: a venue's name its venue's game's, a
-// character's name and blurbs its outfit's game's, the rest its screen's
-// (the theme's menus, the in-song look's screens around a song).
+// Extra tokens and expressions for GH2 menus. Venue names, character
+// names and screen text can each use their own locale table.
 
 #include "addresses.h"
 

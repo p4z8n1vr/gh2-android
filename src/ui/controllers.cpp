@@ -373,10 +373,8 @@ namespace gh2
             return "paint";
         }
 
-        // Whether the tutorial's guitar is the 360's X-plorer art: its menu
-        // art on (gh2x/textures.h) over GH2's own scene, not that of `game`,
-        // whose career is played, when its disc has its own (the 80s' SG).
-        // A theme's menus leave this scene GH2's.
+        // The X-plorer art replaces the guitar in GH2's tutorial scene
+        // when HD menu art is available and enabled.
         bool explorer(const std::string &game)
         {
             if (!games::disc("gh2x") || !settings::hd(settings::kLookUiArt))

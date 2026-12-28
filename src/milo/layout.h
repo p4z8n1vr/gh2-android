@@ -2,9 +2,7 @@
 
 #include <cstdint>
 
-// Where Milo keeps its renderer objects' fields, read from GH2 retail. These
-// describe the engine rather than one executable (GH2 and 80s share it), so
-// they live apart from the per-executable function addresses.
+// Milo renderer field offsets from the retail GH2 executable.
 namespace milo
 {
     // Rnd, the renderer. PsRnd::SwapBuffers clears with the clear colour

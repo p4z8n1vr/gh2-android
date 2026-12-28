@@ -179,8 +179,7 @@ namespace gh2
                 }
             }
 
-            // Frames at the soundtrack's rate into the ring, at the device's:
-            // GH1's intro is 44.1 kHz, through SDL's resampler.
+            // SDL resamples the soundtrack to the device rate.
             void deliver(const int16_t *frames, size_t count)
             {
                 if (m_audio.rate() == kAudioRate)

@@ -222,7 +222,7 @@ namespace gh2
                 else
                 {
                     // A crowd member drawn whole is a Character of its own,
-                    // named crowd_ (gh1/venues.cpp, crowd).
+                    // identified by the crowd prefix.
                     const uint32_t object = load<uint32_t>(rdram, mesh);
                     const uint32_t dir = object != 0u ? load<uint32_t>(rdram, object + milo::object::kDir) : 0u;
                     draw.crowd = dir != 0u && objectName(rdram, dir).rfind("crowd", 0) == 0;

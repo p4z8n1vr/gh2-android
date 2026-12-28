@@ -84,7 +84,7 @@ namespace gh2
             return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
         }
 
-        // A Transform as the rig's Xfm (gh1/rig.h), where a * b is a and then
+        // A Transform as the rig's Xfm (milo/scene.h), where a * b is a and then
         // b: in memory its rows are at +0, +0x10 and +0x20, and its position
         // at +0x30.
         using scene::Xfm;

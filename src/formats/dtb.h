@@ -1,7 +1,6 @@
 #pragma once
 
-// Compiled scripts (.dtb) from any of the discs, read on the host. GH1, GH2
-// and 80s write them alike.
+// Compiled GH2 scripts (.dtb) read on the host.
 
 #include "milo/milo.h"
 

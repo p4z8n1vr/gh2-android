@@ -1,5 +1,5 @@
 // star_power_overlap: a star phrase completed during star power is
-// captured as one outside it is, under either note engine. Retail's StarPower::Hit (0x11e2b8) reads
+// captured as one outside it is. Retail's StarPower::Hit (0x11e2b8) reads
 // mUsing (+0x2c) at 0x11e30c and, while using, treats a phrase's gem as the
 // phrase missed (EnterMissedState, 0x11e7c8). With mUsing read as off for
 // the call, the phrase's gems are tracked, its last gem adds the phrase's

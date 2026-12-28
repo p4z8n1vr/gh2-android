@@ -29,11 +29,6 @@
 // game's Rand: none again until all have played, and none within three of
 // its last play, across a reshuffle too. PickLoopIndex only steered clear
 // of the last three, fine for one pick per visit but not for playing on.
-//
-// Playing on, the next loop must be of the playing one's rate: the jump
-// keeps the first file's header. GH1's are 44100 Hz, GH2's and the 80s'
-// 22050, so with every game's loops (menu_music all) a run stays with its
-// rate, and the next visit to the menus can start one of the other.
 
 #include "ui/meta_music.h"
 

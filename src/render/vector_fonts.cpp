@@ -230,7 +230,7 @@ namespace gh2::vector_fonts
         // from the sheet's own ink, each letter's and digit's inked box
         // against its glyph's bounds, least squares with outliers dropped once,
         // so a disc whose sheet frames its glyphs otherwise than the one
-        // traced (GH1's rokk sits lower in its cells, the PS2's dyingmarker
+        // traced (the PS2's dyingmarker
         // is drawn larger) has them over its own art. Then each measured
         // character nudged onto its own ink, by what the fit leaves its box
         // off by, up to kNudge of the sheet's pixels: a sheet drawn by hand

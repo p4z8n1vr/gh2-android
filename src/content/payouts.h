@@ -1,9 +1,6 @@
 #pragma once
 
-// A career's cash, made to buy its store. The discs' stores cost what their
-// careers pay to the dollar, so anything added to one could not be bought,
-// and GH1's, priced for a wallet to each difficulty, is paid three times
-// over by GH2's one wallet to a band.
+// Keep the entire GH2 store affordable when items are added to it.
 //
 // A game's cash table (config/campaign.dta's (cash ...)) is scaled so that
 // every career song at five stars and every venue passed, on all four
