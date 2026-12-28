@@ -123,6 +123,13 @@
          (script {dialog set_message format_card} {memcard format $this})}
    )
 }
+; Both new and existing bands enter GH2 career mode before difficulty
+; selection, so Quickplay's unlock-all setting does not affect the tour.
+{func ghc_prepare_career
+   {set $ghc_switch gh2}
+   {set $ghc_switch_next sel_difficulty_screen}
+   {set $ghc_switch_as career}
+}
 ; To $ghc_switch's menus outside a career, or with $ghc_switch_as career
 ; into its career, then on to $ghc_switch_next.
 {set $ghc_switch_as menus}
@@ -173,14 +180,14 @@
       (SELECT_START_MSG
          {do
             ($index {{ui focus_panel} get button_idx})
-            ($next sel_difficulty_screen)
+            {ghc_prepare_career}
             {campaign set_profile_slot $index}
             {if_else {! {campaign is_empty_profile $index}}
-               {ui goto_screen $next}
+               {ui goto_screen ghc_switch_screen}
                {do
                   {nameprof_screen set profile_slot $index}
                   {nameprof_screen set back_screen chooseprof_screen}
-                  {nameprof_screen set next_screen $next}
+                  {nameprof_screen set next_screen ghc_switch_screen}
                   {nameprof_screen set is_editing FALSE}
                   {ui goto_screen nameprof_screen}
                }
@@ -219,8 +226,7 @@
       )
    )
 }
-; The difficulty screen, as the game's own (career.dta) but that back leads
-; to the campaigns.
+; Back from difficulty selection returns to the band list.
 {retype sel_difficulty_screen
    (
       (panels meta sel_diff_career_panel helpbar char_single)
