@@ -294,7 +294,6 @@ namespace gh2
         uint32_t songProviderMat;         // (UIListMesh *, int row, int slot) const
         uint32_t dynamicCast;             // __dynamic_cast
         uint32_t campaignDataGetVenueForSong;
-        uint32_t addLoadChar; // (list<Character *> &, const char *object, const char *character)
         uint32_t worldCrowdBuildBillboard; // (Character *, float)
         uint32_t songsInsertOverflow;     // vector<DataArray *>::_M_insert_overflow
         uint32_t headersInsertOverflow;   // vector<SongHeader>::_M_insert_overflow_aux
@@ -666,7 +665,6 @@ namespace gh2
         .songProviderMat = 0x117870u,
         .dynamicCast = 0x101ec0u,
         .campaignDataGetVenueForSong = 0x1312a0u,
-        .addLoadChar = 0x128778u,
         .worldCrowdBuildBillboard = 0x26bba0u,
         .songsInsertOverflow = 0x3177e0u,
         .headersInsertOverflow = 0x3175d8u,

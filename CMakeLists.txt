@@ -144,7 +144,6 @@ set(GHC_GAME_SOURCES
     src/lefty_guitarist.cpp
     src/script.cpp
     src/worker.cpp
-    src/content/band.cpp
     src/content/campaigns.cpp
     src/content/card.cpp
     src/content/crowd_presence.cpp

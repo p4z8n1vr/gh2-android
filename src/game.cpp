@@ -2,7 +2,6 @@
 
 #include "addresses.h"
 #include "disc/ark.h"
-#include "content/band.h"
 #include "content/encores.h"
 #include "content/quickplay.h"
 #include "content/games.h"
@@ -108,7 +107,6 @@ namespace
         gh2::song_speed::install(runtime, gh2::kSlus21447);
         gh2::practice_sounds::install(runtime, gh2::kSlus21447);
         gh2::installHiddenGuitars();
-        gh2::band::install(runtime, gh2::kSlus21447);
         gh2::quickplay::install(runtime, gh2::kSlus21447);
         gh2::installNullRnd(runtime, gh2::kSlus21447);
         gh2::installNativeRnd(runtime, gh2::kSlus21447);
