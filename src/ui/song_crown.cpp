@@ -166,19 +166,16 @@ namespace gh2
                         addSlot(*types, "song2");
                         file = dtb::write(*root);
                     });
-        // Every disc's: an 80s career's lists are its own scenes, of GH2's
-        // types.
-        for (size_t disc = 0u; disc < ark::discs(); ++disc)
-            for (const std::string path : {"ui/gen/list_song.milo_ps2", "ui/gen/list_song2.milo_ps2"})
-                if (!ark::paths(disc, path).empty())
-                    ark::addFix(disc, path, [path](std::vector<uint8_t> &file)
-                                {
-                                    auto scene = milo::read(file);
-                                    if (!scene)
-                                        return;
-                                    addCrown(*scene, path);
-                                    file = milo::write(*scene);
-                                });
+        for (const std::string path : {"ui/gen/list_song.milo_ps2", "ui/gen/list_song2.milo_ps2"})
+            if (!ark::paths(0u, path).empty())
+                ark::addFix(0u, path, [path](std::vector<uint8_t> &file)
+                            {
+                                auto scene = milo::read(file);
+                                if (!scene)
+                                    return;
+                                addCrown(*scene, path);
+                                file = milo::write(*scene);
+                            });
         s_mat = runtime.lookupFunction(addresses.songProviderMat);
         runtime.replaceFunction(addresses.songProviderMat, &mat);
     }
