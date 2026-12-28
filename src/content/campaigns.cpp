@@ -2,7 +2,6 @@
 
 #include "content/locale.h"
 #include "content/outfits.h"
-#include "content/setlists.h"
 #include "content/song_speed.h"
 #include "disc/ark.h"
 #include "formats/dtb.h"
@@ -752,26 +751,6 @@ namespace gh2::campaigns
             return s_found[{s_active, second}] = outfit ? outfit->text : "punk1";
         }
 
-        // How far band `slot` is through `game`'s career, 0 to 100: each
-        // career song a quarter for every difficulty up to the hardest it was
-        // passed on, so expert done is 100 whatever was played under it.
-        int progress(const std::string &game, int slot)
-        {
-            const std::vector<std::string> career = setlists::careerSongs(game);
-            if (career.empty())
-                return 0;
-            const auto passed = save::passedSongs(game, slot);
-            size_t quarters = 0u;
-            for (const std::string &song : career)
-                for (size_t d = passed.size(); d > 0u; --d)
-                    if (passed[d - 1u].count(song))
-                    {
-                        quarters += d;
-                        break;
-                    }
-            return static_cast<int>(25u * quarters / career.size());
-        }
-
         // A song finished as a full combo, from a player's longest streak,
         // gems hit, gems passed and percent hit at `at` on: every gem hit in
         // one streak. The percent is of the song's every gem, so a song cut
@@ -780,21 +759,6 @@ namespace gh2::campaigns
         {
             const auto longest = call.number(at), hit = call.number(at + 1), passed = call.number(at + 2);
             return hit > 0 && passed == 0 && longest == hit && call.number(at + 3) == 100;
-        }
-
-        // Its expert full combos (save::fullComboSongs) as a share of every
-        // song, career and bonus, 0 to 100.
-        int fullCombos(const std::string &game, int slot)
-        {
-            const std::set<std::string> combos = save::fullComboSongs(game, slot).back();
-            size_t count = 0u, all = 0u;
-            for (const std::vector<std::string> &songs : {setlists::careerSongs(game), setlists::bonusSongs(game)})
-                for (const std::string &song : songs)
-                {
-                    count += combos.count(song);
-                    ++all;
-                }
-            return all == 0u ? 0 : static_cast<int>(count * 100u / all);
         }
 
         // What `game`'s store sells, each by its price (0 where it names
@@ -956,21 +920,6 @@ namespace gh2::campaigns
             if (op == "first_character" || op == "second_character")
                 return {script::symbol(call.rdram, call.ctx, call.runtime, defaultCharacter(op == "second_character")),
                         script::kSymbol};
-            if (op == "progress")
-            {
-                // The career being played as it stands, not as last saved.
-                if (call.symbol(2) == active())
-                    save::leaveGame(call.rdram, call.ctx, call.runtime);
-                return {static_cast<uint32_t>(progress(call.symbol(2), static_cast<int>(call.number(3)))),
-                        script::kInt};
-            }
-            if (op == "full_combos")
-            {
-                if (call.symbol(2) == active())
-                    save::leaveGame(call.rdram, call.ctx, call.runtime);
-                return {static_cast<uint32_t>(fullCombos(call.symbol(2), static_cast<int>(call.number(3)))),
-                        script::kInt};
-            }
             // From onFinishSong: band, difficulty, song, then player 0's
             // numbers as fullCombo takes them.
             if (op == "finished")
@@ -997,8 +946,6 @@ namespace gh2::campaigns
             // band or in quickplay (save::hasFullCombo).
             if (op == "full_combo")
                 return {save::hasFullCombo(call.symbol(2), static_cast<int>(call.number(3))) ? 1u : 0u, script::kInt};
-            if (op == "count")
-                return {static_cast<uint32_t>(s_campaigns.size()), script::kInt};
             if (op == "venues")
             {
                 const auto index = indexOf(call.symbol(2));
@@ -1112,9 +1059,8 @@ namespace gh2::campaigns
                 const bool on = campaign != 0u && load<uint32_t>(call.rdram, campaign + kAllAccess) != 0u;
                 return {on && !s_unlocked ? 1u : 0u, script::kInt};
             }
-            std::cerr << "[campaign] usage: {campaigns active|live|count}, {campaigns has <game>}, "
+            std::cerr << "[campaign] usage: {campaigns active|live}, {campaigns has <game>}, "
                          "{campaigns switch <game> [<screen> [career|menus]]}, "
-                         "{campaigns progress <game> <band>}, {campaigns full_combos <game> <band>}, "
                          "{campaigns unlock_all [<on>]}, {campaigns full_combo <song> <difficulty>}"
                       << std::endl;
             return {};
@@ -1382,11 +1328,6 @@ namespace gh2::campaigns
     const std::string &active()
     {
         return s_campaigns[s_active].game;
-    }
-
-    bool career()
-    {
-        return s_career;
     }
 
     std::vector<std::string> games()

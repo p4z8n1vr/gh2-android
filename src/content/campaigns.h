@@ -1,91 +1,13 @@
 #pragma once
 
-// A campaign is one game played as itself inside the running game: its files
-// answer first, its campaign, store and characters are the config's, its
-// screens run its own scripts, and its career saves under its own name. gh2,
-// the game disc alone, is always one; a game adds its own as a layer to
-// stand in front (disc/ark.h): its disc, where that is GH2's code over its
-// own files (gh80s/install.cpp), or files made in GH2's form over the game
-// disc's (gh2x/install.cpp).
+// GH2 loads campaign data and UI scripts from the archive layer in front.
+// Screen transitions run pending changes at the next UI poll, when no
+// script is running. Career mode uses the band's earned unlocks. Outside
+// a career, Quickplay can also use the unlock-all setting.
 //
-// A switch happens between screens, with no panel up (campaigns.dta's
-// ghc_switch_screen), and is retail's own parts run again. What a campaign's
-// files give is read the first time it is switched to and kept, and each
-// switch takes a copy:
-//
-//   files     the campaign's layer searched first (disc/ark.h)
-//   config    the root config's arrays that differ by game laid over the
-//             live tree's in place: the game keeps pointers into it
-//             (VideoProvider's constructor, 0x11b0c8, holds store's video),
-//             so an array there stays the object it was
-//   scripts   each {new Class name ...} in ui/ui.dta's (init ...) handed to
-//             the object of that name by its virtual SetTypeDef, as DataNew
-//             (0x2b4c40) hands it to a new one
-//   strings   the Locale's table, as Locale::Init (0x2cb798) builds it
-//             (content/locale.h)
-//   campaign  ~Campaign (0x12d0c0) and Campaign() (0x12cf00) where it stands,
-//             as MetaPanel's constructor (0x134178) makes it, then that
-//             game's career out of the save (save/save.h)
-//
-// The screens either side fade as any do, and the next one's scenes load in
-// the frame of the switch.
-//
-// Only a career is all one game's. Outside one GH2's campaign is active, with
-// every game's content beside it, and the menus are the theme's: the main
-// menu's screens and those it opens on its own, their scenes and their music
-// (menusFrom), over GH2's. Quickplay, multiplayer and practice are the same
-// whatever the theme. Going into a career is a switch to its game, menus
-// and all; going back to the main menu is one to GH2's with the theme's
-// menus; a change of theme is the menus alone.
-//
-//   {campaigns active}         whose menus are up: the career's game in one,
-//                              else the theme
-//   {campaigns live}           the active campaign's game: GH2 outside a career
-//   {campaigns count}          how many there are
-//   {campaigns has <game>}     TRUE if that game has a campaign
-//   {campaigns switch <game> [<screen> [career]]}  to that game's menus
-//                              outside a career, or with career into its
-//                              career, under the note engine picked
-//                              (note_engine.h), at the next UI poll once no
-//                              script is running, then to that screen; TRUE
-//                              unless there is nothing to change or no such
-//                              game. Either way that game becomes the theme.
-//                              A career left for main_screen goes back to
-//                              its menus outside it on its own.
-//   {campaigns first_character}   the first player's default outfit there
-//   {campaigns second_character}  the second player's default outfit there
-//   {campaigns owns <game> <item>}  TRUE if that game's item is there to use
-//                              outside its own career: one its store does not
-//                              sell, or one some band has bought in its career
-//   {campaigns progress <game> <band> [<engine>]}  how far that band (from 0)
-//                              is through that game's career under that
-//                              engine, or any: easy's career songs passed
-//                              up to 25, medium's from 25 to 50, hard's to
-//                              75, expert's to 100, the best of them
-//   {campaigns full_combos <game> <band> [<engine>]}  the share of that
-//                              game's songs, career and bonus, the band has
-//                              full combo'd on expert, 0 to 100
-//                              (save::fullComboSongs)
-//   {campaigns venues <game>}  that game's venues, as its config lists them
-//   {campaigns venue_open <game> <venue>}  TRUE if a song may play there
-//                              outside its career: its first, or one a band
-//                              has unlocked in that game's career
-//   {campaigns venues_from <game>}  the songs from here on play in that
-//                              game's venues: its world files and its venues'
-//                              scripts, until another or the game played's
-//                              own are asked for, or a switch. Outside a
-//                              career the screens around a song, its highway
-//                              (gems, strikeline and HUD) and the loading
-//                              tips are in_song_ui's game's, the venue's by
-//                              default (settings.h); in one, its own, under
-//                              either note engine
-//   {campaigns venue_game}     whose venues those are
-//   {campaigns highway}        whose highway the songs have
-//   {campaigns read_text}      every campaign's text read now, as the boot
-//                              does, so none is read mid-screen
-//
-// Each campaign's own files, whichever is played, are under ghc/<game>/
-// ("ghc/gh1/ui/sel_venue.milo"): GH2's are the game disc's.
+// {campaigns active} identifies the current menus, {campaigns live} the
+// campaign. The switch command takes a game, destination screen and mode
+// (career or menus). See campaigns.dta for the transition screen.
 
 #include "addresses.h"
 #include "script.h"
@@ -109,8 +31,6 @@ namespace gh2::campaigns
 
     // The active campaign's game: the career's in one, else gh2.
     const std::string &active();
-    // Whether a career is being played.
-    bool career();
     // Every campaign's game, gh2 first.
     std::vector<std::string> games();
     // That game's venues, the active game's by default, in its config's

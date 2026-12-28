@@ -41,12 +41,10 @@
 //   {setlist paper_pose <piece> <object>}  a doodle sized and mirrored for
 //                            where it goes now, before it is put there
 //
-// Each is named for its game: gh2, gh80s; and custom, the player's own
-// songs (custom/install.h).
+// The custom setlist contains the player's own songs (custom/install.h).
 
 #include "addresses.h"
 #include "formats/dtb.h"
-#include "milo/milo.h"
 
 #include <array>
 #include <cstdint>
@@ -72,7 +70,7 @@ namespace gh2::setlists
     };
 
     // campaign.dta's (required_songs ...), easy first: the songs a venue
-    // asks for, and the last venue's own count (GH1 keeps one for all).
+    // asks for, and the last venue's own count.
     using Required = std::vector<std::array<int, 2>>;
     Required required(const dtb::Node &campaign);
 
@@ -112,29 +110,11 @@ namespace gh2::setlists
     };
     void addLive(const std::string &name, const std::string &look, Live live);
 
-    // That game's song list scene, served at <game>/ui/sel_song_quickplay.milo
-    // and turning with the menus as the game's own does.
-    void addLook(const std::string &game, milo::Dir scene);
-
-    // That game's career list shows a song's score where it has none, as
-    // a 0, as GH1's does (SongProvider::GetTextSlot, GH1 0x11a7d8, prints
-    // any). GH2's leaves it blank.
-    void zeroScores(const std::string &game);
-
-    // A game's career songs: its tiers' own, without the store's.
-    std::vector<std::string> careerSongs(const std::string &name);
     // How far into that setlist's career a song is, from 0 to 1: its
     // tier's place among them. None for a song in none (the store's).
     std::optional<double> careerAt(const std::string &name, const std::string &song);
     // And its store's: the bonus songs.
     std::vector<std::string> bonusSongs(const std::string &name);
-
-    // A game that keeps its career as GH2 does, read off its disc: the
-    // career's tiers (campaign.dta's order), then the store's songs, in its
-    // own scene, <game>/ui/sel_song_quickplay.milo. Its songs go into the
-    // config and are served from that disc, unless they are `inConfig`
-    // already, as the game disc's are.
-    void addDisc(const std::string &game, size_t disc, bool inConfig);
 
     // The setlist quickplay shows: the one picked, or after a campaign
     // switch the game now played's own.

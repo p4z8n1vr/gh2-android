@@ -6,7 +6,6 @@
 #include "content/setlist_look.h"
 #include "content/setlist_paper.h"
 #include "content/setlist_window.h"
-#include "content/songs.h"
 #include "disc/ark.h"
 #include "formats/dtb.h"
 #include "guest.h"
@@ -83,7 +82,6 @@ namespace gh2::setlists
             return s_selected;
         }
         std::map<std::string, uint32_t> s_symbols;
-        std::set<std::string> s_zeroScores;
         uint32_t s_provider = 0u; // song_provider, as InitData last had it
 
         // What the song list shows, when it is ours: each row's tier, and
@@ -97,7 +95,6 @@ namespace gh2::setlists
         PS2Runtime::RecompiledFunction s_gapSize = nullptr;
         PS2Runtime::RecompiledFunction s_isActive = nullptr;
         PS2Runtime::RecompiledFunction s_venueForSong = nullptr;
-        PS2Runtime::RecompiledFunction s_getHighScore = nullptr;
         PS2Runtime::RecompiledFunction s_textSlotFill = nullptr;
 
         uint32_t symbol(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, const std::string &text)
@@ -355,9 +352,7 @@ namespace gh2::setlists
                                            {GPR_U32(ctx, 4), GPR_U32(ctx, 5)}, s_venueForSong));
             if (load<uint8_t>(rdram, venue) == 0u)
             {
-                // Its tier's venue, or where the game whose venues are
-                // played has none of that name (the 80s lack GH2's big and
-                // stone), the venue as far into its own list.
+                // Fall back to the venue at the same tier if the name is absent.
                 const std::vector<std::string> venues = campaigns::venues(campaigns::venueGame());
                 for (const auto &[name, setlist] : s_setlists)
                 {
@@ -383,23 +378,6 @@ namespace gh2::setlists
                 }
             }
             SET_GPR_U32(ctx, 2, venue);
-            ctx->pc = returnTo;
-        }
-
-        // SongProvider::GetHighScore(int row) (0x117b38): the row's score,
-        // blank where it has none or in quickplay but for co-op. A career
-        // that shows none as a 0 has it so.
-        void getHighScore(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
-        {
-            const uint32_t returnTo = GPR_U32(ctx, 31);
-            const uint32_t provider = GPR_U32(ctx, 4);
-            uint32_t score = static_cast<uint32_t>(runtime->callGuestFunction(
-                rdram, ctx, s_addresses->songProviderGetHighScore, {provider, GPR_U32(ctx, 5)}, s_getHighScore));
-            const bool career = load<uint32_t>(rdram, provider + 0x30u) == 0u || modeIs(rdram, "multi_coop");
-            if (load<uint8_t>(rdram, score) == 0u && career && s_zeroScores.count(campaigns::active()) != 0u)
-                score = static_cast<uint32_t>(
-                    runtime->callGuestFunction(rdram, ctx, s_addresses->makeStringInt, {s_addresses->scoreFormat, 0u}));
-            SET_GPR_U32(ctx, 2, score);
             ctx->pc = returnTo;
         }
 
@@ -593,11 +571,6 @@ namespace gh2::setlists
         s_setlists[name] = {{}, twoLines.value_or(look), {}, std::move(live), twoLines.has_value()};
     }
 
-    void addLook(const std::string &game, milo::Dir scene)
-    {
-        setlist_look::addScene(game + "/" + setlist_look::kOwnScene, std::move(scene));
-    }
-
     Required required(const dtb::Node &campaign)
     {
         Required out;
@@ -607,26 +580,6 @@ namespace gh2::setlists
                     out.push_back({counts->nodes[d].nodes[1].integer, counts->nodes[d].nodes.back().integer});
         return out;
     }
-
-    void zeroScores(const std::string &game)
-    {
-        s_zeroScores.insert(game);
-    }
-
-    namespace
-    {
-        std::vector<std::string> tierSongs(const std::string &name, bool career)
-        {
-            std::vector<std::string> songs;
-            if (const auto it = s_setlists.find(name); it != s_setlists.end())
-                for (const Tier &tier : it->second.tiers)
-                    if (tier.encore == career)
-                        songs.insert(songs.end(), tier.songs.begin(), tier.songs.end());
-            return songs;
-        }
-    }
-
-    std::vector<std::string> careerSongs(const std::string &name) { return tierSongs(name, true); }
 
     std::optional<double> careerAt(const std::string &name, const std::string &song)
     {
@@ -643,11 +596,19 @@ namespace gh2::setlists
         return std::nullopt;
     }
 
-    std::vector<std::string> bonusSongs(const std::string &name) { return tierSongs(name, false); }
-
-    void addDisc(const std::string &game, size_t disc, bool inConfig)
+    std::vector<std::string> bonusSongs(const std::string &name)
     {
-        const dtb::Files files = [disc](const std::string &path) { return ark::readFile(disc, path); };
+        std::vector<std::string> songs;
+        if (const auto it = s_setlists.find(name); it != s_setlists.end())
+            for (const Tier &tier : it->second.tiers)
+                if (!tier.encore)
+                    songs.insert(songs.end(), tier.songs.begin(), tier.songs.end());
+        return songs;
+    }
+
+    static void addGh2Setlist()
+    {
+        const dtb::Files files = [](const std::string &path) { return ark::readFile(0u, path); };
         dtb::Macros macros;
         const auto campaign = dtb::read("config/campaign.dta", macros, files);
         const auto songs = dtb::read("config/songs.dta", macros, files);
@@ -657,7 +618,7 @@ namespace gh2::setlists
         const dtb::Node *bonus = store ? dtb::find(*store, "song") : nullptr;
         if (!order || !songs || !strings)
         {
-            std::cerr << "[" << game << "] cannot read its campaign" << std::endl;
+            std::cerr << "[gh2] cannot read the campaign" << std::endl;
             return;
         }
         const auto text = [&](const std::string &token) -> std::string
@@ -677,34 +638,25 @@ namespace gh2::setlists
             if (list.nodes.empty())
                 continue;
             const std::string group = isStore ? "store" : list.nodes[0].text;
-            Tier tier{isStore ? tiers.front().venue : group, game + "_" + group, {}, !isStore};
+            Tier tier{isStore ? tiers.front().venue : group, "gh2_" + group, {}, !isStore};
             locale::add("song_header_" + tier.header, text("song_header_" + group));
             for (size_t s = 1u; s < list.nodes.size(); ++s)
             {
                 const dtb::Node &item = list.nodes[s];
                 const std::string name = item.type == dtb::kArray && !item.nodes.empty() ? item.nodes[0].text : item.text;
-                const dtb::Node *entry = dtb::find(*songs, name);
-                if (!entry)
-                    continue;
-                if (!inConfig)
-                {
-                    songs::add(dtb::text(*entry));
-                    ark::rename("songs/" + name + "/", disc, "songs/" + name + "/");
-                }
-                tier.songs.push_back(name);
+                if (dtb::find(*songs, name))
+                    tier.songs.push_back(name);
             }
             tiers.push_back(std::move(tier));
         }
-        // Its archive whole under <game>/, so its song list scene finds what
-        // it refers to on its own disc.
-        ark::rename(game + "/", disc, "");
-        const auto file = ark::readFile(disc, setlist_look::kOwnScene);
-        if (const auto scene = file ? milo::read(*file) : std::nullopt)
-            addLook(game, *scene);
+        ark::rename("gh2/", 0u, "");
+        const auto file = ark::readFile(0u, setlist_look::kOwnScene);
+        if (auto scene = file ? milo::read(*file) : std::nullopt)
+            setlist_look::addScene(std::string("gh2/") + setlist_look::kOwnScene, std::move(*scene));
         std::array<std::string, 5> scoreNames;
         for (size_t i = 0; i < scoreNames.size(); ++i)
             scoreNames[i] = text("highscore_dummy_" + std::to_string(i));
-        add(game, std::move(tiers), game + "/" + kOwnLook, scoreNames, required(*campaign));
+        add("gh2", std::move(tiers), std::string("gh2/") + kOwnLook, scoreNames, required(*campaign));
     }
 
     const std::string &shown() { return selected(); }
@@ -712,7 +664,7 @@ namespace gh2::setlists
     void install(PS2Runtime &runtime, const Addresses &addresses)
     {
         s_addresses = &addresses;
-        addDisc("gh2", 0u, true);
+        addGh2Setlist();
         script::addCommand("setlist", setlistCommand);
         s_initData = runtime.lookupFunction(addresses.songProviderInitData);
         runtime.replaceFunction(addresses.songProviderInitData, &initData);
@@ -722,8 +674,6 @@ namespace gh2::setlists
         runtime.replaceFunction(addresses.songProviderIsActive, &isActive);
         s_venueForSong = runtime.lookupFunction(addresses.campaignDataGetVenueForSong);
         runtime.replaceFunction(addresses.campaignDataGetVenueForSong, &venueForSong);
-        s_getHighScore = runtime.lookupFunction(addresses.songProviderGetHighScore);
-        runtime.replaceFunction(addresses.songProviderGetHighScore, &getHighScore);
         s_textSlotFill = runtime.lookupFunction(addresses.textSlotFill);
         runtime.replaceFunction(addresses.textSlotFill, &textSlotFill);
     }

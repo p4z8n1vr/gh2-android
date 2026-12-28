@@ -43,19 +43,12 @@ namespace gh2::save
     // once it has stars, and unlocked only as progress: a fresh campaign's
     // own open songs are in neither.
     std::array<std::set<std::string>, 4> passedSongs(const std::string &game, int slot);
-    // The same, those full combo'd: every gem hit and the streak never
-    // broken, so no overstrum either (Player::Penalize, 0x1114c0, ends it),
-    // which the game's gold (every gem hit, CampaignState::FinishSong
-    // 0x131ee0) does not ask. Bonus songs too. GH Classic's own, as
-    // fc.<song> in the band's section for the difficulty, which the game's
-    // save keeps for it unread, and quickplay's (keepQuickplayFullCombo).
-    std::array<std::set<std::string>, 4> fullComboSongs(const std::string &game, int slot);
     // A full combo on `song` by band `slot` (from 0) on `difficulty` (easy
     // 0), in the career being played under the engine judging.
     void keepFullCombo(int slot, int difficulty, const std::string &song);
     // One in quickplay, which has no band: fc.<song> in [quickplay <game>
     // <difficulty>], the song's own game under the engine judging. Counted
-    // with every band's (fullComboSongs, hasFullCombo).
+    // with every band's results by hasFullCombo.
     void keepQuickplayFullCombo(int difficulty, const std::string &song);
     // Whether `song` has been full combo'd on `difficulty` under the engine
     // judging: by any band in its game's career, or in quickplay.
@@ -65,14 +58,6 @@ namespace gh2::save
     // career under any engine: an outfit or guitar bought.
     bool unlockedItem(const std::string &game, const std::string &item);
 
-    // A campaign switch (content/campaigns.h), either side of the Campaign
-    // being rebuilt. leaveGame puts the career as it stands into the save's
-    // sections, in memory, where the next save writes it and the two above
-    // read it. enterGame takes the new Campaign as `game`'s fresh one and
-    // loads that game's career from its own sections, and keeps `game` as
-    // the last. reloadGame loads the same game's again, from the sections
-    // of the note engine judging now: around a change of engine, after
-    // leaveGame.
     // The game whose menus were last up, which the next boot opens with:
     // state.ini's, else the save's (read from disk before the boot loads
     // it); gh2 for neither. Kept in state.ini beside save.bin.
@@ -81,7 +66,6 @@ namespace gh2::save
     // Where the menus were left, kept in state.ini by section and key for
     // the next boot to open on: empty when it holds none.
     std::string state(const std::string &section, const std::string &key);
-    std::map<std::string, std::string> stateSection(const std::string &section);
     void keepState(const std::string &section, const std::string &key, const std::string &value);
 
     // A section of the save's, as kept: the disk's where no save has loaded

@@ -606,19 +606,6 @@ namespace gh2::save
         return passed;
     }
 
-    std::array<std::set<std::string>, 4> fullComboSongs(const std::string &game, int slot)
-    {
-        std::array<std::set<std::string>, 4> found;
-        for (int d = 0; d < gh2::kDifficulties; ++d)
-            for (const Section *section :
-                 {bandSection(slot, game, kDifficulties[d]), quickplaySection(game, kDifficulties[d])})
-                if (section)
-                    for (const auto &[key, value] : section->values)
-                        if (key.rfind("fc.", 0) == 0)
-                            found[static_cast<size_t>(d)].insert(key.substr(3));
-        return found;
-    }
-
     void keepFullCombo(int slot, int difficulty, const std::string &song)
     {
         if (slot < 0 || slot >= gh2::kProfiles || difficulty < 0 || difficulty >= gh2::kDifficulties)
@@ -723,13 +710,6 @@ namespace gh2::save
             return "";
         const auto k = s->second.find(key);
         return k != s->second.end() ? k->second : "";
-    }
-
-    std::map<std::string, std::string> stateSection(const std::string &section)
-    {
-        const State &state = readState();
-        const auto s = state.find(section);
-        return s == state.end() ? std::map<std::string, std::string>{} : s->second;
     }
 
     void keepState(const std::string &section, const std::string &key, const std::string &value)

@@ -165,7 +165,6 @@ set(GHC_GAME_SOURCES
     src/content/songs.cpp
     src/content/song_speed.cpp
     src/content/practice_sounds.cpp
-    src/content/status_line.cpp
     src/content/tour_or_higher.cpp
     src/content/vgs.cpp
     src/content/vorbis.cpp
