@@ -53,9 +53,18 @@ macro(ghc_provide_dependency method name)
     endif()
     file(LOCK "${_ghc_dir}.lock" RELEASE)
 
-    # Let FetchContent_MakeAvailable use the cached source tree.
-    string(TOUPPER "${name}" _ghc_upper)
-    set(FETCHCONTENT_SOURCE_DIR_${_ghc_upper} "${_ghc_dir}")
+    if(_ghc_name STREQUAL "toml11")
+        # PS2Recomp only needs the headers. The v4.4.0 build scripts
+        # explicitly request the deprecated OLD behavior of CMP0127.
+        add_library(toml11 INTERFACE)
+        add_library(toml11::toml11 ALIAS toml11)
+        target_include_directories(toml11 INTERFACE "${_ghc_dir}/include")
+        FetchContent_SetPopulated(${name} SOURCE_DIR "${_ghc_dir}")
+    else()
+        # Let FetchContent_MakeAvailable use the cached source tree.
+        string(TOUPPER "${name}" _ghc_upper)
+        set(FETCHCONTENT_SOURCE_DIR_${_ghc_upper} "${_ghc_dir}")
+    endif()
     unset(_ghc_fetch)
     unset(_ghc_skip)
     unset(_ghc_args)
