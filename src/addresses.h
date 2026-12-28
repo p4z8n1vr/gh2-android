@@ -125,12 +125,7 @@ namespace gh2
         uint32_t sendWhammy;        // TrackWatcherImpl::SendWhammy
         uint32_t playerSetWhammyBar; // Player::SetWhammyBar
         uint32_t beatMatcherSwing;   // BeatMatcher::Swing(int slot, bool isStrum)
-        uint32_t beatMatcherFretButtonDown; // BeatMatcher::FretButtonDown(int slot)
-        uint32_t beatMatcherFretButtonUp;   // BeatMatcher::FretButtonUp(int slot)
-        uint32_t beatMatcherNonStrumSwing;  // BeatMatcher::NonStrumSwing(int slot, bool isPress)
-        uint32_t beatMatcherPoll;           // BeatMatcher::Poll(float)
         uint32_t beatMatcherSetAutoplay;    // BeatMatcher::SetAutoplay(bool)
-        uint32_t beatMatcherDtor;           // BeatMatcher::~BeatMatcher
         uint32_t guitarWatcherJumpHook; // GuitarTrackWatcherImpl::JumpHook
         uint32_t guitarWatcherFretButtonDown; // GuitarTrackWatcherImpl::FretButtonDown(int slot)
         uint32_t guitarWatcherNonStrumSwing;  // GuitarTrackWatcherImpl::NonStrumSwing(int slot, bool)
@@ -154,43 +149,27 @@ namespace gh2
         uint32_t bandScoreDisplaySetScore; // BandScoreDisplay::SetScore(int)
         uint32_t bandScoreDisplaySetDigitMat; // BandScoreDisplay::SetDigitMat(int, RndMat *)
         uint32_t willBeNoStrum;      // GameGemList::WillBeNoStrum
-        uint32_t trackWatcherPoll;   // TrackWatcherImpl::Poll
         uint32_t trackWatcherOnMiss; // TrackWatcherImpl::OnMiss
         uint32_t trackWatcherOnPass; // TrackWatcherImpl::OnPass(float ms, int gem)
-        uint32_t trackWatcherSendMiss;
-        uint32_t guitarWatcherVtable;
-        uint32_t guitarWatcherCtor;  // GuitarTrackWatcherImpl::GuitarTrackWatcherImpl
         uint32_t guitarWatcherSwing; // GuitarTrackWatcherImpl::Swing
         uint32_t joypadWatcherSwing; // JoypadTrackWatcherImpl::Swing(int slot, bool isStrum)
         uint32_t joypadButtonToSlot; // BeatMatchController::ButtonToSlot(int button), -1 for none
         uint32_t guitarWatcherFretButtonUp;
-        uint32_t guitarWatcherGemCanBePassed;
-        uint32_t guitarWatcherSlop;
         uint32_t guitarWatcherTryToHopo;
-        uint32_t guitarWatcherCheckForFretTimeout;
         uint32_t guitarWatcherCanHopo;
-        uint32_t controllerTypeToTrackWatcherType; // ControllerTypeToTrackWatcherType(Symbol)
         uint32_t theSongDb;              // SongDB *
         uint32_t songDbGetGems;          // SongDB::GetGems(track)
-        uint32_t songDbSetupStarPhrases; // SongDB::SetupStarPhrasesForTrack
         uint32_t songDbSetupPracticeSections;   // SongDB::SetupPracticeSections
         uint32_t practiceSectionsInitFromDb;    // PracticeSectionProvider::InitFromDB(SongDB &)
         uint32_t practiceSectionsInitData;      // PracticeSectionProvider::InitData(RndDir *)
         uint32_t songDbIsStarPhraseStart;
         uint32_t songDbIsInStarPhrase;
-        uint32_t penalizeAsksStarPhraseStart; // where Player::Penalize's IsStarPhraseStart returns to
-        uint32_t passAsksStarPhraseStart;     // and Player::Pass's
-        uint32_t starPowerHitAsksStarPhraseStart; // and StarPower::Hit's
         uint32_t playerHit;              // Player::Hit
-        uint32_t playerPoll;             // Player::Poll
         uint32_t playerIsInBounds;       // Player::IsInBounds(const GameGem &)
         uint32_t gameConfigGetPracticeBounds; // GameConfig::GetPracticeBounds(int &, int &)
         uint32_t enterAsksPracticeBounds;     // where GamePanel::Enter's GetPracticeBounds returns to
         uint32_t measureBeatTickToTick;       // MeasureMap::MeasureBeatTickToTick(int, int, int)
-        uint32_t performerGetMultiplier; // Performer::GetMultiplier
         uint32_t starPowerHit;           // StarPower::Hit
-        uint32_t starPowerMissOrPass;    // StarPower::MissOrPass
-        uint32_t crowdRatingConfigure; // CrowdRating::Configure(Difficulty), as each song's players are made
         uint32_t trackCtor;          // Track::Track
         uint32_t trackSetupFade;     // Track::SetupFade
         uint32_t trackDraw;          // Track::Draw
@@ -221,7 +200,6 @@ namespace gh2
         uint32_t metaInit;
         uint32_t progressiveScanCheck;
         uint32_t splashShow;       // Splash::Show
-        uint32_t seedRand;
         uint32_t dataRegisterFunc;
         uint32_t registerFactory; // Hmx::Object::RegisterFactory(Symbol, creator)
         uint32_t faderNewObject;  // Fader::NewObject
@@ -266,11 +244,8 @@ namespace gh2
         uint32_t systemConfig3; // SystemConfig(Symbol, Symbol, Symbol)
         uint32_t randomInt;     // RandomInt(lo, hi), hi exclusive
         uint32_t taskMgrAddTask; // TaskMgr::AddTask(Task *, Task::Units, float)
-        uint32_t taskMgrSetUISeconds;
         uint32_t taskMgrSetSecondsBeat;
         uint32_t systemPoll;  // SystemPoll(bool): pads, files, the loader
-        uint32_t synthPoll;   // Synth::Poll
-        uint32_t synthEEPoll; // SynthEE::Poll
         uint32_t sequencePlay; // Sequence::Play(float, float, float)
         uint32_t streamEEPoll;
         uint32_t streamSampleFreq; // StreamEE::GetSampleFreq(int channel)
@@ -280,16 +255,10 @@ namespace gh2
         uint32_t charHairPoll;
         uint32_t rndMatLoad;
         uint32_t rndMatDtor;
-        uint32_t rndMatLoadVertDyn; // where it returns to from reading a rev under 25's vertDyn
-        uint32_t rndMatLoadMultiPass; // and from reading its multiPass
         uint32_t binStreamRead;     // (void *, int)
-        uint32_t binStreamReadEndian; // (void *, int)
         uint32_t charBonesSamplesLoadData; // CharBonesSamples::LoadData(BinStream &)
         uint32_t rndMeshReadVert;          // operator>>(BinStream &, RndMesh::Vert &)
         uint32_t rndMeshRev;               // int: the RndMesh revision being loaded
-        uint32_t rndMorphCtor;
-        uint32_t rndMorphDtor;
-        uint32_t rndMorphSetFrame; // (frame, blend)
         uint32_t gamePanelSetExcitementLevel;
         uint32_t camShotShake;
         uint32_t freeCameraPoll; // FreeCamera::Poll
@@ -314,13 +283,8 @@ namespace gh2
         uint32_t archiveGetFileInfo;
         uint32_t archiveIsValidBlock;
         uint32_t cdRead;
-        uint32_t profileStateInitChars;
-        uint32_t charsysPanelSetTypeDef;
         uint32_t charsysPanelPollCharLoading;
-        uint32_t charsysPanelTrySetPriority; // (Symbol outfit, int priority)
-        uint32_t charsysPanelNextCharacter;  // (int index, int direction, Symbol &outfit)
         uint32_t charsysPanelValidChar;      // (Symbol outfit)
-        uint32_t playerConfigCharacterOfOutfit; // static (Symbol outfit, int &index)
         uint32_t dataVariable; // DataVariable(Symbol)
         uint32_t songProviderInitData;
         uint32_t songProviderGapSize;
@@ -331,11 +295,7 @@ namespace gh2
         uint32_t dynamicCast;             // __dynamic_cast
         uint32_t campaignDataGetVenueForSong;
         uint32_t addLoadChar; // (list<Character *> &, const char *object, const char *character)
-        uint32_t worldCrowdSetFullness; // (float flat, float whole)
         uint32_t worldCrowdBuildBillboard; // (Character *, float)
-        uint32_t psRndSetDepthOfField;  // (RndCam *, float distance, float nearest, float farthest, float amount)
-        uint32_t worldDirDrawShowing;
-        uint32_t worldDirDtor;
         uint32_t songsInsertOverflow;     // vector<DataArray *>::_M_insert_overflow
         uint32_t headersInsertOverflow;   // vector<SongHeader>::_M_insert_overflow_aux
         uint32_t helpBarFinishLoad;
@@ -367,11 +327,8 @@ namespace gh2
         uint32_t guitarCharacterGetClipGroup; // GuitarCharacter::GetClipGroup()
         uint32_t gameConfigPlayerConfig;      // GameConfig::GetPlayerConfig(int) (symbol map: GetVenueIndex)
         uint32_t localeInit;       // Locale::Init
-        uint32_t localeTerminate;  // Locale::Terminate
         uint32_t campaignStateIsEncoreSong;           // (Symbol song)
         uint32_t campaignStateIsEncoreUnlockPossible; // (Symbol song)
-        uint32_t campaignStateIsNewEncoreUnlock;      // (Symbol venue, bool &isFreebird)
-        uint32_t campaignStateGetCurEncore;           // (Symbol venue)
         uint32_t campaignStateCheckUnlockVenue;       // (Symbol song)
         uint32_t campaignStateGetNumPassedSongs;      // (Symbol venue)
         uint32_t campaignStateIsVenuePassed;          // (Symbol venue)
@@ -383,20 +340,13 @@ namespace gh2
         uint32_t campaignItemsFind;                   // CampaignItemVec::Find(Symbol)
         uint32_t campaignItemSetPassed;               // CampaignItem::SetPassed(bool)
         uint32_t campaignGetRequiredSongs;            // Campaign's, for the venue and difficulty being played
-        uint32_t campaignGetStatusProgress;           // (Difficulty)
-        uint32_t campaignGetCampaign;                 // (Difficulty): that difficulty's CampaignState
-        uint32_t campaignStateGetSongsBeat;
-        uint32_t campaignStateGetNumSongs;
-        uint32_t campaignStateGetStatusSym;
         uint32_t profileStateFinishSong;              // a career song passed, player 0's stats still up
         uint32_t songProviderGetBlurb;                // (int row)
-        uint32_t songProviderGetHighScore;            // (int row)
         uint32_t songProviderText;                    // (int, int row, int element) const
         uint32_t textSlotFill;                        // TextSlot::Fill(const ListProvider &, int, int row, int element)
         uint32_t rndTextSetText;                      // (const char *)
         uint32_t rndFontCharAdvance;                  // (char before, char) const: in the size's units
         uint32_t makeStringInt;                       // MakeString(const char *, int)
-        uint32_t playerSetMercurySwitch;              // (bool): the guitar tilted, star power deployed if ready
         uint32_t joypadRepeatStart;                   // JoypadRepeat::Start(JoypadButton)
         uint32_t joypadRepeatReset;                   // (JoypadButton): let go
         uint32_t joypadRepeatPoll;                    // (float hold ms, float repeat ms, Hmx::Object *, int pad)
@@ -413,7 +363,6 @@ namespace gh2
         uint32_t theLocale;
         uint32_t theLoadMgr;
         uint32_t nullStr; // char*, the empty Symbol's text
-        uint32_t scoreFormat; // "%i", a song list row's score (SongProvider::GetHighScore)
         uint32_t mcBuffer;    // the save's bytes between the two halves of a load or save
         uint32_t mcOverwrite; // GHMCSaveData's overwrite argument: replace a save already there
         uint32_t mcBaseDir;   // char*, the save's directory on the card
@@ -552,12 +501,7 @@ namespace gh2
         .sendWhammy = 0x249b98u,
         .playerSetWhammyBar = 0x111d88u,
         .beatMatcherSwing = 0x2356b8u,
-        .beatMatcherFretButtonDown = 0x235568u,
-        .beatMatcherFretButtonUp = 0x235610u,
-        .beatMatcherNonStrumSwing = 0x2358f0u,
-        .beatMatcherPoll = 0x235340u,
         .beatMatcherSetAutoplay = 0x2359a0u,
-        .beatMatcherDtor = 0x234b08u,
         .guitarWatcherJumpHook = 0x24d4e0u,
         .guitarWatcherFretButtonDown = 0x24d890u,
         .guitarWatcherNonStrumSwing = 0x24d828u,
@@ -581,43 +525,27 @@ namespace gh2
         .bandScoreDisplaySetScore = 0x291af8u,
         .bandScoreDisplaySetDigitMat = 0x291c48u,
         .willBeNoStrum = 0x24d360u,
-        .trackWatcherPoll = 0x2484e0u,
         .trackWatcherOnMiss = 0x249338u,
         .trackWatcherOnPass = 0x249408u,
-        .trackWatcherSendMiss = 0x249598u,
-        .guitarWatcherVtable = 0x3efb10u,
-        .guitarWatcherCtor = 0x24d400u,
         .guitarWatcherSwing = 0x24d518u,
         .joypadWatcherSwing = 0x24e008u,
         .joypadButtonToSlot = 0x234818u,
         .guitarWatcherFretButtonUp = 0x24d938u,
-        .guitarWatcherGemCanBePassed = 0x24da40u,
-        .guitarWatcherSlop = 0x24da50u,
         .guitarWatcherTryToHopo = 0x24dc20u,
-        .guitarWatcherCheckForFretTimeout = 0x24de48u,
         .guitarWatcherCanHopo = 0x24df30u,
-        .controllerTypeToTrackWatcherType = 0x247900u,
         .theSongDb = 0x3da2f8u,
         .songDbGetGems = 0x11cf58u,
-        .songDbSetupStarPhrases = 0x11d850u,
         .songDbSetupPracticeSections = 0x11d560u,
         .practiceSectionsInitFromDb = 0x11b678u,
         .practiceSectionsInitData = 0x11b818u,
         .songDbIsStarPhraseStart = 0x11da68u,
         .songDbIsInStarPhrase = 0x11da90u,
-        .penalizeAsksStarPhraseStart = 0x1117d0u,
-        .passAsksStarPhraseStart = 0x111410u,
-        .starPowerHitAsksStarPhraseStart = 0x11e468u,
         .playerHit = 0x1111d0u,
-        .playerPoll = 0x1110d8u,
         .playerIsInBounds = 0x111448u,
         .gameConfigGetPracticeBounds = 0x127008u,
         .enterAsksPracticeBounds = 0x106938u,
         .measureBeatTickToTick = 0x2cd258u,
-        .performerGetMultiplier = 0x10f1a0u,
         .starPowerHit = 0x11e2b8u,
-        .starPowerMissOrPass = 0x11e6a8u,
-        .crowdRatingConfigure = 0x124988u,
         .trackCtor = 0x14fa70u,
         .trackSetupFade = 0x150908u,
         .trackDraw = 0x151188u,
@@ -648,7 +576,6 @@ namespace gh2
         .metaInit = 0x133f78u,
         .progressiveScanCheck = 0x100058u,
         .splashShow = 0x2139f0u,
-        .seedRand = 0x2d9cc8u,
         .dataRegisterFunc = 0x2b2c80u,
         .registerFactory = 0x2c0ed0u,
         .faderNewObject = 0x37f160u,
@@ -689,11 +616,8 @@ namespace gh2
         .systemConfig3 = 0x2a8700u,
         .randomInt = 0x2d9d10u,
         .taskMgrAddTask = 0x2c6b18u,
-        .taskMgrSetUISeconds = 0x2c6738u,
         .taskMgrSetSecondsBeat = 0x2c6798u,
         .systemPoll = 0x2a85d0u,
-        .synthPoll = 0x225cc8u,
-        .synthEEPoll = 0x22cc80u,
         .sequencePlay = 0x21fa68u,
         .streamEEPoll = 0x2308a0u,
         .streamSampleFreq = 0x2314e8u,
@@ -703,16 +627,10 @@ namespace gh2
         .charHairPoll = 0x176fb8u,
         .rndMatLoad = 0x1bfc00u,
         .rndMatDtor = 0x35bb08u,
-        .rndMatLoadVertDyn = 0x1c0038u,
-        .rndMatLoadMultiPass = 0x1c0270u,
         .binStreamRead = 0x2c8c50u,
-        .binStreamReadEndian = 0x2c8e20u,
         .charBonesSamplesLoadData = 0x194978u,
         .rndMeshReadVert = 0x1c8328u,
         .rndMeshRev = 0x471df8u,
-        .rndMorphCtor = 0x200b98u,
-        .rndMorphDtor = 0x374f90u,
-        .rndMorphSetFrame = 0x201048u,
         .gamePanelSetExcitementLevel = 0x108978u,
         .camShotShake = 0x262f38u,
         .freeCameraPoll = 0x1b9370u,
@@ -737,13 +655,8 @@ namespace gh2
         .archiveGetFileInfo = 0x2ac618u,
         .archiveIsValidBlock = 0x2ac9e8u,
         .cdRead = 0x2ae9c0u,
-        .profileStateInitChars = 0x13ad80u,
-        .charsysPanelSetTypeDef = 0x141bf8u,
         .charsysPanelPollCharLoading = 0x142ea8u,
-        .charsysPanelTrySetPriority = 0x142790u,
-        .charsysPanelNextCharacter = 0x142c70u,
         .charsysPanelValidChar = 0x142bc0u,
-        .playerConfigCharacterOfOutfit = 0x114030u,
         .dataVariable = 0x2b7b00u,
         .songProviderInitData = 0x117448u,
         .songProviderGapSize = 0x1181d8u,
@@ -754,11 +667,7 @@ namespace gh2
         .dynamicCast = 0x101ec0u,
         .campaignDataGetVenueForSong = 0x1312a0u,
         .addLoadChar = 0x128778u,
-        .worldCrowdSetFullness = 0x26bdf0u,
         .worldCrowdBuildBillboard = 0x26bba0u,
-        .psRndSetDepthOfField = 0x19a798u,
-        .worldDirDrawShowing = 0x26f6b8u,
-        .worldDirDtor = 0x26ddb8u,
         .songsInsertOverflow = 0x3177e0u,
         .headersInsertOverflow = 0x3175d8u,
         .helpBarFinishLoad = 0x149f40u,
@@ -790,11 +699,8 @@ namespace gh2
         .guitarCharacterGetClipGroup = 0x10b7b0u,
         .gameConfigPlayerConfig = 0x1264f8u,
         .localeInit = 0x2cb798u,
-        .localeTerminate = 0x2cba98u,
         .campaignStateIsEncoreSong = 0x131d30u,
         .campaignStateIsEncoreUnlockPossible = 0x132b18u,
-        .campaignStateIsNewEncoreUnlock = 0x132a68u,
-        .campaignStateGetCurEncore = 0x132ca8u,
         .campaignStateCheckUnlockVenue = 0x1322c8u,
         .campaignStateGetNumPassedSongs = 0x132450u,
         .campaignStateIsVenuePassed = 0x132428u,
@@ -806,20 +712,13 @@ namespace gh2
         .campaignItemsFind = 0x140cf8u,
         .campaignItemSetPassed = 0x140a90u,
         .campaignGetRequiredSongs = 0x12e2d8u,
-        .campaignGetStatusProgress = 0x12f828u,
-        .campaignGetCampaign = 0x12e5e0u,
-        .campaignStateGetSongsBeat = 0x132f00u,
-        .campaignStateGetNumSongs = 0x133020u,
-        .campaignStateGetStatusSym = 0x132760u,
         .profileStateFinishSong = 0x13ba20u,
         .songProviderGetBlurb = 0x117df8u,
-        .songProviderGetHighScore = 0x117b38u,
         .songProviderText = 0x1177d8u,
         .textSlotFill = 0x377db8u,
         .rndTextSetText = 0x1dbb70u,
         .rndFontCharAdvance = 0x1f9ef0u,
         .makeStringInt = 0x3147a8u,
-        .playerSetMercurySwitch = 0x111940u,
         .joypadRepeatStart = 0x2a5eb0u,
         .joypadRepeatReset = 0x2a5f18u,
         .joypadRepeatPoll = 0x2a5f58u,
@@ -835,7 +734,6 @@ namespace gh2
         .theLocale = 0x51f1b8u,
         .theLoadMgr = 0x51f1d8u,
         .nullStr = 0x3de688u,
-        .scoreFormat = 0x3f8408u,
         .mcBuffer = 0x3da368u,
         .mcOverwrite = 0x3da394u,
         .mcBaseDir = 0x3da374u,
