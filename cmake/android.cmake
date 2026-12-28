@@ -9,9 +9,11 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(GHC_GENERATED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/build/android-recomp/output" CACHE PATH "Android recompiler output")
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+# SDL requires a library target to expose SDL3::Headers. Keep the static
+# target excluded so only the verified import below can supply libSDL3.so.
 set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
-set(SDL_SHARED ON CACHE BOOL "" FORCE)
-set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_ANDROID_JAR OFF CACHE BOOL "" FORCE)
 add_subdirectory(android/SDL EXCLUDE_FROM_ALL)
 # Use the submodule's headers with the matching Java and native binaries from
