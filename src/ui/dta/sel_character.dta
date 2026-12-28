@@ -24,14 +24,9 @@
    }
 }
 {func ghc_may_wear ($entry)
-   {if_else {find_exists $entry extra}
-      {&& {!= {gamecfg get mode} career}
-         {|| {campaign all_access}
-            {campaigns owns {elem {find $entry extra} 1} {elem {find $entry extra} 2}}}}
-      {|| {! {ghc_free_mode}}
-         {campaign all_access}
-         {campaigns owns gh2 {elem $entry 0}}}
-   }
+   {|| {! {ghc_free_mode}}
+      {campaign all_access}
+      {campaigns owns gh2 {elem $entry 0}}}
 }
 ; An outfit's (name "...") in config, else its locale token, as the game's
 ; own outfits have.
@@ -47,8 +42,7 @@
 {retype sel_character_panel
    (
       ; From the ARK root: a path resolves against the file its array came
-      ; from, and this one comes from no file. Quickplay's is GH2's with
-      ; every game's portraits in (content/outfits.h).
+      ; from. Quickplay adds venue posters to the character screen.
       (file {if_else {== {gamecfg get mode} quickplay} ghc/gh2/ui/sel_character.milo ui/sel_character.milo})
       (char_focus punk)
       (char_outfit punk1)
@@ -111,28 +105,17 @@
          ; Quickplay's hub is this scene too (quickplay_setup.dta).
          {if {== {gamecfg get mode} quickplay} {ghc_qp_hub_enter $this}}
       )
-      ; Config's characters, which in quickplay are GH2's whatever the menus.
-      ; Each shows its shown_outfit's own portrait where the scene has one:
-      ; quickplay's has another game's outfits' (content/outfits.h portrait).
       (show_portraits
          {foreach_int $i 1 {size {find $syscfg characters}}
             {do
                ($c {elem {elem {find $syscfg characters} $i} 0})
                ($mesh {sprint "char_" $c ".mesh"})
-               ($own {sprint "portrait_" {$this shown_outfit $c} ".mat"})
-               {cond
-                  ({! {campaign is_unlocked $c}} {$mesh set_mat char_locked.mat})
-                  ({exists $own} {$mesh set_mat $own})
-                  (TRUE {$mesh set_mat {sprint "char_" $c ".mat"}})
+               {if_else {campaign is_unlocked $c}
+                  {$mesh set_mat {sprint "char_" $c ".mat"}}
+                  {$mesh set_mat char_locked.mat}
                }
             }
          }
-      )
-      ; The outfit a character shows: char_outfit on char_focus, else what
-      ; hovering it would.
-      (shown_outfit
-         ($c)
-         {if_else {== $c [char_focus]} [char_outfit] {$this hover_outfit $c}}
       )
       ; What hovering a character shows: the outfit last looked at on it
       ; ({quickplay look}, kept as its outfits are left), else the one
@@ -389,8 +372,7 @@
 }
 ; The career's two character screens, as the game's own (career.dta) but
 ; that the picker opens for a character with more than one outfit it would
-; list (find_outfits), where the game's counts config's: another game's
-; outfit is no part of a career, and a locked one is not listed.
+; list (find_outfits). Locked outfits are not listed.
 ; Quickplay's keeps the outfit picked for its songs to come
 ; (quickplay_setup.dta).
 {func ghc_sel_character_done ($screen)

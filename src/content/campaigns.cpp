@@ -1,7 +1,6 @@
 #include "content/campaigns.h"
 
 #include "content/locale.h"
-#include "content/outfits.h"
 #include "content/song_speed.h"
 #include "disc/ark.h"
 #include "formats/dtb.h"
@@ -266,9 +265,7 @@ namespace gh2::campaigns
             return init != 0u;
         }
 
-        // The live tree takes a copy of each kept array, or of only that one,
-        // so what the game changes in place after (outfits.cpp pushes into
-        // characters) is the live tree's alone.
+        // Copy the arrays so live edits cannot change the stored config.
         void syncConfig(const Guest &guest, const Campaign &campaign, std::optional<size_t> only = std::nullopt)
         {
             const uint32_t live = guest.run(s_addresses->systemConfig, {});
@@ -646,7 +643,6 @@ namespace gh2::campaigns
                 ark::unlend(prefix);
             s_menusLent.clear();
             s_menus = index;
-            outfits::campaignChanged();
             syncConfig(guest, s_campaigns[index]);
             // Outside a career the guitars have every game's finishes from
             // here, not from the first picker: a guitar picked before the
@@ -808,7 +804,6 @@ namespace gh2::campaigns
         struct Usable
         {
             std::set<std::string> items;
-            std::vector<std::string> outfits; // in config's order
             std::vector<std::pair<std::string, std::vector<std::string>>> characters; // each with its outfits
             std::vector<Guitar> guitars;
         };
@@ -839,10 +834,7 @@ namespace gh2::campaigns
                     found.items.insert(character.nodes[0].text);
                     found.characters.emplace_back(character.nodes[0].text, keys(character));
                     for (const std::string &outfit : found.characters.back().second)
-                    {
                         found.items.insert(outfit);
-                        found.outfits.push_back(outfit);
-                    }
                 }
             if (const dtb::Node *guitars = config ? dtb::find(*config, "guitars") : nullptr)
                 for (size_t i = 1u; i < guitars->nodes.size(); ++i)
@@ -978,9 +970,7 @@ namespace gh2::campaigns
             // a character's name and blurbs are: the outfit's game's.
             if (op == "text_venues" || op == "text_outfit")
             {
-                const auto own = op == "text_venues" ? std::optional<std::pair<std::string, std::string>>()
-                                                     : outfits::ownOf(call.symbol(2));
-                const auto index = indexOf(op == "text_venues" ? call.symbol(2) : own ? own->first : active());
+                const auto index = indexOf(op == "text_venues" ? call.symbol(2) : active());
                 if (!index)
                     return {0u, script::kInt};
                 textBuilt(Guest{call}, *index);
@@ -1460,12 +1450,6 @@ namespace gh2::campaigns
                                         skins + " " + at.second + "}}}\n";
         }
         return text;
-    }
-
-    std::vector<std::string> outfits(const std::string &game)
-    {
-        const auto index = indexOf(game);
-        return index ? usable(s_campaigns[*index]).outfits : std::vector<std::string>();
     }
 
     std::vector<std::pair<std::string, std::vector<std::string>>> characters(const std::string &game)

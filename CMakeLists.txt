@@ -155,7 +155,6 @@ set(GHC_GAME_SOURCES
     src/content/locale.cpp
     src/content/mogg.cpp
     src/content/hidden_guitars.cpp
-    src/content/outfits.cpp
     src/content/payouts.cpp
     src/content/setlist_look.cpp
     src/content/setlist_paper.cpp

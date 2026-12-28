@@ -64,8 +64,6 @@ namespace gh2::campaigns
     // game's. That makes each game's scythe and controller its own finish
     // of one guitar outside a career. After lendFinishes.
     std::string ownFinishes(uint8_t *rdram);
-    // `game`'s own outfits, in its config's order.
-    std::vector<std::string> outfits(const std::string &game);
     // `game`'s characters, each with its outfits, its first outfit first,
     // in its config's order.
     std::vector<std::pair<std::string, std::vector<std::string>>> characters(const std::string &game);

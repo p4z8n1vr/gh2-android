@@ -10,7 +10,6 @@
 #include "content/hidden_guitars.h"
 #include "content/tour_or_higher.h"
 #include "content/locale.h"
-#include "content/outfits.h"
 #include "hub/hub_scene.h"
 #include "hub/menu_guitarist.h"
 #include "content/campaigns.h"
@@ -109,7 +108,6 @@ namespace
         gh2::song_speed::install(runtime, gh2::kSlus21447);
         gh2::practice_sounds::install(runtime, gh2::kSlus21447);
         gh2::installHiddenGuitars();
-        gh2::outfits::install(runtime, gh2::kSlus21447);
         gh2::band::install(runtime, gh2::kSlus21447);
         gh2::quickplay::install(runtime, gh2::kSlus21447);
         gh2::installNullRnd(runtime, gh2::kSlus21447);
@@ -119,8 +117,7 @@ namespace
         gh2::installTextureCapture(runtime, gh2::kSlus21447);
         gh2::installNativeMat(runtime, gh2::kSlus21447);
         gh2::installNativeMesh(runtime, gh2::kSlus21447);
-        // After focus and shot_spot, whose hooks on a shot's Interp run inside this one's,
-        // and the native mesh, whose draw this one's hook runs before.
+        // Install after the native mesh so this draw hook runs first.
         gh2::installLeftyGuitarist(runtime, gh2::kSlus21447);
         gh2::installNativeEnviron(runtime, gh2::kSlus21447);
         gh2::installNativeRect(runtime, gh2::kSlus21447);
@@ -155,9 +152,6 @@ namespace
         gh2::installFaceoffHud(runtime, gh2::kSlus21447);
         gh2::installHudMessages(runtime, gh2::kSlus21447);
         gh2::installFontBake();
-        // Over the note engine's: a custom chart's kinds answer before GH1's
-        // marking, its taps and opens before GH1's hammer-on rules, and the
-        // frets held for its sustains are left out of what either engine sees.
         gh2::guitar::installGemKinds(runtime, gh2::kSlus21447);
         gh2::guitar::installHammerOns(runtime, gh2::kSlus21447);
         // Over hammer_ons' CanHopo.
@@ -169,8 +163,6 @@ namespace
         // passes answered before theirs.
         gh2::guitar::installLaneHits(runtime, gh2::kSlus21447);
         gh2::guitar::installLaneBands(runtime, gh2::kSlus21447);
-        // After the note engine, whose hook on BeatMatcher::Swing it wraps:
-        // a strum it drops never reaches the engine.
         gh2::installStrumLimit(runtime, gh2::kSlus21447);
         gh2::installNoFail(runtime, gh2::kSlus21447);
         gh2::installTourOrHigher(runtime, gh2::kSlus21447);

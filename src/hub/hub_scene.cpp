@@ -1,7 +1,6 @@
 #include "hub/hub_scene.h"
 
-#include "content/games.h"
-#include "content/outfits.h"
+#include "disc/ark.h"
 #include "hub/poster_meshes.h"
 #include "hub/venue_posters.h"
 #include "milo/milo.h"
@@ -15,10 +14,7 @@ namespace gh2::hub_scene
 {
     namespace
     {
-        // Each game's venues ({campaigns venues}), GH1's by the GH2 venues
-        // A venue's drawing (`art`, its name there); with none, "unknown"'s,
-        // song defaults' poster, a map page of its own, which no stand-in
-        // shows otherwise.
+        // Use the map page as the fallback for song defaults.
         textures::Source artOf(size_t disc, const char *art)
         {
             if (!art)
@@ -69,7 +65,7 @@ namespace gh2::hub_scene
                     if (!milo::replaceStr(ownMat, kTex, name + ".tex"))
                         return false;
                     // A portrait's Mat is ink, its colour black, at 17 in
-                    // Mat 27 (r g b, content/outfits.cpp): the venue's own.
+                    // Mat 27 (r g b): the venue's own.
                     if (ownMat.size() >= 29u)
                         for (size_t at : {17u, 21u, 25u})
                         {
@@ -121,7 +117,14 @@ namespace gh2::hub_scene
     void install()
     {
         venue_posters::prepare();
-        outfits::pickerScene(addVenues);
-        outfits::pickerScene(addArrow);
+        // Only Quickplay uses the venue posters and selection arrow.
+        ark::addMade("ghc/gh2/ui/gen/sel_character.milo_ps2", []() -> std::optional<ark::Made>
+                     {
+                         const auto file = ark::readFile(0u, "ui/gen/sel_character.milo_ps2");
+                         auto scene = file ? milo::read(*file) : std::nullopt;
+                         if (!scene || !addVenues(*scene) || !addArrow(*scene))
+                             return std::nullopt;
+                         return ark::held(milo::write(*scene));
+                     });
     }
 }

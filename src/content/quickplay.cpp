@@ -2,7 +2,6 @@
 
 #include "content/campaigns.h"
 #include "content/games.h"
-#include "content/outfits.h"
 #include "content/setlists.h"
 #include "custom/cast.h"
 #include "custom/songs.h"
@@ -44,9 +43,7 @@ namespace gh2::quickplay
             return nullptr;
         }
 
-        // That game's own name for the outfit it boots with, off its disc:
-        // punk1 in GH2 and the 80s, metal in GH1, whose UI is under ghui/.
-        // GH2's where the disc gives none.
+        // Default outfit from GH2's main menu.
         std::string bootOutfit(const std::string &game)
         {
             static std::map<std::string, std::string> s_found;
@@ -60,12 +57,8 @@ namespace gh2::quickplay
             return s_found[game] = outfit ? outfit->text : "punk1";
         }
 
-        // Unlocked outside a career where any game's career has it to use:
-        // an added outfit by its own game's name for it.
         bool anywhere(const std::string &item)
         {
-            if (const auto own = outfits::ownOf(item))
-                return campaigns::unlockedIn(own->first, own->second) || campaigns::unlockedIn(own->first, item);
             for (const std::string &game : campaigns::games())
                 if (campaigns::unlockedIn(game, item))
                     return true;
@@ -209,10 +202,7 @@ namespace gh2::quickplay
         }
         void reloadGuitars(const script::Call &) { ++s_guitarsChanged; }
 
-        // An outfit to play outside a career, by the live config's name for
-        // it, with its character: the config's own and every other game's
-        // added (content/outfits.h), open once unlocked, or all of them
-        // under the unlock-all cheat, as the pickers have them.
+        // Outfits available to Quickplay from the active config.
         struct Look
         {
             std::string character, outfit;
@@ -222,19 +212,12 @@ namespace gh2::quickplay
         {
             std::vector<Look> out;
             const std::string &activeGame = campaigns::active();
-            // The character must be unlocked too: a store sells some (GH1's
-            // Izzy, the Grim Ripper) but never their outfits. The Grim Ripper
-            // only through his own game's career, as the config has his
-            // scythe only then.
+            // Unlocking an outfit also requires its character.
             for (const auto &[character, characterOutfits] : campaigns::characters(activeGame))
                 for (const std::string &outfit : characterOutfits)
                     out.push_back({character, outfit,
                                    unlockAll || (anywhere(outfit) && (character == "grim" ? campaigns::unlockedIn(activeGame, character)
                                                                                          : anywhere(character)))});
-            for (const outfits::Outfit &added : outfits::added())
-                if (added.game != activeGame)
-                    out.push_back({added.character, added.outfit,
-                                   unlockAll || (anywhere(added.outfit) && campaigns::unlockedIn(added.game, added.character))});
             return out;
         }
 
@@ -269,11 +252,7 @@ namespace gh2::quickplay
         // as songs.dta says: `song` from `game`'s setlist, `retail` its
         // outfit there.
         //
-        // A disc song keeps that cast, its guitarist under the name its
-        // game's outfit is added as; GH2's bonus songs (PS2 and 360) play the
-        // same guitarist's alternate outfit once unlocked (GH1's and the
-        // 80s' keep theirs).
-        //
+        // GH2 bonus songs can use the guitarist's unlocked alternate outfit.
         // A custom song plays its guitarist in an outfit and its guitar in a
         // finish, each picked by the song from every game's (custom/cast.h),
         // where unlocked; else songs.dta's. The Grim Ripper plays his own
@@ -287,8 +266,6 @@ namespace gh2::quickplay
             const std::string song = call.symbol(2), game = call.symbol(3), retail = call.symbol(4);
             s_nextGenSong = song.rfind("x_", 0) == 0u;
             const std::string &activeGame = campaigns::active();
-            const auto liveName = [&](const std::string &outfit)
-            { return game == activeGame ? outfit : outfits::named(game, outfit).value_or(outfit); };
             const uint32_t campaign = load<uint32_t>(call.rdram, s_addresses->theCampaign);
             const bool unlockAll = campaign != 0u && load<uint32_t>(call.rdram, campaign + kAllAccess) != 0u;
             const std::vector<Look> all = looks(unlockAll);
@@ -308,7 +285,7 @@ namespace gh2::quickplay
                 return isOpen(pick) ? pick : "";
             };
 
-            std::string outfit = liveName(retail), guitar;
+            std::string outfit = retail, guitar;
             const auto customSong = custom::catalog().find(song);
             if (customSong)
             {
@@ -320,11 +297,7 @@ namespace gh2::quickplay
                 if (const std::string pick = pickIfOpen(characterOutfits, cast.seed); !pick.empty())
                     outfit = pick;
                 if (cast.character == "grim" && outfit != retail)
-                {
-                    // Each Grim Ripper his own game's scythe, which comes with him.
-                    const auto origin = outfits::ownOf(outfit);
-                    guitar = "scythe " + campaigns::scytheOf(origin ? origin->first : activeGame);
-                }
+                    guitar = "scythe " + campaigns::scytheOf(activeGame);
                 else
                     guitar = openGuitar(campaigns::finishes(), {cast.realGuitar}, cast.seed, std::nullopt, unlockAll);
             }
@@ -337,7 +310,7 @@ namespace gh2::quickplay
                             std::vector<std::string> alternates;
                             for (const std::string &other : characterOutfits)
                                 if (other != retail)
-                                    alternates.push_back(liveName(other));
+                                    alternates.push_back(other);
                             if (const std::string pick = pickIfOpen(alternates, custom::seedOf(song)); !pick.empty())
                                 outfit = pick;
                         }
@@ -352,13 +325,9 @@ namespace gh2::quickplay
                                         setlists::careerAt(setlist, song), unlockAll);
                 }
             }
-            // A disc song's own guitarist plays locked or not, as on its disc
-            // (SetQuickplay asks no unlock of one), where the config has
-            // them: another game's outfit is in it only once that game's
-            // career has it (content/outfits.h). Else, and for a custom
-            // song, the one its game boots with.
-            if (!isOpen(outfit) && (customSong || outfits::ownOf(outfit)))
-                outfit = liveName(bootOutfit(game));
+            // Disc songs may use their original cast even when locked.
+            if (customSong && !isOpen(outfit))
+                outfit = bootOutfit(game);
 
             // Every game's finishes in the config first, as the guitar
             // picker has them (guitarsInitData).
