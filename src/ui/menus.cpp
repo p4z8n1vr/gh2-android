@@ -47,8 +47,6 @@ namespace gh2
         // After the pickers, whose venue screen Face-Off's maps take.
         script::patchUi(kMultiplayerDta);
         script::patchUi(kInSongDta);
-        locale::add("campaign_gh2", "GUITAR HERO II");
-        locale::add("campaign_gh2x", "GUITAR HERO 2X");
         locale::add("ghc_setlist", "SETLIST");
         locale::add("ghc_sort", "SORT");
         locale::add("ghc_section", "SECTION");

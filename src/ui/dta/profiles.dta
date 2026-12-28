@@ -32,8 +32,6 @@
       {if $on
          {do
             ($parent {$r get trans_parent})
-            ($game
-               {if_else {{$src loaded_dir} exists {sprint "ghc_ring_" {campaigns active} "_0.mesh"}} {campaigns active} gh2})
             ; Prelit: the colour is in the verts.
             {{$src find ghc_ring.mat} set prelit TRUE}
             {set $across {ghc_emblem_width $t $e_seat $e_size}}
@@ -44,7 +42,7 @@
             {$d set_local_rot 0 0 0}
             {$d set_local_pos {'+' $e_x {/ $across 2.0}} 0 $e_z}
             {$d set_local_scale {'*' 1.15 {/ $across 2.0}} 1 {'*' 1.15 {/ $across 2.0}}}
-            {$r copy {$src find {sprint "ghc_ring_" $game "_" {mod $e_seat 4} ".mesh"}} 1}
+            {$r copy {$src find {sprint "ghc_ring_gh2_" {mod $e_seat 4} ".mesh"}} 1}
             {$r set_mat {$src find ghc_ring.mat}}
             {$r set trans_parent $parent}
             {$r set draw_order 1}
@@ -444,8 +442,8 @@
             {push_back $was $z}
             {set [title_was] $was}
             {set [title_size_was] {$lbl get text_size}}
-            {set [title_ink] {ghc_profile ink $seat {campaigns active} {$lbl get color}}}
-            {set [row_ink] {ghc_profile ink $seat {campaigns active} {{dialog loaded_dir} get normal_color}}}
+            {set [title_ink] {ghc_profile ink $seat {$lbl get color}}}
+            {set [row_ink] {ghc_profile ink $seat {{dialog loaded_dir} get normal_color}}}
             {{dialog find dl_message.lbl} set_localized_text ""}
             {{dialog find dl_button1.btn} set_showing FALSE}
             {{dialog find dl_button2.btn} set_showing FALSE}
@@ -585,14 +583,14 @@
             $found
          }
       )
-      ; The poster in seat $seat's colour from the menus' game, its red
-      ; theirs (ui/players.cpp's ghc_poster_<game>_<seat>): a Tex and Mat of
+      ; The poster in seat $seat's colour, its red
+      ; theirs (ui/players.cpp's ghc_poster_gh2_<seat>): a Tex and Mat of
       ; this panel's for each, made the first time, the dialog's own Mat
       ; copied, the poster's Mesh put back on that as it comes down.
       (tint
          ($seat)
          {do
-            ($name {sprint "ghc_poster_" {campaigns active} "_" {mod $seat 4}})
+            ($name {sprint "ghc_poster_gh2_" {mod $seat 4}})
             ($tex {sprint $name ".tex"})
             ($mat {sprint $name ".mat"})
             {if {! {{$this loaded_dir} exists $mat}}

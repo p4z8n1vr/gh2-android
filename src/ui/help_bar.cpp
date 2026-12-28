@@ -365,15 +365,14 @@ namespace gh2
                 milo::Bytes mat = *white;
                 milo::replaceStr(mat, "ghc_box_mid.tex", "");
                 milo::add(*dir, "Mat", "ghc_ring.mat", std::move(mat));
-                for (const seat_colors::Game &c : seat_colors::kGames)
-                    for (size_t seat = 0; seat < c.seats.size(); ++seat)
-                    {
-                        const std::string name = std::string("ghc_ring_") + c.game + "_" + std::to_string(seat) + ".mesh";
-                        if (auto ring = poster_meshes::meshBody(*like, "help_box_mid.mat", poster_meshes::ring(), name,
-                                                                "ghc_ring.mat", c.seats[seat]);
-                            ring && poster_meshes::hide(*ring, "ghc_ring.mat"))
-                            milo::add(*dir, "Mesh", name, *ring);
-                    }
+                for (size_t seat = 0; seat < seat_colors::kSeats.size(); ++seat)
+                {
+                    const std::string name = "ghc_ring_gh2_" + std::to_string(seat) + ".mesh";
+                    if (auto ring = poster_meshes::meshBody(*like, "help_box_mid.mat", poster_meshes::ring(), name,
+                                                            "ghc_ring.mat", seat_colors::kSeats[seat]);
+                        ring && poster_meshes::hide(*ring, "ghc_ring.mat"))
+                        milo::add(*dir, "Mesh", name, *ring);
+                }
                 // A black disc to go behind a ring where it stands on a
                 // picture (profiles.dta's poster).
                 if (auto disc = poster_meshes::meshBody(*like, "help_box_mid.mat", poster_meshes::ring(0.0f),

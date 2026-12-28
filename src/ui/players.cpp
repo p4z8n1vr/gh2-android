@@ -98,9 +98,9 @@ namespace gh2
             }
         }
 
-        // GH2's popup poster in each seat's colour from each game's menus
+        // GH2's popup poster in each seat's colour for profiles
         // (ui/seat_colors.h), a picture of its own for each, its bitmap
-        // ui/image/gen/ghc_poster_<game>_<seat>.png_ps2 naming it: a player's
+        // ui/image/gen/ghc_poster_gh2_<seat>.png_ps2 naming it: a player's
         // Start menu (dta/profiles.dta). Drawn from the 360's poster where
         // that disc is, else the PS2's.
         void seatPosters()
@@ -108,22 +108,21 @@ namespace gh2
             textures::Source base{0u, "ui/gen/dialog.milo_ps2", "dl_poster.tex", true};
             if (const auto xbox = games::disc("gh2x"))
                 base = {*xbox, "ui/gen/dialog.milo_xbox", "dl_poster.tex"};
-            for (const seat_colors::Game &game : seat_colors::kGames)
-                for (size_t seat = 0; seat < game.seats.size(); ++seat)
-                {
-                    const std::string name = std::string("ghc_poster_") + game.game + "_" + std::to_string(seat);
-                    textures::Source source = base;
-                    source.variant = name;
-                    const uint32_t id = textures::add(source);
-                    textures::addEdit(id,
-                                      [to = game.seats[seat]](TextureData &data)
-                                      {
-                                          recolor(data.rgba, to);
-                                          for (std::vector<uint8_t> &mip : data.mips)
-                                              recolor(mip, to);
-                                      });
-                    ark::addFile("ui/image/gen/" + name + ".png_ps2", textures::standIn(id, 256u, 512u));
-                }
+            for (size_t seat = 0; seat < seat_colors::kSeats.size(); ++seat)
+            {
+                const std::string name = "ghc_poster_gh2_" + std::to_string(seat);
+                textures::Source source = base;
+                source.variant = name;
+                const uint32_t id = textures::add(source);
+                textures::addEdit(id,
+                                  [to = seat_colors::kSeats[seat]](TextureData &data)
+                                  {
+                                      recolor(data.rgba, to);
+                                      for (std::vector<uint8_t> &mip : data.mips)
+                                          recolor(mip, to);
+                                  });
+                ark::addFile("ui/image/gen/" + name + ".png_ps2", textures::standIn(id, 256u, 512u));
+            }
             // A strip of its black, the name's bar: its paper's grain and
             // creases, so the bar is printed with the rest.
             textures::Source black = base;
@@ -165,8 +164,8 @@ namespace gh2
         // {ghc_profile holder <seat>}: "Noah", "GUEST", "" for none signed
         //   in.
         // {ghc_profile badge <seat>}: "P1  Noah", "P1  GUEST", "" for none.
-        // {ghc_profile ink <seat> <game> <colour>}: a packed red (pack_color)
-        //   in the seat's colour from that game's menus, as its poster's.
+        // {ghc_profile ink <seat> <colour>}: a packed red (pack_color)
+        //   in the same seat colour as the profile poster.
         // {ghc_profile pick <seat> <row>}: it plays as that one, -1 a guest.
         // {ghc_profile taken <name> [<row>]}: whether a profile has it, any
         //   case, but for the one in <row>.
@@ -219,11 +218,10 @@ namespace gh2
             }
             if (op == "ink")
             {
-                const uint32_t was = static_cast<uint32_t>(call.number(4));
+                const uint32_t was = static_cast<uint32_t>(call.number(3));
                 std::vector<uint8_t> rgba = {uint8_t(was), uint8_t(was >> 8), uint8_t(was >> 16), 255};
-                for (const seat_colors::Game &game : seat_colors::kGames)
-                    if (call.symbol(3) == game.game)
-                        recolor(rgba, game.seats[static_cast<size_t>(n % 4)]);
+                if (n >= 0)
+                    recolor(rgba, seat_colors::kSeats[static_cast<size_t>(n) % seat_colors::kSeats.size()]);
                 return number(int(rgba[0] | rgba[1] << 8 | rgba[2] << 16));
             }
             if (op == "pick")
