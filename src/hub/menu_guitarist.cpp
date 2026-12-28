@@ -405,13 +405,13 @@ namespace gh2::menu_guitarist
         }
     }
 
-    bool addWalkOns(milo::Dir &main, const std::string &game)
+    // Add the walk-on and idle clips for this GH2 set. Custom sets
+    // without an entry in preshow_picks.dta use the default clips.
+    static bool addWalkOns(milo::Dir &main)
     {
         if (milo::find(main, kIdle))
             return true;
-        // Picked by hand, from the set's own clips only; a set with none of
-        // its own (a custom character's) has the default's.
-        const std::string key = game + "_" + main.name.substr(0, main.name.rfind("_main"));
+        const std::string key = "sd_" + main.name.substr(0, main.name.rfind("_main"));
         const dtb::Node *picks = picksFor(key);
         if (!picks)
             picks = picksFor("default");
@@ -540,7 +540,7 @@ namespace gh2::menu_guitarist
         // char/%s/og/%s_ui.milo (CharsysPanel::CacheModel::PollLoading,
         // 0x1413a0). Under kSongPrefix that is its song figure's path,
         // char/<outfit>/og/<outfit>.milo, as a song loads it from wherever it
-        // is served (the disc's, the 360's, GH1's): rewritten in place in the
+        // is served. Rewrite the path in place in the
         // string FilePath::Set takes, which is the shorter.
         struct FilePathSetTag;
         void onFilePathSet(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
@@ -654,7 +654,7 @@ namespace gh2::menu_guitarist
         {
             return [path](milo::Dir &set)
             {
-                if (!addWalkOns(set, "sd") && log::verbose())
+                if (!addWalkOns(set) && log::verbose())
                     std::cerr << "[menu_guitarist] no walk-ons in " << path << std::endl;
             };
         };
