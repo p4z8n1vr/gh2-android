@@ -1,7 +1,6 @@
 #include "disc/disc.h"
 
 #include "disc/sha1.h"
-#include "disc/volume.h"
 
 #include "runtime/ps2_disc_image.h"
 
@@ -11,6 +10,8 @@ namespace gh2::disc
 {
     namespace
     {
+        constexpr uint32_t kMaxSystemCnf = 64u * 1024u;
+
         std::vector<uint8_t> readFile(DiscImage &image, const std::string &path, uint32_t limit)
         {
             DiscImage::Extent extent;
@@ -33,6 +34,16 @@ namespace gh2::disc
             const size_t end = text.find_first_of("\r\n", start);
             return start == std::string::npos ? std::string() : text.substr(start, end - start);
         }
+    }
+
+    std::string serial(DiscImage &image)
+    {
+        const std::string boot = bootPath(readFile(image, "SYSTEM.CNF", kMaxSystemCnf));
+        const size_t start = boot.find('\\');
+        const size_t end = boot.find(';', start);
+        if (start == std::string::npos || end == std::string::npos)
+            return {};
+        return boot.substr(start + 1u, end - start - 1u);
     }
 
     std::vector<uint8_t> bootElf(const std::filesystem::path &image, std::string &why)

@@ -1,17 +1,11 @@
-// The game's archive, owned by the host: every disc's MAIN.HDR indexed here,
-// and the three functions that turn a path into sectors replaced, so files
-// can come from more than one disc, each read in place.
-//
-// Retail resolves a path in Archive::GetFileInfo (0x2ac618) to an ark part
-// and a byte offset in it, bounds blocks with Archive::IsValidBlock
-// (0x2ac9e8), and reads them through CDRead (0x2ae9c0), which calls
-// sceCdRead at that part's LBA. Here part numbers run on past the game
-// disc's own, one per part of each added disc, and one per loose file.
+// GH2 resolves an archive path to a part and byte offset in
+// Archive::GetFileInfo (0x2ac618), checks blocks with Archive::IsValidBlock
+// (0x2ac9e8) and reads sectors with CDRead (0x2ae9c0). Index MAIN.HDR once
+// and serve generated files as additional parts after the disc's own.
 
 #include "disc/ark.h"
 
-#include "disc/crypt.h"
-#include "disc/volume.h"
+#include "disc/disc.h"
 #include "guest.h"
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h"
@@ -19,8 +13,6 @@
 
 #include <algorithm>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <memory>
 #include <mutex>
@@ -51,9 +43,8 @@ namespace gh2::ark
 
         struct Disc
         {
-            std::string serial; // Volume::serial's
+            std::string serial;
             std::unordered_map<std::string, Entry> files; // dir/name -> entry
-            Volume *volume = nullptr;
             // Files served in place of its own (addMade), each path's in the
             // order added: how each is made, when it is served (always, for
             // one with none), and it once made.
@@ -79,10 +70,8 @@ namespace gh2::ark
             std::string source;
         };
 
-        std::unique_ptr<Volume> s_game;
-        std::vector<std::unique_ptr<Volume>> s_added;
         std::vector<Part> s_parts;
-        std::vector<Disc> s_discs; // searched in order, the game disc first
+        std::vector<Disc> s_discs;
         std::vector<Rename> s_renames;
         std::unordered_map<std::string, Entry> s_loose; // searched before all else
         std::unordered_map<std::string, std::function<std::optional<Made>()>> s_made; // loose once made
@@ -91,7 +80,6 @@ namespace gh2::ark
         struct Layer
         {
             std::unordered_map<std::string, Entry> files;
-            std::optional<size_t> disc;
         };
         std::vector<Layer> s_layers;
         std::optional<size_t> s_front; // the layer searched before the game disc
@@ -120,30 +108,27 @@ namespace gh2::ark
         // MAIN.HDR as Archive::Read (0x2ac8e8) reads it: version 3, the part
         // sizes, ArkHash's string buffer and slot table, then 20-byte
         // entries of byte offset over all parts, name slot, dir slot, size
-        // and uncompressed size. A 360's is encrypted whole (crypt.h).
-        bool index(Volume &volume, const std::string &label)
+        // and uncompressed size.
+        bool index(DiscImage &image)
         {
-            const auto header = volume.find("GEN/MAIN.HDR");
-            if (!header)
+            DiscImage::Extent header;
+            if (!image.find("GEN/MAIN.HDR", header) || header.isDir)
             {
-                std::cerr << "[ark] " << label << ": no GEN/MAIN.HDR" << std::endl;
+                std::cerr << "[ark] no GEN/MAIN.HDR" << std::endl;
                 return false;
             }
-            std::vector<uint8_t> hdr(static_cast<size_t>(header->size));
-            if (volume.read(header->offset, hdr.data(), hdr.size()) != hdr.size())
+            std::vector<uint8_t> hdr(header.size);
+            if (image.readExtent(header, 0u, hdr.data(), hdr.size()) != hdr.size())
             {
-                std::cerr << "[ark] " << label << ": short read of MAIN.HDR" << std::endl;
+                std::cerr << "[ark] short read of MAIN.HDR" << std::endl;
                 return false;
             }
 
             size_t at = 0u;
-            if (word(hdr, at) != 3u)
-                hdr = crypt::parkMiller(hdr);
-            at = 0u;
             const uint32_t version = word(hdr, at);
             if (version != 3u)
             {
-                std::cerr << "[ark] " << label << ": MAIN.HDR version " << version << ", not 3" << std::endl;
+                std::cerr << "[ark] MAIN.HDR version " << version << ", not 3" << std::endl;
                 return false;
             }
             word(hdr, at); // the part count again, as Archive's +0x00
@@ -155,18 +140,16 @@ namespace gh2::ark
             for (uint32_t i = 0u; i < partCount; ++i)
             {
                 const std::string path = "GEN/MAIN_" + std::to_string(i) + ".ARK";
-                const auto file = volume.find(path);
-                if (!file)
+                DiscImage::Extent file;
+                if (!image.find(path, file) || file.isDir)
                 {
-                    std::cerr << "[ark] " << label << ": no " << path << std::endl;
+                    std::cerr << "[ark] no " << path << std::endl;
                     s_parts.resize(firstPart);
                     return false;
                 }
-                Volume *from = &volume;
-                const uint64_t base = file->offset;
-                s_parts.push_back({[from, base](uint64_t offset, uint8_t *dst, size_t size)
-                                   { return from->read(base + offset, dst, size); },
-                                   file->size, partSizes[i]});
+                s_parts.push_back({[&image, file](uint64_t offset, uint8_t *dst, size_t size)
+                                   { return image.readExtent(file, offset, dst, size); },
+                                   file.size, partSizes[i]});
             }
 
             const uint32_t stringBytes = word(hdr, at);
@@ -199,10 +182,10 @@ namespace gh2::ark
                     offset -= partSizes[part++];
                 files[slotString(dir) + "/" + slotString(name)] = {firstPart + part, offset, size, uncompressedSize};
             }
-            const std::string serial = volume.serial();
-            std::cerr << "[ark] " << label << " (" << serial << "): " << files.size() << " files in " << partCount
+            const std::string serial = disc::serial(image);
+            std::cerr << "[ark] game disc (" << serial << "): " << files.size() << " files in " << partCount
                       << " part" << (partCount == 1u ? "" : "s") << std::endl;
-            s_discs.push_back({serial, std::move(files), &volume});
+            s_discs.push_back({serial, std::move(files)});
             return true;
         }
 
@@ -304,12 +287,11 @@ namespace gh2::ark
             return own;
         }
 
-        // A layer's own file, else its disc's.
         const Entry *findIn(const Layer &layer, const std::string &name)
         {
             if (const auto it = layer.files.find(name); it != layer.files.end())
                 return &it->second;
-            return layer.disc ? findOn(s_discs[*layer.disc], name) : nullptr;
+            return nullptr;
         }
 
         const Entry *find(const std::string &name);
@@ -444,59 +426,20 @@ namespace gh2::ark
         }
     }
 
-    bool addDisc(const std::filesystem::path &path)
-    {
-        std::string error;
-        std::unique_ptr<Volume> disc = Volume::open(path, error);
-        if (!disc)
-        {
-            std::cerr << "[ark] " << path.string() << ": " << error << std::endl;
-            return false;
-        }
-        s_added.push_back(std::move(disc));
-        return true;
-    }
-
     void addFile(const std::string &path, std::vector<uint8_t> bytes)
     {
         s_loose[key(path.c_str())] = addBytes(std::move(bytes));
     }
 
-    size_t addLayer(std::optional<size_t> disc)
+    size_t addLayer()
     {
-        s_layers.push_back({{}, disc});
+        s_layers.emplace_back();
         return s_layers.size() - 1u;
     }
 
     void addFile(size_t layer, const std::string &path, std::vector<uint8_t> bytes)
     {
         s_layers[layer].files[key(path.c_str())] = addBytes(std::move(bytes));
-    }
-
-    bool lend(size_t layer, const std::string &path, size_t disc, const std::string &source)
-    {
-        if (disc >= s_discs.size())
-            return false;
-        const auto &files = s_discs[disc].files;
-        const auto it = files.find(key(source.c_str()));
-        if (it == files.end())
-            return false;
-        s_layers[layer].files[key(path.c_str())] = it->second;
-        return true;
-    }
-
-    bool lendFromDisc(size_t layer, const std::string &path, size_t disc, const std::string &source)
-    {
-        const auto file = disc < s_discs.size() ? s_discs[disc].volume->find(source) : std::nullopt;
-        if (!file)
-            return false;
-        Volume *from = s_discs[disc].volume;
-        const uint64_t base = file->offset;
-        const uint32_t size = static_cast<uint32_t>(file->size);
-        s_layers[layer].files[key(path.c_str())] =
-            addPart({[from, base](uint64_t offset, uint8_t *dst, size_t want) { return from->read(base + offset, dst, want); },
-                     file->size, size});
-        return true;
     }
 
     Made held(std::vector<uint8_t> bytes)
@@ -550,29 +493,6 @@ namespace gh2::ark
         return s_discs.size();
     }
 
-    bool addFolder(const std::string &root)
-    {
-        std::error_code error;
-        std::filesystem::recursive_directory_iterator it(root, error);
-        if (error)
-        {
-            std::cerr << "[ark] " << root << ": " << error.message() << std::endl;
-            return false;
-        }
-        size_t count = 0u;
-        for (const auto &entry : it)
-        {
-            if (!entry.is_regular_file())
-                continue;
-            std::ifstream in(entry.path(), std::ios::binary);
-            std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-            addFile(std::filesystem::relative(entry.path(), root).generic_string(), std::move(bytes));
-            ++count;
-        }
-        std::cerr << "[ark] " << root << ": " << count << " loose files" << std::endl;
-        return true;
-    }
-
     namespace
     {
         std::optional<std::vector<uint8_t>> read(const Entry *entry, size_t most)
@@ -618,11 +538,6 @@ namespace gh2::ark
         return read(find(key(path.c_str())), most);
     }
 
-    std::optional<Made> openFront(const std::string &path)
-    {
-        return openEntry(s_front ? findIn(s_layers[*s_front], key(path.c_str())) : nullptr);
-    }
-
     std::optional<Made> open(const std::string &path)
     {
         return openEntry(find(key(path.c_str())));
@@ -641,28 +556,6 @@ namespace gh2::ark
             return std::nullopt;
         const auto own = s_discs[disc].files.find(key(path.c_str()));
         return own != s_discs[disc].files.end() ? read(&own->second) : std::nullopt;
-    }
-
-    void unlocalize(size_t disc)
-    {
-        if (disc >= s_discs.size())
-            return;
-        auto &files = s_discs[disc].files;
-        std::vector<std::pair<std::string, Entry>> plain;
-        for (const auto &[path, entry] : files)
-        {
-            std::string usa = path;
-            if (const size_t eng = usa.find("/eng/"); eng != std::string::npos)
-                usa.erase(eng, 4u);
-            else if (usa.rfind("videos_pal/", 0u) == 0u)
-                usa.erase(6u, 4u);
-            else
-                continue;
-            if (files.count(usa) == 0u)
-                plain.emplace_back(std::move(usa), entry);
-        }
-        for (auto &file : plain)
-            files.insert(std::move(file));
     }
 
     std::optional<size_t> discWithSerial(const std::string &serial)
@@ -729,13 +622,8 @@ namespace gh2::ark
         // Without a disc the game reads GEN/ beside the ELF, and its own
         // archive code stays.
         DiscImage *game = ps2ConfiguredDisc();
-        if (!game)
+        if (!game || !index(*game))
             return;
-        s_game = Volume::of(*game);
-        if (!index(*s_game, "game disc"))
-            return;
-        for (size_t i = 0u; i < s_added.size(); ++i)
-            index(*s_added[i], "disc " + std::to_string(i + 1u));
 
         s_blockSizeAddress = addresses.arkBlockSize;
         runtime.replaceFunction(addresses.archiveGetFileInfo, getFileInfo);

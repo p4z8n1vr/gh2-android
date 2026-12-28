@@ -4,7 +4,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <functional>
 #include <optional>
 #include <utility>
@@ -15,11 +14,6 @@ class PS2Runtime;
 
 namespace gh2::ark
 {
-    // A content disc, PS2 or 360, whose archive is searched after the game
-    // disc's, in the order added. False, with the reason printed, if it
-    // cannot be read.
-    bool addDisc(const std::filesystem::path &path);
-
     // A file served at `path`, ahead of every disc: a loose mod file, or
     // one built at startup.
     void addFile(const std::string &path, std::vector<uint8_t> bytes);
@@ -65,10 +59,6 @@ namespace gh2::ark
     // That disc's serial, as discWithSerial takes it.
     const std::string &serial(size_t disc);
 
-    // Every file under `root`, at its path relative to it. False, with the
-    // reason printed, if it cannot be read.
-    bool addFolder(const std::string &root);
-
     // A file's bytes as the game would get them, from wherever it lives.
     std::optional<std::vector<uint8_t>> readFile(const std::string &path);
     // Its first `most` bytes at most: a stream's header.
@@ -80,33 +70,15 @@ namespace gh2::ark
     // than the game's, once install has run.
     std::optional<std::vector<uint8_t>> readOwn(size_t disc, const std::string &path);
 
-    // A PAL release keeps a folder for each language where the USA one has
-    // one file, and its videos in videos_pal: that disc's English files and
-    // those videos answer to the USA paths too, where it has nothing there
-    // ("ghui/eng/options.gh" as "ghui/options.gh").
-    void unlocalize(size_t disc);
-
-    // Which indexed disc boots that executable ("SLUS_215.86", or a 360
-    // title ID, "415607E7"), once install has run.
+    // The indexed GH2 disc if its boot executable matches the serial.
     std::optional<size_t> discWithSerial(const std::string &serial);
 
-    // Paths starting `as` are found as `source` plus the rest, on that disc
-    // alone: "char/punk3/anims/" -> 80s "char/punk1/anims/".
+    // Resolve paths under `as` relative to `source` in the archive.
     void rename(const std::string &as, size_t disc, const std::string &source);
 
-    // A layer: files of its own over a disc's archive, or over none. The
-    // one in front is searched before the game disc's, after the loose files
-    // and the renames, which stay what they are whichever is in front
-    // (content/campaigns.h).
-    size_t addLayer(std::optional<size_t> disc);
+    // Generated files served ahead of the archive while this layer is active.
+    size_t addLayer();
     void addFile(size_t layer, const std::string &path, std::vector<uint8_t> bytes);
-    // That layer's file at `path` is that disc's at `source`, read where it
-    // is. False if the disc has none.
-    bool lend(size_t layer, const std::string &path, size_t disc, const std::string &source);
-    // The same for a file of that disc's own outside its archive, `source`
-    // a path on the disc ("VIDEOS/INTRO.PSS"): the game reads movies from
-    // the disc, not the archive. False if the disc has none.
-    bool lendFromDisc(size_t layer, const std::string &path, size_t disc, const std::string &source);
     void front(std::optional<size_t> layer);
     // A path starting `as` is the rest of it as it is found with that layer
     // in front, or with none: one game's file whichever game is played
@@ -122,13 +94,9 @@ namespace gh2::ark
     // as before its campaign is switched to (content/campaigns.cpp).
     void bootFrom(std::optional<size_t> layer, const std::vector<std::string> &paths);
 
-    // A file's bytes as that layer in front gives them: its own, its
-    // disc's, else the game disc's. With no layer, the game disc's.
+    // Read from the selected layer, falling back to the game disc.
     std::optional<std::vector<uint8_t>> readFront(std::optional<size_t> layer, const std::string &path);
 
-    // The layer in front's own file at `path`, or its disc's, read in place
-    // as it is asked for. None with no layer in front, or none there.
-    std::optional<Made> openFront(const std::string &path);
     // A file as the game would get it, read in place as it is asked for.
     std::optional<Made> open(const std::string &path);
 

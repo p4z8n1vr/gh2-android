@@ -240,7 +240,7 @@ namespace gh2
                 tests[i].second->text = ours(theirTests[i].second->text);
             }
 
-            const size_t layer = ark::addLayer(std::nullopt);
+            const size_t layer = ark::addLayer();
             if (line)
                 ark::addFile(layer, "ui/eng/gen/locale.dtb", dtb::write(*text));
             if (drummer)

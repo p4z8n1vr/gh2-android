@@ -363,7 +363,7 @@ namespace gh2
         else
             std::cerr << "[guitars] cannot make the air guitar a guitar to pick" << std::endl;
 
-        const size_t layer = ark::addLayer(std::nullopt);
+        const size_t layer = ark::addLayer();
         ark::addFile(layer, "config/gen/guitars.dtb", dtb::write(*guitars));
         ark::addFile(layer, "config/gen/store.dtb", dtb::write(*store));
         // And its career pays for them.

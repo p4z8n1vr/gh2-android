@@ -198,7 +198,6 @@ set(GHC_GAME_SOURCES
     src/disc/disc.cpp
     src/disc/made_cache.cpp
     src/disc/sha1.cpp
-    src/disc/volume.cpp
     src/formats/bitmap.cpp
     src/formats/dtb.cpp
     src/formats/ps2_icon.cpp
