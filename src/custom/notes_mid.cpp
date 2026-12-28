@@ -3,7 +3,7 @@
 // forced HOPO and forced strum, the one before its open where the track
 // says [ENHANCED_OPENS]; 104 taps, 116 star power, 103 a solo (or, where
 // nothing is on 116, star power: each difficulty's on the note past its
-// frets, 67 to 103, as GH1 and GH2's, where those are); 105 and 106 each
+// frets, 67 to 103, as GH2's, where those are); 105 and 106 each
 // player's Face-Off phrases (or each difficulty's two past its star power,
 // 69 and 70 to 105 and 106, as GH2's), 110 GH2's big notes, 120 a big rock
 // ending, 126 and 127 tremolo and trill phrases (Expert's, Hard's too at
@@ -126,7 +126,7 @@ namespace gh2::custom
             for (const auto &[pitch, on] : held)
                 notes[pitch].push_back({on, 0u});
 
-            // Star power: Rock Band's 116 for all four, else GH1 and GH2's
+            // Star power: Rock Band's 116 for all four, else GH2's
             // note past each difficulty's frets (67, 79, 91, 103) where
             // those are, else 103 for all four.
             const bool rb = !options.starPowerOn103 && !notes[116].empty();

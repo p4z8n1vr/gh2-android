@@ -30,6 +30,7 @@
 namespace gh2::custom
 {
     constexpr uint32_t kGh2Resolution = 480u;
+    constexpr uint32_t kSustainFrom = 161u; // GH2 SongParser, 0x245ff8
 
     // The first beat at or after `tick`.
     constexpr uint32_t nextBeat(uint32_t tick) { return (tick + kGh2Resolution - 1u) / kGh2Resolution * kGh2Resolution; }

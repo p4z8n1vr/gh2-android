@@ -169,8 +169,7 @@ namespace gh2::custom
     struct Options
     {
         // The song's natural HOPO threshold in its chart's ticks; half a
-        // beat with eighthnote_hopo. Rips stamp GH2's 170 on every song,
-        // GH1's too, so that is none: the engine's own.
+        // beat with eighthnote_hopo. A default of 170 leaves GH2's own rule in effect.
         std::optional<uint32_t> hopoFrequency;
         bool eighthNoteHopo = false;
         // Star power on note 103 rather than 116 (multiplier_note).

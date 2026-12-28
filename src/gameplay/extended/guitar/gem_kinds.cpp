@@ -135,8 +135,7 @@ namespace gh2::guitar
             // matches it as a chord, by the frets held, none.
             if (gem->open)
                 info.setSlots(0u);
-            constexpr uint32_t holds = 161u; // SongParser, 0x245ff8
-            if (gem->sustain >= holds)
+            if (gem->sustain >= custom::kSustainFrom)
             {
                 info.setMs(gem->sustainMs);
                 info.setTicks(static_cast<int32_t>(gem->sustain));
@@ -144,8 +143,7 @@ namespace gh2::guitar
             }
         }
 
-        // GameGemList::WillBeNoStrum(const MultiGemInfo &), 0x24d360, GH1's
-        // in its place under GH1's engine (gameplay/engine/gh1/watcher.cpp).
+        // GameGemList::WillBeNoStrum(const MultiGemInfo &), 0x24d360.
         PS2Runtime::RecompiledFunction s_willBeNoStrum = nullptr;
         void willBeNoStrum(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {

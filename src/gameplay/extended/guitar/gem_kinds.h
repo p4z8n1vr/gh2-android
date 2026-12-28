@@ -1,13 +1,9 @@
 #pragma once
 
-// A custom song's gems as its chart has them, put into GH2's as they load: each
-// strummed or hammered on as the engine judging decides it (GH2's or GH1's
-// rule, GameGemList::WillBeNoStrum) under the song's own threshold where it has
-// one, unless the chart forces it, flips it, or it is a tap or an open; each
-// open a gem with no fret; and a sustain as long as its chart holds it, past
-// the next gem (held by gameplay/extended/guitar/sustain_hold). How they are
-// played is gameplay/extended/guitar/hammer_ons'. Only for a song whose
-// midi_file is one of ours; every other song loads as ever.
+// Apply custom chart metadata while GH2 loads the song. The chart can
+// override the HOPO threshold, force or flip a gem's type, mark taps and
+// opens, and extend sustains beyond the next gem. Disc songs use GH2's
+// original parser unchanged.
 
 #include "addresses.h"
 #include "custom/gh2_chart.h"

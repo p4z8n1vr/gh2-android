@@ -9,11 +9,7 @@ namespace gh2::custom
 {
     namespace
     {
-        // A gem this short is no sustain to either engine (GH1's from 121 at
-        // 480, GH2's 161; each cuts its own as the song loads,
-        // gameplay/extended/guitar/gem_kinds.h), and a short note is written
-        // this long.
-        constexpr uint32_t kSustainFrom = 121u, kTap = 60u;
+        constexpr uint32_t kTap = 60u;
         // A big note (midi_parsers.dta's big_note_parser_guitar).
         constexpr uint8_t kBigNote = 110u;
 
@@ -199,8 +195,7 @@ namespace gh2::custom
                 it = names.insert(names.end(), name);
             events.events.push_back(midi::text(gh2Tick(tick), "[section " + sectionToken(size_t(it - names.begin())) + "]"));
         }
-        // The crowd's loops and the world's music_start wait for it
-        // (gh1/songs.cpp): two bars in, as GH1's BeatMatch sends it.
+        // Start the crowd and venue loops two bars in.
         events.events.push_back(midi::text(kGh2Resolution * 8u, "[music_start]"));
 
         // Two beats past the last note, or the song's stated length.
