@@ -31,7 +31,7 @@ namespace gh2
         constexpr Finish kFinishes[] = {
             {"explorer", "exp_peppermint", "xplorer", "guitar_xplorer_peppermint.mat", 450},
             {"explorer", "exp_lipstick", "xplorer", "guitar_xplorer_lipstick.mat", 550},
-            // GH1's, by the keys GH1's career has them under (gh1/guitars.cpp).
+            // Unlisted finishes present in the GH2 guitar scenes.
             {"lespaul", "lp_ebony", "lespaull", "guitar_lespaul_ebony.mat", 450},
             {"lespaul", "lp_gold", "lespaull", "guitar_lespaul_gold.mat", 550},
             {"firebird", "fb_copper", "firebird", "guitar_firebird_copper.mat", 450},
@@ -116,12 +116,9 @@ namespace gh2
             return best;
         }
 
-        // The controller's scene is GH1's in GH2's form, its body turned
-        // about the neck from how GH2's guitars stand under the guitar spot
-        // (gh1/rig.cpp's guitar): in a hand it is right, and on show, in the
-        // store and the picker, it faces away. Its guitar.mesh takes
-        // `stand`'s turn, its verts moved by the difference, and what hangs
-        // off it moves by the same to stay where it was.
+        // The controller faces away when displayed in the store. Match the
+        // display stand's rotation and compensate the vertices and attached
+        // meshes so the guitar keeps its original pose in the player's hand.
         bool faceFront(milo::Dir &scene, const scene::Xfm &stand)
         {
             const auto at = milo::find(scene, kMesh);
@@ -259,11 +256,6 @@ namespace gh2
             mesh[o + 4u] = 0u;
             return mesh;
         }
-    }
-
-    bool faceGuitarFront(milo::Dir &scene, const scene::Xfm &stand)
-    {
-        return faceFront(scene, stand);
     }
 
     bool offerHiddenGuitars(dtb::Node &guitars, dtb::Node &store)

@@ -27,7 +27,7 @@ namespace gh2::poster_meshes
 
     std::optional<milo::Bytes> meshBody(const milo::Bytes &like, const std::string &likeMat, const Mesh &mesh,
                                         const std::string &name, const std::string &mat,
-                                        const std::array<float, 3> *light, const std::array<float, 3> &tint)
+                                        const std::array<float, 3> &tint)
     {
         const auto at = stringAt(like, likeMat);
         if (!at || *at < 20u)
@@ -49,10 +49,8 @@ namespace gh2::poster_meshes
             const float *f = mesh.verts.data() + v * 8u;
             for (int i = 0; i < 6; ++i)
                 putF32(out, f[i]);
-            const float shade =
-                light ? 0.15f + 0.85f * std::fabs((*light)[0] * f[3] + (*light)[1] * f[4] + (*light)[2] * f[5]) : 1.0f;
             for (int i = 0; i < 3; ++i)
-                putF32(out, shade * tint[i]);
+                putF32(out, tint[i]);
             putF32(out, 1.0f);
             putF32(out, f[6]);
             putF32(out, f[7]);

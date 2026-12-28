@@ -1,9 +1,6 @@
 #pragma once
 
-// Meshes and pictures added to one of GH2's scenes by copying its own: the
-// campaign picker's cases on the amp poster (content/campaign_case.h) and
-// the quickplay pre-show's venues among character select's portraits
-// (hub/hub_scene.h).
+// Meshes for venue posters and player markers in GH2 menu scenes.
 
 #include "milo/milo.h"
 #include "render/texture_store.h"
@@ -27,13 +24,10 @@ namespace gh2::poster_meshes
     // Mat's name, which keeps its Object, Trans and Draw, then `mat`, `name`
     // as the geometry's owner, `like`'s mutable and volume words and no BSP,
     // the verts (position, normal, colour, uv), the faces, their groups of up
-    // to 255 and no bones, then their PS2 strips (milo::strips). No light
-    // reaches a menu, so the colour is the light baked in: `light` (toward
-    // it, of length 1, from either side) on each vert's normal, or flat
-    // without one, times `tint`.
+    // to 255 and no bones, then their PS2 strips. Vertex colour supplies
+    // the tint for these unlit UI meshes.
     std::optional<milo::Bytes> meshBody(const milo::Bytes &like, const std::string &likeMat, const Mesh &mesh,
                                         const std::string &name, const std::string &mat,
-                                        const std::array<float, 3> *light = nullptr,
                                         const std::array<float, 3> &tint = {1.0f, 1.0f, 1.0f});
 
     // A meshBody drawn with `mat` put out of sight: its Draw's showing off,
@@ -45,9 +39,7 @@ namespace gh2::poster_meshes
     // across from u0 to u1.
     Mesh quad(float halfWide, float halfHigh, float u0 = 0.0f, float u1 = 1.0f);
 
-    // A flat ring 1 across its outside, `inside` of that within, facing -y:
-    // the note engine's mark (content/campaign_case.h) and a seat's
-    // (ui/help_bar.cpp); a disc at 0.
+    // Player marker facing -y. Use an inner diameter of zero for a disc.
     Mesh ring(float inside = 0.84f);
 
     // A Tex like `like` whose bitmap is a small stand-in for that picture,

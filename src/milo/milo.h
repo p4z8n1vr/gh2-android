@@ -54,9 +54,6 @@ namespace gh2::milo
     // its place.
     void replacePrefix(Dir &dir, const std::string &from, const std::string &to);
 
-    // The first string in the root and bodies ending `suffix`.
-    std::optional<std::string> findSuffix(const Dir &dir, const std::string &suffix);
-
     // In one body: `from`, length-prefixed, as `to`. False if it has none.
     bool replaceStr(Bytes &body, const std::string &from, const std::string &to);
     // A list of names in a body (a Group's objects, a score display's

@@ -357,13 +357,8 @@ namespace gh2
                 }
             }
             addGlyphs(*dir);
-            // A seat's mark in the note engine's style (profiles.dta): the
-            // engine's ring, ghc_ring_<game>_<seat>.mesh, in that seat's
-            // colour from that game's menus (ui/seat_colors.h), the colour in
-            // its verts as the engine's is (a Mat's colour does not reach a
-            // prelit mesh), on the white box's Mat with no picture. Each is
-            // hidden, only copied from: a panel on its own helpbar.milo that
-            // syncs its objects (shared/picker.dta) draws all that show.
+            // The player rings use vertex colours on a plain white material.
+            // Keep the originals hidden so only the profile screen copies show.
             const milo::Bytes *like = body("Mesh", "help_box_mid.mesh"), *white = body("Mat", "ghc_box_mid.mat");
             if (like && white && !body("Mat", "ghc_ring.mat"))
             {
@@ -375,14 +370,14 @@ namespace gh2
                     {
                         const std::string name = std::string("ghc_ring_") + c.game + "_" + std::to_string(seat) + ".mesh";
                         if (auto ring = poster_meshes::meshBody(*like, "help_box_mid.mat", poster_meshes::ring(), name,
-                                                                "ghc_ring.mat", nullptr, c.seats[seat]);
+                                                                "ghc_ring.mat", c.seats[seat]);
                             ring && poster_meshes::hide(*ring, "ghc_ring.mat"))
                             milo::add(*dir, "Mesh", name, *ring);
                     }
                 // A black disc to go behind a ring where it stands on a
                 // picture (profiles.dta's poster).
                 if (auto disc = poster_meshes::meshBody(*like, "help_box_mid.mat", poster_meshes::ring(0.0f),
-                                                        "ghc_disc.mesh", "ghc_ring.mat", nullptr, {0.0f, 0.0f, 0.0f});
+                                                        "ghc_disc.mesh", "ghc_ring.mat", {0.0f, 0.0f, 0.0f});
                     disc && poster_meshes::hide(*disc, "ghc_ring.mat"))
                     milo::add(*dir, "Mesh", "ghc_disc.mesh", *disc);
             }
