@@ -58,7 +58,7 @@ namespace gh2::settings
         kHighDetail, // every character drawn as its nearest model, however far off
         kFrameLog,   // frametimes.csv: each presented frame's times and what it did
         kLighting,   // kLastGen: the PS2's lighting wherever the 360's would be
-        kPerfOverlay, // host/perf.h's Level: frame times in the picture's corner
+        kPerfOverlay, // host/perf.h's Level for the movable performance panel
         kVectorFonts, // text in the traced fonts drawn from their outlines (render/vector_fonts.h)
         kSongFolders, // text: chart folders custom songs are read from, ';' between (custom/install.h)
         kShowDuplicates, // every copy of a custom chart listed, not just the first by folder

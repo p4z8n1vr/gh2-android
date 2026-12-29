@@ -229,14 +229,11 @@ namespace gh2
         FrameLog frameLog;
         perf::Times times;
 
-        bool recordOverlay(VkCommandBuffer cmd, Slot &into, VkImage image, const VkRect2D &picture)
+        bool recordOverlay(VkCommandBuffer cmd, Slot &into, VkImage image, int level)
         {
-            uint32_t width = 0, height = 0;
-            const uint32_t scale = std::max(1u, (picture.extent.height + 240u) / 480u);
-            const std::vector<uint8_t> &pixels =
-                times.draw(settings::get(settings::kPerfOverlay), scale, width, height);
-            const uint32_t edge = 8u * scale;
-            if (pixels.empty() || width + edge > picture.extent.width || height + edge > picture.extent.height)
+            perf::Panel panel;
+            const auto &pixels = times.draw(level, swapchain.extent.width, swapchain.extent.height, panel);
+            if (pixels.empty())
                 return true;
             if (!roomToUpload(into, pixels.size()))
                 return false;
@@ -256,9 +253,8 @@ namespace gh2
                          VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
             VkBufferImageCopy copy{};
             copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-            copy.imageOffset = {picture.offset.x + static_cast<int32_t>(edge),
-                                picture.offset.y + static_cast<int32_t>(edge), 0};
-            copy.imageExtent = {width, height, 1};
+            copy.imageOffset = {panel.x, panel.y, 0};
+            copy.imageExtent = {panel.width, panel.height, 1};
             vkCmdCopyBufferToImage(cmd, into.upload, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
             return true;
         }
@@ -515,7 +511,8 @@ namespace gh2
                                   rect.offset.y + static_cast<int32_t>(rect.extent.height), 1};
             vkCmdBlitImage(cmd, target, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image,
                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
-            if (overlay && !recordOverlay(cmd, slot, image, rect))
+            const int level = overlay ? settings::get(settings::kPerfOverlay) : perf::kOff;
+            if (!recordOverlay(cmd, slot, image, level))
                 return false;
 
             imageBarrier(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
@@ -920,7 +917,7 @@ namespace gh2
             copy.imageExtent = {s.targetWidth, s.targetHeight, 1};
             vkCmdCopyImageToBuffer(cmd, s.target, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, s.readback, 1, &copy);
         }
-        if (!s.blitToSwapchain(cmd, slot, s.swapchainImages[imageIndex], displayAspect, !moviePlaying))
+        if (!s.blitToSwapchain(cmd, slot, s.swapchainImages[imageIndex], displayAspect, !moviePlaying && s.bootDrawn))
             return false;
         vkEndCommandBuffer(cmd);
         const uint64_t tRecorded = timed ? timing::now() : 0u;

@@ -17,6 +17,7 @@ REQUIRED = {
     "libmain.so": {
         "SDL_main",
         "Java_com_p4z8n1vr_gh2_DiscImporter_matchesBuild",
+        "Java_com_p4z8n1vr_gh2_GameActivity_movePanel",
         "Java_com_p4z8n1vr_gh2_TouchControls_setButtons",
     },
     "libgh2vulkan.so": {"vkGetInstanceProcAddr", "gh2OpenVulkan"},
@@ -26,6 +27,7 @@ REQUIRED = {
 }
 JNI_METHODS = {
     ("DiscImporter", "matchesBuild", "(Ljava/lang/String;)Z"),
+    ("GameActivity", "movePanel", "(FF)V"),
     ("TouchControls", "setButtons", "(IF)V"),
 }
 
@@ -55,6 +57,7 @@ def check_jni(apk, tools):
     # A short JNI export name does not encode its argument types. Verify
     # that the packaged Kotlin declarations agree with the native methods.
     found = set()
+    panel_callback = False
     with subprocess.Popen([tools / "dexdump", "-n", apk], stdout=subprocess.PIPE, text=True,
                           errors="replace") as process:
         for line in process.stdout:
@@ -65,8 +68,11 @@ def check_jni(apk, tools):
             descriptor = next(process.stdout, "").partition(":")[2].strip().strip("'")
             if "NATIVE" in next(process.stdout, ""):
                 found.add((owner, name, descriptor))
+            elif (owner, name, descriptor) == ("GameActivity", "setPanelSize", "(FF)V"):
+                panel_callback = True
         require(process.wait() == 0, "Could not read the APK's DEX files")
     require(JNI_METHODS == found, f"Unexpected native declarations: {JNI_METHODS ^ found}")
+    require(panel_callback, "Missing GameActivity.setPanelSize(float, float) callback")
     print("Kotlin JNI method descriptors passed")
 
 

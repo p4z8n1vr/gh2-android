@@ -1,8 +1,6 @@
 #pragma once
 
-// The frame times a run keeps: for the perf_overlay setting's panel in the
-// picture's top left corner, and for --profiler's summary as the game
-// closes.
+// Frame times for the movable performance panel and the end-of-run profiler.
 
 #include "host/scene_renderer.h"
 
@@ -27,6 +25,12 @@ namespace gh2::perf
     void logThisRun();
     bool logging();
 
+    struct Panel
+    {
+        int32_t x = 0, y = 0; // window pixels from the top left
+        uint32_t width = 0, height = 0;
+    };
+
     class Times
     {
     public:
@@ -35,14 +39,16 @@ namespace gh2::perf
         // GPU's passes.
         void add(bool isNew, float waitMs, float recordMs, const SceneStats &scene);
 
-        // The panel for `level`, each of its pixels `scale` of the picture's
-        // across: RGBA8, `width` by `height`. Empty for kOff.
-        const std::vector<uint8_t> &draw(int level, uint32_t scale, uint32_t &width, uint32_t &height);
+        // RGBA8 panel and its bounds in the output window. Empty for kOff.
+        const std::vector<uint8_t> &draw(int level, uint32_t windowWidth, uint32_t windowHeight, Panel &panel);
 
         // Every frame since the first, for the log.
         std::string summary() const;
 
     private:
+        void reportSize(float width, float height);
+        float m_widthFraction = 0.0f, m_heightFraction = 0.0f;
+
         static constexpr size_t kRecent = 156; // the panel's width inside its edges
 
         std::chrono::steady_clock::time_point m_last{};

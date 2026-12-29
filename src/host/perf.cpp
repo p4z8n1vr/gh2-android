@@ -1,9 +1,30 @@
 #include "host/perf.h"
 
+#include <SDL3/SDL_system.h>
+#include <jni.h>
+
 #include <algorithm>
+#include <atomic>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
+
+namespace
+{
+    // The UI thread publishes a single coherent position for both renderers.
+    struct Position
+    {
+        float x, y;
+    };
+    std::atomic<Position> s_panelPosition{{0.01f, 0.02f}};
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_p4z8n1vr_gh2_GameActivity_movePanel(JNIEnv *, jobject, jfloat x, jfloat y)
+{
+    s_panelPosition.store({x, y}, std::memory_order_relaxed);
+}
 
 namespace gh2::perf
 {
@@ -128,16 +149,52 @@ namespace gh2::perf
         }
     }
 
-    const std::vector<uint8_t> &Times::draw(int level, uint32_t scale, uint32_t &width, uint32_t &height)
+    void Times::reportSize(float width, float height)
+    {
+        if (width == m_widthFraction && height == m_heightFraction)
+            return;
+        auto *env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
+        if (!env)
+            return;
+        auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+        if (!activity)
+            return;
+        jclass type = env->GetObjectClass(activity);
+        jmethodID resize = type ? env->GetMethodID(type, "setPanelSize", "(FF)V") : nullptr;
+        if (resize)
+            env->CallVoidMethod(activity, resize, width, height);
+        if (env->ExceptionCheck())
+        {
+            // A failed UI notification must not leave the SDL thread with a pending exception.
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+        env->DeleteLocalRef(type);
+        env->DeleteLocalRef(activity);
+        m_widthFraction = width;
+        m_heightFraction = height;
+    }
+
+    const std::vector<uint8_t> &Times::draw(int level, uint32_t windowWidth, uint32_t windowHeight, Panel &panel)
     {
         m_pixels.clear();
-        width = height = 0;
-        if (level <= kOff)
-            return m_pixels;
+        panel = {};
         // Two of the GPU's passes to a line.
         const uint32_t lines = level == kFps ? 1u : level == kGraph ? 2u : 4u + (std::size(kGpuSpans) + 1u) / 2u;
         const uint32_t graphTop = kPad + lines * kLineH;
         const uint32_t small = graphTop + (level >= kGraph ? kGraphH + kPad : kPad - 2u);
+        if (level <= kOff || windowWidth < kWidth || windowHeight < small)
+        {
+            reportSize(0.0f, 0.0f);
+            return m_pixels;
+        }
+        const uint32_t scale = std::max(1u, (std::min(windowWidth, windowHeight) + 240u) / 480u);
+        const uint32_t width = kWidth * scale, height = small * scale;
+        reportSize(float(width) / windowWidth, float(height) / windowHeight);
+        const Position pos = s_panelPosition.load(std::memory_order_relaxed);
+        // A resize can reach the render thread before Android lays out the touch target.
+        panel = {std::clamp<int32_t>(std::lround(pos.x * windowWidth), 0, windowWidth - width),
+                 std::clamp<int32_t>(std::lround(pos.y * windowHeight), 0, windowHeight - height), width, height};
         m_small.resize(size_t(kWidth) * small * 3u);
         for (size_t i = 0; i < m_small.size(); i += 3)
             std::memcpy(&m_small[i], kBack, 3);
@@ -183,8 +240,6 @@ namespace gh2::perf
             }
         }
 
-        width = kWidth * scale;
-        height = small * scale;
         m_pixels.resize(size_t(width) * height * 4u);
         for (uint32_t y = 0; y < height; ++y)
             for (uint32_t x = 0; x < width; ++x)

@@ -20,6 +20,7 @@ namespace gh2
     struct GlesFrontend::State
     {
         SDL_Window *window = nullptr;
+        int windowWidth = 0, windowHeight = 0;
         SDL_GLContext context = nullptr;
         GlesRenderer renderer;
         Frame shown;
@@ -43,8 +44,8 @@ namespace gh2
 
         SDL_Rect viewport(float aspect)
         {
-            int w = 0, h = 0;
-            SDL_GetWindowSizeInPixels(window, &w, &h);
+            SDL_GetWindowSizeInPixels(window, &windowWidth, &windowHeight);
+            const int w = windowWidth, h = windowHeight;
             int width = std::min(w, int(std::lround(h * aspect)));
             int height = std::min(h, int(std::lround(w / aspect)));
             return {(w - width) / 2, (h - height) / 2, width, height};
@@ -71,17 +72,13 @@ namespace gh2
             return false;
         }
 
-        void overlay(SDL_Rect rect)
+        void overlay(int level)
         {
-            const int level = settings::get(settings::kPerfOverlay);
-            if (!level)
-                return;
-            const int scale = std::max(1, (rect.h + 240) / 480);
-            const int edge = 8 * scale;
-            uint32_t w, h;
-            const auto &pixels = times.draw(level, scale, w, h);
-            if (!pixels.empty() && int(w) + edge <= rect.w && int(h) + edge <= rect.h)
-                renderer.picture(pixels.data(), w, h, rect.x + edge, rect.y + rect.h - int(h) - edge, w, h, true);
+            perf::Panel panel;
+            const auto &pixels = times.draw(level, windowWidth, windowHeight, panel);
+            if (!pixels.empty())
+                renderer.picture(pixels.data(), panel.width, panel.height, panel.x,
+                                 windowHeight - panel.y - int(panel.height), panel.width, panel.height, true);
         }
     };
 
@@ -214,7 +211,8 @@ namespace gh2
             }
             s.renderer.present(rect.x, rect.y, rect.w, rect.h);
         }
-        s.overlay(rect);
+        const int level = playing || s.first ? perf::kOff : settings::get(settings::kPerfOverlay);
+        s.overlay(level);
         const auto submitted = Clock::now();
         if (!s.swap())
             return false;

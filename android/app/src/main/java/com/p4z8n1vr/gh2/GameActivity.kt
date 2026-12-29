@@ -25,8 +25,16 @@ internal fun Activity.applyGameOrientation(multiWindow: Boolean = isInMultiWindo
 
 class GameActivity : SDLActivity(), InputManager.InputDeviceListener {
     private val inputs by lazy { getSystemService(InputManager::class.java) }
-    private lateinit var overlay: FrameLayout
+    private lateinit var editControls: View
     private lateinit var controls: TouchControls
+    private lateinit var panel: PerformancePanel
+
+    private external fun movePanel(x: Float, y: Float)
+
+    // Called by the renderer only when the panel changes size or visibility.
+    private fun setPanelSize(width: Float, height: Float) {
+        runOnUiThread { panel.setPanelSize(width, height) }
+    }
 
     override fun setOrientationBis(w: Int, h: Int, resizable: Boolean, hint: String?) {
         applyGameOrientation()
@@ -52,12 +60,14 @@ class GameActivity : SDLActivity(), InputManager.InputDeviceListener {
             if (preferred != null) window.attributes = window.attributes.apply { preferredRefreshRate = preferred }
         }
         // Place the overlay directly above SDL's SurfaceView in the same layout.
-        overlay = layoutInflater.inflate(R.layout.game_overlay, mLayout, false) as FrameLayout
+        val overlay = layoutInflater.inflate(R.layout.game_overlay, mLayout, false) as FrameLayout
         controls = TouchControls(this)
         overlay.addView(controls, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        overlay.findViewById<View>(R.id.edit_controls).setOnClickListener {
+        editControls = overlay.findViewById(R.id.edit_controls)
+        editControls.setOnClickListener {
             startActivity(Intent(this, TouchEditorActivity::class.java))
         }
+        panel = PerformancePanel(overlay, ::movePanel)
         mLayout.addView(overlay)
     }
 
@@ -85,8 +95,9 @@ class GameActivity : SDLActivity(), InputManager.InputDeviceListener {
         val connected = inputs.inputDeviceIds.any { id ->
             inputs.getInputDevice(id)?.isPlayableGamepad() == true
         }
-        if (connected && overlay.isVisible) controls.reset()
-        overlay.isVisible = !connected
+        if (connected && controls.isVisible) controls.reset()
+        controls.isVisible = !connected
+        editControls.isVisible = !connected
     }
 
     override fun getArguments() = intent.getStringArrayExtra(ARGUMENTS) ?: emptyArray<String>()

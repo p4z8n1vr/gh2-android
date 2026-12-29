@@ -85,7 +85,8 @@ Scores count toward the gamepad category.
 
 The game and editor use landscape in full screen and adapt to the available
 window in split-screen mode. Connecting a gamepad hides both the touch
-overlay and the pencil. Disconnect it to restore them.
+controls and the pencil. Disconnect it to restore them. The performance
+panel remains draggable while a gamepad is connected.
 
 ### Customize the touch layout
 
@@ -112,6 +113,14 @@ the next game launch.
 | VSync | On | On or off |
 | Widescreen | On | 16:9 when on, 4:3 when off |
 | Skip intro | Off | Enable to skip the startup logos and movie |
+
+### Moving the performance panel
+
+Choose **Settings → Display → Performance overlay** and select **FPS**,
+**Graph** or **Full**. During play, drag the panel directly to move it.
+The game remembers the position and keeps the panel on screen when the
+window changes size. The panel stays hidden in the launcher, during
+startup and while movies play.
 
 ### Choosing a renderer
 
