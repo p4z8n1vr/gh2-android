@@ -110,11 +110,27 @@ the next game launch.
 | Renderer | Auto | Auto, Vulkan, OpenGL |
 | Resolution | 720p | Native, 480p, 720p, 1080p, 1440p |
 | Frame limit | 60 FPS | 30, 60, 90, 120 FPS |
-| Anti-aliasing (MSAA) | 4× | Off, 2×, 4×, 8× depending on GPU support |
+| Anti-aliasing | MSAA 4× | Off, MSAA 2×, MSAA 4×, MSAA 8×, FXAA, TAA |
+| FSR 1 (Quality) | Off | On or off, independent of anti-aliasing |
 | Performance overlay | Off | Off, FPS, Graph, Full |
 | VSync | On | On or off |
 | Widescreen | On | 16:9 when on, 4:3 when off |
 | Skip intro | Off | Enable to skip the startup logos and movie |
+
+### Anti-aliasing and upscaling
+
+Choose one **Anti-aliasing** mode under **Settings → Display**.
+
+- **MSAA** samples geometry edges several times per pixel. The available
+  sample count depends on your GPU.
+- **FXAA** smooths high-contrast edges in each frame. It can soften text.
+- **TAA** combines subpixel samples from consecutive frames to reduce
+  shimmer. If fast-moving notes leave trails, try FXAA or MSAA.
+
+**FSR 1 (Quality)** renders at two thirds of the selected width and height,
+then upscales and sharpens the picture. For example, at 1080p the game
+renders at 720p. FSR works with any anti-aliasing mode. The performance
+panel and touch controls stay at screen resolution.
 
 ### Moving the performance panel
 
@@ -134,7 +150,7 @@ stays hidden in the launcher, during startup and while movies play.
   The launcher hides Vulkan driver controls and remembers the installed
   driver for later.
 
-Both renderers support scaling, MSAA and the FPS overlay. If a renderer
+Both renderers support MSAA, FXAA, TAA, FSR 1 and the FPS overlay. If a renderer
 fails during play, select the other one and restart the game. Automatic
 fallback happens during initialization.
 

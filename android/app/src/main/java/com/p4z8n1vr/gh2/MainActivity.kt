@@ -70,7 +70,8 @@ class MainActivity : ComponentActivity() {
         renderer = Renderer.fromPreference(prefs.getString("renderer", null)),
         fps = prefs.getInt("fps", 60),
         height = prefs.getInt("height", if (prefs.getBoolean("hd", true)) 720 else 0),
-        samples = prefs.getInt("samples", 4),
+        antiAliasing = AntiAliasing.fromPreference(prefs.getString("aa", null), prefs.getInt("samples", 4)),
+        fsr = prefs.getBoolean("fsr", false),
         overlay = prefs.getInt("overlay", 0),
         vsync = prefs.getBoolean("vsync", true),
         wide = prefs.getBoolean("wide", true),
@@ -81,7 +82,8 @@ class MainActivity : ComponentActivity() {
         putString("renderer", options.renderer.argument)
         putInt("fps", options.fps)
         putInt("height", options.height)
-        putInt("samples", options.samples)
+        putString("aa", options.antiAliasing.name)
+        putBoolean("fsr", options.fsr)
         putInt("overlay", options.overlay)
         putBoolean("vsync", options.vsync)
         putBoolean("wide", options.wide)

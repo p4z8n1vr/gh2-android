@@ -76,7 +76,10 @@ internal fun SettingsScreen(
             Group(R.string.display) {
                 Choice(R.string.height, R.array.height_labels, resolutions, options.height) { update(options.copy(height = it)) }
                 Choice(R.string.fps, R.array.fps_labels, listOf(30, 60, 90, 120), options.fps) { update(options.copy(fps = it)) }
-                Choice(R.string.msaa, R.array.msaa_labels, listOf(1, 2, 4, 8), options.samples) { update(options.copy(samples = it)) }
+                Choice(R.string.anti_aliasing, R.array.aa_labels, AntiAliasing.entries, options.antiAliasing) {
+                    update(options.copy(antiAliasing = it))
+                }
+                Setting(stringResource(R.string.fsr), options.fsr) { update(options.copy(fsr = it)) }
                 Choice(R.string.overlay, R.array.overlay_labels, listOf(0, 1, 2, 3), options.overlay) { update(options.copy(overlay = it)) }
             }
             Group(R.string.options) {

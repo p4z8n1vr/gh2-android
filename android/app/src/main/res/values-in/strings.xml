@@ -34,7 +34,8 @@
     <string name="renderer_help">Mode otomatis mengutamakan Vulkan dan beralih ke OpenGL ES jika Vulkan gagal dijalankan.</string>
     <string name="fps">Batas FPS</string>
     <string name="height">Resolusi</string>
-    <string name="msaa">Anti-aliasing (MSAA)</string>
+    <string name="anti_aliasing">Anti-aliasing</string>
+    <string name="fsr">FSR 1 (Kualitas)</string>
     <string name="overlay">Statistik performa</string>
     <string name="vsync">VSync</string>
     <string name="wide">Layar lebar</string>

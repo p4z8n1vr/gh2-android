@@ -10,10 +10,25 @@ internal enum class Renderer(val argument: String) {
     }
 }
 
+internal enum class AntiAliasing(val samples: Int = 1) {
+    OFF, MSAA_2X(2), MSAA_4X(4), MSAA_8X(8), FXAA, TAA;
+
+    companion object {
+        fun fromPreference(value: String?, legacySamples: Int) =
+            entries.firstOrNull { it.name == value } ?: when (legacySamples) {
+                1 -> OFF
+                2 -> MSAA_2X
+                8 -> MSAA_8X
+                else -> MSAA_4X
+            }
+    }
+}
+
 internal data class GameOptions(
     val fps: Int = 60,
     val height: Int = 720,
-    val samples: Int = 4,
+    val antiAliasing: AntiAliasing = AntiAliasing.MSAA_4X,
+    val fsr: Boolean = false,
     val overlay: Int = 0,
     val vsync: Boolean = true,
     val wide: Boolean = true,
@@ -23,7 +38,10 @@ internal data class GameOptions(
     fun arguments(root: File, disc: File, nativeDir: String, driver: File?, language: String) = buildList {
         addAll(listOf("--language", language))
         addAll(listOf("--data", root.absolutePath, "--fps", fps.toString(), "--height", height.toString(),
-            "--msaa", samples.toString(), "--overlay", overlay.toString(), "--renderer", renderer.argument))
+            "--msaa", antiAliasing.samples.toString(), "--overlay", overlay.toString(), "--renderer", renderer.argument))
+        if (antiAliasing == AntiAliasing.FXAA) add("--fxaa")
+        if (antiAliasing == AntiAliasing.TAA) add("--taa")
+        if (fsr) add("--fsr")
         if (!vsync) add("--no-vsync")
         if (!wide) add("--classic-aspect")
         if (fastBoot) add("--fast-boot")

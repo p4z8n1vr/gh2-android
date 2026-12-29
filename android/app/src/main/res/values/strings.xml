@@ -36,7 +36,8 @@
     <string name="renderer_help">Auto uses Vulkan first, then OpenGL ES if needed.</string>
     <string name="fps">Frame limit</string>
     <string name="height">Resolution</string>
-    <string name="msaa">Anti-aliasing (MSAA)</string>
+    <string name="anti_aliasing">Anti-aliasing</string>
+    <string name="fsr">FSR 1 (Quality)</string>
     <string name="overlay">Performance overlay</string>
     <string name="vsync">VSync</string>
     <string name="wide">Widescreen</string>
