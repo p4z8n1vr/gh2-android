@@ -117,10 +117,10 @@ the next game launch.
 ### Moving the performance panel
 
 Choose **Settings → Display → Performance overlay** and select **FPS**,
-**Graph** or **Full**. During play, drag the panel directly to move it.
-The game remembers the position and keeps the panel on screen when the
-window changes size. The panel stays hidden in the launcher, during
-startup and while movies play.
+**Graph** or **Full**. During play, drag the panel anywhere in the game
+window, right up to any edge or corner. The game remembers the position
+and keeps the panel on screen when the window changes size. The panel
+stays hidden in the launcher, during startup and while movies play.
 
 ### Choosing a renderer
 
