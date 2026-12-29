@@ -10,6 +10,7 @@
 #include "guest.h"
 #include "hook.h"
 #include "host/log.h"
+#include "milo/layout.h"
 #include "milo/milo.h"
 #include "ps2_runtime_macros.h"
 #include "script.h"
@@ -559,14 +560,41 @@ namespace gh2::menu_guitarist
             std::memcpy(path, song.c_str(), song.size() + 1u);
         }
 
+        bool songFigure(uint8_t *rdram, uint32_t name)
+        {
+            return name && std::string_view(reinterpret_cast<const char *>(getMemPtr(rdram, name))).starts_with(kSongPrefix);
+        }
+
+        // PrioritizeModels asks NextCharacter for a different character
+        // while the main menu preloads the guitarist. The preview's
+        // ghcsong_ names all resolve to the same unknown character, so
+        // the retail search never ends. Keep the selected model here and
+        // leave character selection on the game's normal search.
+        struct NextCharacterTag;
+        bool nextCharacter(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        {
+            const uint32_t models = GPR_U32(ctx, 4) + ::milo::charsysPanel::kModels;
+            const uint32_t begin = load<uint32_t>(rdram, models), end = load<uint32_t>(rdram, models + 4u);
+            const uint32_t index = GPR_U32(ctx, 5);
+            constexpr uint32_t stride = ::milo::charsysPanel::kCacheModelBytes;
+            if (!begin || end <= begin || index >= (end - begin) / stride)
+                return false;
+            const uint32_t outfit = load<uint32_t>(rdram, begin + index * stride);
+            if (!songFigure(rdram, outfit))
+                return false;
+            store<uint32_t>(rdram, GPR_U32(ctx, 7), outfit);
+            SET_GPR_U32(ctx, 2, index);
+            leave(ctx);
+            return true;
+        }
+
         // CharsysPanel::ValidChar (0x142bc0): an outfit the career has
         // unlocked. A song figure's name is no career item: valid as its
         // outfit is shown, which the pre-show asks only of one picked.
         struct ValidCharTag;
         bool validChar(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            const uint32_t name = GPR_U32(ctx, 5);
-            if (!name || !std::string_view(reinterpret_cast<const char *>(getMemPtr(rdram, name))).starts_with(kSongPrefix))
+            if (!songFigure(rdram, GPR_U32(ctx, 5)))
                 return false;
             SET_GPR_U32(ctx, 2, 1u);
             leave(ctx);
@@ -676,6 +704,7 @@ namespace gh2::menu_guitarist
         }
         s_addresses = &addresses;
         EntryHook<FilePathSetTag>::install(runtime, addresses.filePathSet, onFilePathSet);
+        Override<NextCharacterTag>::install(runtime, addresses.charsysPanelNextCharacter, nextCharacter);
         Override<ValidCharTag>::install(runtime, addresses.charsysPanelValidChar, validChar);
         s_getClipGroup = runtime.lookupFunction(addresses.guitarCharacterGetClipGroup);
         runtime.replaceFunction(addresses.guitarCharacterGetClipGroup, &getClipGroup);

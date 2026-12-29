@@ -10,6 +10,7 @@
 #include "gh2x/models.h"
 #include "guest.h"
 #include "hook.h"
+#include "milo/layout.h"
 #include "save/save.h"
 #include "script.h"
 #include "settings/settings.h"
@@ -164,7 +165,6 @@ namespace gh2::quickplay
         // unloaded (PollCharLoading, 0x142ea8): from the other disc, where
         // which one serves it has changed. The panels are made once, with
         // the UI.
-        constexpr uint32_t kPanelModels = 0x5cu, kCacheModelBytes = 0x1cu;
         constexpr uint32_t kSetTypeDefSlot = 0x58u; // Hmx::Object's vtable
         std::vector<uint32_t> s_charPanels;
         struct ShowCharTag;
@@ -178,9 +178,10 @@ namespace gh2::quickplay
         {
             for (const uint32_t panel : s_charPanels)
             {
-                const uint32_t end = load<uint32_t>(call.rdram, panel + kPanelModels + 4u);
-                for (uint32_t model = load<uint32_t>(call.rdram, panel + kPanelModels); model < end;
-                     model += kCacheModelBytes)
+                const uint32_t models = panel + ::milo::charsysPanel::kModels;
+                const uint32_t end = load<uint32_t>(call.rdram, models + 4u);
+                for (uint32_t model = load<uint32_t>(call.rdram, models); model < end;
+                     model += ::milo::charsysPanel::kCacheModelBytes)
                     if (call.runtime->callGuestFunction(call.rdram, call.ctx, s_addresses->cacheModelIsLoading, {model}) == 0u)
                         call.runtime->callGuestFunction(call.rdram, call.ctx, s_addresses->cacheModelUnload, {model});
             }

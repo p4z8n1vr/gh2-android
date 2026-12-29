@@ -284,6 +284,7 @@ namespace gh2
         uint32_t archiveIsValidBlock;
         uint32_t cdRead;
         uint32_t charsysPanelPollCharLoading;
+        uint32_t charsysPanelNextCharacter;  // (int index, int direction, Symbol &outfit)
         uint32_t charsysPanelValidChar;      // (Symbol outfit)
         uint32_t dataVariable; // DataVariable(Symbol)
         uint32_t songProviderInitData;
@@ -655,6 +656,7 @@ namespace gh2
         .archiveIsValidBlock = 0x2ac9e8u,
         .cdRead = 0x2ae9c0u,
         .charsysPanelPollCharLoading = 0x142ea8u,
+        .charsysPanelNextCharacter = 0x142c70u,
         .charsysPanelValidChar = 0x142bc0u,
         .dataVariable = 0x2b7b00u,
         .songProviderInitData = 0x117448u,

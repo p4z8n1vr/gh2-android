@@ -27,6 +27,13 @@ namespace milo
         constexpr uint32_t kDir = 0x18u;  // ObjectDir*
     }
 
+    // CharsysPanel's vector of CacheModel entries, each starting with its outfit Symbol.
+    namespace charsysPanel
+    {
+        constexpr uint32_t kModels = 0x5cu;
+        constexpr uint32_t kCacheModelBytes = 0x1cu;
+    }
+
     // RndTransformable: local transform at +0x20, world at +0x60. A
     // transform is three 16-byte rows then the position.
     namespace transformable
