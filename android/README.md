@@ -203,7 +203,8 @@ connected for the install step.
 ```sh
 cd android
 ./gradlew :app:assembleDebug
-"$ANDROID_HOME/platform-tools/adb" install -r app/build/outputs/apk/debug/app-debug.apk
+version=$(cat version.txt)
+"$ANDROID_HOME/platform-tools/adb" install -r "app/build/outputs/apk/debug/GH2_v${version}_arm64-v8a_debug.apk"
 ```
 
 The first build downloads dependencies and compiles the translated game.
@@ -244,8 +245,9 @@ Run from `android/`.
 ./verify-apk.py --release
 ```
 
-Gradle runs R8 and resource shrinking, then signs
-`app/build/outputs/apk/release/app-release.apk` with v1, v2 and v3.
+Gradle runs R8 and resource shrinking, then signs the APK with v1, v2 and v3.
+The filename includes the version, ABI and build type. For version `0.2.0`,
+the release APK is `app/build/outputs/apk/release/GH2_v0.2.0_arm64-v8a_release.apk`.
 If a signing variable is blank or missing, Gradle warns and uses the local
 debug key. Invalid credentials supplied as a complete set fail the build.
 

@@ -70,10 +70,9 @@ def check_jni(apk, tools):
     print("Kotlin JNI method descriptors passed")
 
 
-def check_signatures(apk, tools):
+def check_signatures(apk, tools, release):
     # apksigner loads Conscrypt's native implementation on recent JDKs.
     command = [tools / "apksigner", "-J-enable-native-access=ALL-UNNAMED", "verify", "--verbose", "--Werr"]
-    release = apk.name == "app-release.apk"
     if release:
         # Include API 24 for v2 in addition to v3 on supported devices. Use
         # JarFile for v1 because the API 23 verifier skips META-INF resources.
@@ -92,12 +91,14 @@ def check_signatures(apk, tools):
     subprocess.run(["java", APP.parent / "VerifyJar.java", apk, certs[0]], check=True)
 
 
-def check_apk(apk, tools, readelf):
+def check_apk(apk, tools, readelf, variant):
+    version = (APP.parent / "version.txt").read_text().strip()
+    expected = f"GH2_v{version}_arm64-v8a_{variant}.apk"
+    require(apk.name == expected, f"Expected {expected}, got {apk.name}")
     subprocess.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
-    check_signatures(apk, tools)
+    check_signatures(apk, tools, release=variant == "release")
     manifest = subprocess.check_output([tools / "aapt2", "dump", "badging", apk], text=True)
     count = subprocess.check_output(["git", "rev-list", "--count", "HEAD"], cwd=REPO, text=True).strip()
-    version = (APP.parent / "version.txt").read_text().strip()
     for key in ("package: name='com.p4z8n1vr.gh2'", f"versionCode='{count}'", f"versionName='{version}'",
                 "application-label:'Guitar Hero 2'", "minSdkVersion:'33'", "targetSdkVersion:'37'",
                 "uses-permission: name='android.permission.INTERNET'",
@@ -179,8 +180,7 @@ def main():
     ndk = Path(re.search(r"^CMAKE_ANDROID_NDK:[^=]+=(.+)$", cache.read_text(), re.M)[1])
     sdk = Path(os.environ.get("ANDROID_HOME", ndk.parents[1]))
     readelf = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-    require(not apk.name.endswith("-unsigned.apk"), "Expected a signed APK")
-    check_apk(apk, sdk / "build-tools/37.0.0", readelf)
+    check_apk(apk, sdk / "build-tools/37.0.0", readelf, variant)
     check_shaders(cache.parent, ndk / "shader-tools/linux-x86_64")
     check_dispatch(cache.parent)
     print(f"{apk.relative_to(REPO)} passed")

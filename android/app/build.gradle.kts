@@ -158,6 +158,12 @@ android {
     }
 }
 
+androidComponents.onVariants { variant ->
+    val output = variant.outputs.single()
+    val suffix = "${gameAbi}_${variant.name}.apk"
+    output.outputFileName.set(output.versionName.map { version -> "GH2_v${version}_$suffix" })
+}
+
 dependencies {
     sdlDistribution("org.libsdl:SDL3:$sdlVersion@zip")
     implementation(files(sdlDir.map { it.file("SDL3.jar") }).builtBy(prepareSdl))
