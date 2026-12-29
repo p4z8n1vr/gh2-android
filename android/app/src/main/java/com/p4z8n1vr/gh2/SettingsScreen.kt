@@ -34,21 +34,22 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-internal val resolutions = listOf(0, 480, 720, 1080, 1440)
+private val resolutions = listOf(0, 480, 720, 1080, 1440)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun GraphicsScreen(
+internal fun SettingsScreen(
     options: GameOptions,
     update: (GameOptions) -> Unit,
     drivers: DriverManager,
     pick: () -> Unit,
+    openLink: (String) -> Unit,
     back: () -> Unit,
 ) {
     val width = Modifier.widthIn(max = dimensionResource(R.dimen.page_width)).fillMaxWidth()
     Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         TopAppBar(
-            title = { Text(stringResource(R.string.graphics), fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.settings), fontWeight = FontWeight.Bold) },
             navigationIcon = {
                 val press = rememberLauncherPress(CircleShape)
                 IconButton(back, modifier = press.modifier, interactionSource = press.source) {
@@ -83,7 +84,36 @@ internal fun GraphicsScreen(
                 Setting(stringResource(R.string.fast_boot), options.fastBoot) { update(options.copy(fastBoot = it)) }
                 LanguageChoice()
             }
+            Group(R.string.about) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.setting_height))
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.version), Modifier.weight(1f))
+                    Text(BuildConfig.VERSION_NAME, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                ProjectLink(R.string.source_code) { openLink(ProjectLinks.SOURCE) }
+                ProjectLink(R.string.latest_release) { openLink(ProjectLinks.RELEASE) }
+                ProjectLink(R.string.credits) { openLink(ProjectLinks.CREDITS) }
+                ProjectLink(R.string.license) { openLink(ProjectLinks.LICENSE) }
+            }
         }
+    }
+}
+
+@Composable
+private fun ProjectLink(label: Int, open: () -> Unit) {
+    val press = rememberLauncherPress()
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.setting_height)).then(press.modifier)
+            .clickable(interactionSource = press.source, role = Role.Button, onClick = open)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), Modifier.weight(1f))
+        Icon(painterResource(R.drawable.ic_external), null, Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

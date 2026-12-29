@@ -49,12 +49,14 @@ class MainActivity : ComponentActivity() {
         false
     }
 
+    private fun openLink(url: String): Boolean {
+        if (openExternal(Intent(Intent.ACTION_VIEW, url.toUri()))) return true
+        Toast.makeText(this, R.string.link_open_error, Toast.LENGTH_LONG).show()
+        return false
+    }
+
     private fun openRelease() {
-        if (openExternal(Intent(Intent.ACTION_VIEW, ReleaseUpdates.PAGE.toUri()))) {
-            updates.dismiss()
-        } else {
-            Toast.makeText(this, R.string.update_open_error, Toast.LENGTH_LONG).show()
-        }
+        if (openLink(ProjectLinks.RELEASE)) updates.dismiss()
     }
 
     private fun requestStorage() {
@@ -107,34 +109,34 @@ class MainActivity : ComponentActivity() {
             val discPicker = rememberLauncherForActivityResult(OpenDocument()) { it?.let(importer::startImport) }
             val driverPicker = rememberLauncherForActivityResult(OpenDocument()) { it?.let(drivers::install) }
             var options by remember { mutableStateOf(loadOptions()) }
-            var graphics by rememberSaveable { mutableStateOf(false) }
-            BackHandler(enabled = graphics) { graphics = false }
+            var settings by rememberSaveable { mutableStateOf(false) }
+            BackHandler(enabled = settings) { settings = false }
 
             LauncherTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    Crossfade(targetState = graphics, label = "Launcher") { settings ->
-                        if (settings) {
-                            GraphicsScreen(
+                    Crossfade(targetState = settings, label = "Launcher") { showSettings ->
+                        if (showSettings) {
+                            SettingsScreen(
                                 options = options,
                                 update = { options = it; saveOptions(it) },
                                 drivers = drivers,
                                 pick = { driverPicker.launch(arrayOf("*/*")) },
-                                back = { graphics = false },
+                                openLink = { openLink(it) },
+                                back = { settings = false },
                             )
                         } else {
                             LauncherHome(
                                 importer = importer,
-                                options = options,
                                 driverBusyMessage = drivers.busyMessage,
                                 grant = ::requestStorage,
                                 choose = { discPicker.launch(arrayOf("*/*")) },
                                 play = { play(it, options) },
-                                graphics = { graphics = true },
+                                settings = { settings = true },
                             )
                         }
                     }
                 }
-                if (!graphics && importer.progress == null && drivers.busyMessage == null) {
+                if (!settings && importer.progress == null && drivers.busyMessage == null) {
                     updates.available?.let { version ->
                         UpdateDialog(version, ::openRelease, updates::ignore, updates::dismiss)
                     }

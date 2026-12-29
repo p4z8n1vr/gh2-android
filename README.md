@@ -34,12 +34,12 @@ You can play offline.
 
 ## Graphics and language
 
-Under **Graphics → Renderer**, **Auto** tries Vulkan first and switches to
+Under **Settings → Renderer**, **Auto** tries Vulkan first and switches to
 OpenGL ES if Vulkan fails to initialize. The **OpenGL** option selects
 OpenGL ES directly. See [renderer settings](android/README.md#choosing-a-renderer)
 for driver support and troubleshooting.
 
-Open **Graphics → Options → Language** to choose **System default**,
+Open **Settings → Options → Language** to choose **System default**,
 **English** or **Bahasa Indonesia** for the launcher, game menus and touch editor.
 
 ## Build from source

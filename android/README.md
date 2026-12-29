@@ -65,6 +65,9 @@ launcher shows both version numbers and offers three choices.
 - **Ignore** skips that version. A newer release will trigger another prompt.
 - **Cancel** closes the prompt for this launcher session.
 
+Open **Settings → About** to see the installed version and visit the
+source repository, latest stable release, credits or license on GitHub.
+
 ## Controls
 
 Use ↑ and ↓ to navigate menus, green to select and red to go back.
@@ -96,9 +99,8 @@ overlay and the pencil. Disconnect it to restore them.
 
 ## Graphics and performance
 
-Open **Graphics** in the launcher. Changes save automatically and apply on
-the next game launch. Tap **Back** to see the selected renderer, resolution
-and frame limit before starting the game.
+Open **Settings** in the launcher. Changes save automatically and apply on
+the next game launch.
 
 | Setting | Default | Available choices |
 | --- | --- | --- |
@@ -134,7 +136,7 @@ thermal limits and GPU load can affect the actual frame rate. Check the
 ### Custom Vulkan drivers
 
 The system driver is the default. On a compatible Qualcomm Adreno device,
-open **Graphics → Vulkan driver → Install driver** and choose an AdrenoTools ZIP.
+open **Settings → Vulkan driver → Install driver** and choose an AdrenoTools ZIP.
 
 **Use only drivers you trust.** A driver runs native code with the app’s
 permissions, including shared file access. The installer checks the package
@@ -155,7 +157,7 @@ ZIP remains in place.
 
 ### Language
 
-Choose **Graphics → Options → Language** or **Grafis → Opsi → Bahasa**.
+Choose **Settings → Options → Language** or **Setelan → Opsi → Bahasa**.
 The choices are **System default**, **English** and **Bahasa Indonesia**.
 The system setting falls back to English for unsupported languages.
 

@@ -16,6 +16,15 @@ import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 
+private const val REPO = "p4z8n1vr/gh2-android"
+
+internal object ProjectLinks {
+    const val SOURCE = "https://github.com/$REPO"
+    const val RELEASE = "$SOURCE/releases/latest"
+    const val CREDITS = "$SOURCE/blob/main/CREDITS.md"
+    const val LICENSE = "$SOURCE/blob/main/LICENSE"
+}
+
 // Keep the check and any dismissal across launcher configuration changes.
 internal class ReleaseUpdates(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("updates", 0)
@@ -41,8 +50,6 @@ internal class ReleaseUpdates(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
-        private const val REPO = "p4z8n1vr/gh2-android"
-        const val PAGE = "https://github.com/$REPO/releases/latest"
         private val api = URI("https://api.github.com/repos/$REPO/releases/latest")
         private val versionTag = Regex("""[vV]?([0-9]+)\.([0-9]+)\.([0-9]+)""")
 

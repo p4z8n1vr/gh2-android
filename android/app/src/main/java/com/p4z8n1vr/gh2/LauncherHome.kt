@@ -35,12 +35,11 @@ import java.io.File
 @Composable
 internal fun LauncherHome(
     importer: DiscImporter,
-    options: GameOptions,
     driverBusyMessage: Int?,
     grant: () -> Unit,
     choose: () -> Unit,
     play: (File) -> Unit,
-    graphics: () -> Unit,
+    settings: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth >= dimensionResource(R.dimen.wide_layout) && maxWidth > maxHeight
@@ -52,7 +51,7 @@ internal fun LauncherHome(
             ) {
                 DiscActions(importer, driverBusyMessage, grant, choose, play)
                 Spacer(Modifier.height(dimensionResource(R.dimen.panel_spacing)))
-                GraphicsLink(options, graphics)
+                SettingsLink(settings)
             }
         }
         if (landscape) {
@@ -213,21 +212,19 @@ private fun MainButton(icon: Int, label: Int, action: () -> Unit, enabled: Boole
 }
 
 @Composable
-private fun GraphicsLink(options: GameOptions, graphics: () -> Unit) {
+private fun SettingsLink(settings: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val renderer = stringArrayResource(R.array.renderer_labels)[options.renderer.ordinal]
-    val resolution = stringArrayResource(R.array.height_labels)[resolutions.indexOf(options.height).coerceAtLeast(0)]
     val shape = MaterialTheme.shapes.extraLarge
     val press = rememberLauncherPress(shape)
     Surface(
-        graphics, Modifier.fillMaxWidth().then(press.modifier), shape = shape,
+        settings, Modifier.fillMaxWidth().then(press.modifier), shape = shape,
         color = colors.surfaceContainer, interactionSource = press.source,
     ) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_tune), null, tint = colors.primary)
             Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.graphics), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.graphics_summary, renderer, resolution, options.fps),
+                Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.settings_summary),
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
             Icon(painterResource(R.drawable.ic_next), null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
