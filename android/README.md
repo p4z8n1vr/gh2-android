@@ -254,7 +254,7 @@ each build variant.
 Gradle reads the version name from [version.txt](version.txt) and uses
 `git rev-list --count HEAD` for the version code. Build from the commit
 you intend to distribute. For stable releases, match the GitHub tag to
-the version name, for example `v0.2.0` for `0.2.0`. The launcher compares
+the version name, for example `v0.3.0` for `0.3.0`. The launcher compares
 the major, minor and patch numbers and accepts tags with or without `v`.
 
 Keep the keystore outside the repository and provide all four variables
@@ -275,8 +275,8 @@ Run from `android/`.
 ```
 
 Gradle runs R8 and resource shrinking, then signs the APK with v1, v2 and v3.
-The filename includes the version, ABI and build type. For version `0.2.0`,
-the release APK is `app/build/outputs/apk/release/GH2_v0.2.0_arm64-v8a_release.apk`.
+The filename includes the version, ABI and build type. For version `0.3.0`,
+the release APK is `app/build/outputs/apk/release/GH2_v0.3.0_arm64-v8a_release.apk`.
 If a signing variable is blank or missing, Gradle warns and uses the local
 debug key. Invalid credentials supplied as a complete set fail the build.
 
