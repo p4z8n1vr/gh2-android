@@ -9,8 +9,19 @@
         <item>Asli</item><item>480p</item><item>720p</item><item>1080p</item><item>1440p</item>
     </string-array>
     <string-array name="aa_labels">
-        <item>Nonaktif</item><item>MSAA 2×</item><item>MSAA 4×</item><item>MSAA 8×</item>
-        <item>FXAA</item><item>TAA</item>
+        <item>Nonaktif</item><item>MSAA</item><item>FXAA</item><item>TAA</item>
+    </string-array>
+    <string-array name="aa_quality_labels">
+        <item>Rendah</item><item>Sedang</item><item>Tinggi</item>
+    </string-array>
+    <string-array name="upscaling_labels">
+        <item>Nonaktif</item><item>FSR 1</item><item>FSR 2</item>
+    </string-array>
+    <string-array name="fsr1_labels">
+        <item>Kualitas Ultra</item><item>Kualitas</item><item>Seimbang</item><item>Performa</item>
+    </string-array>
+    <string-array name="fsr2_labels">
+        <item>Kualitas</item><item>Seimbang</item><item>Performa</item><item>Performa Ultra</item>
     </string-array>
     <string-array name="overlay_labels">
         <item>Nonaktif</item><item>FPS</item><item>Grafik</item><item>Lengkap</item>

@@ -10,38 +10,66 @@ internal enum class Renderer(val argument: String) {
     }
 }
 
-internal enum class AntiAliasing(val samples: Int = 1) {
-    OFF, MSAA_2X(2), MSAA_4X(4), MSAA_8X(8), FXAA, TAA;
+internal enum class AntiAliasing {
+    OFF, MSAA, FXAA, TAA;
 
     companion object {
-        fun fromPreference(value: String?, legacySamples: Int) =
-            entries.firstOrNull { it.name == value } ?: when (legacySamples) {
-                1 -> OFF
-                2 -> MSAA_2X
-                8 -> MSAA_8X
-                else -> MSAA_4X
-            }
+        val samples = listOf(2, 4, 8)
+
+        fun fromPreference(name: String?, count: Int) =
+            entries.firstOrNull { it.name == name } ?: if (count == 1) OFF else MSAA
+
+        fun legacySamples(name: String?, count: Int) = when (name) {
+            "MSAA_2X" -> 2
+            "MSAA_4X" -> 4
+            "MSAA_8X" -> 8
+            else -> count
+        }
+    }
+}
+
+internal enum class Upscaling {
+    OFF, FSR1, FSR2;
+
+    companion object {
+        fun fromPreference(name: String?, legacyFsr: Boolean) =
+            entries.firstOrNull { it.name == name } ?: if (legacyFsr) FSR1 else OFF
     }
 }
 
 internal data class GameOptions(
     val fps: Int = 60,
     val height: Int = 720,
-    val antiAliasing: AntiAliasing = AntiAliasing.MSAA_4X,
-    val fsr: Boolean = false,
+    val antiAliasing: AntiAliasing = AntiAliasing.MSAA,
+    val samples: Int = 4,
+    val fxaaQuality: Int = 1,
+    val taaQuality: Int = 1,
+    val upscaling: Upscaling = Upscaling.OFF,
+    val fsr1Quality: Int = 1,
+    val fsr2Quality: Int = 0,
     val overlay: Int = 0,
     val vsync: Boolean = true,
     val wide: Boolean = true,
     val fastBoot: Boolean = false,
     val renderer: Renderer = Renderer.AUTO,
 ) {
+    // Keep the Vulkan selection when switching temporarily to OpenGL ES.
+    val activeUpscaling get() =
+        if (renderer == Renderer.OPENGL && upscaling == Upscaling.FSR2) Upscaling.FSR1 else upscaling
+
     fun arguments(root: File, disc: File, nativeDir: String, driver: File?, language: String) = buildList {
+        val aa = if (activeUpscaling == Upscaling.FSR2) AntiAliasing.OFF else antiAliasing
+        val count = if (aa == AntiAliasing.MSAA) samples else 1
         addAll(listOf("--language", language))
         addAll(listOf("--data", root.absolutePath, "--fps", fps.toString(), "--height", height.toString(),
-            "--msaa", antiAliasing.samples.toString(), "--overlay", overlay.toString(), "--renderer", renderer.argument))
-        if (antiAliasing == AntiAliasing.FXAA) add("--fxaa")
-        if (antiAliasing == AntiAliasing.TAA) add("--taa")
-        if (fsr) add("--fsr")
+            "--msaa", count.toString(), "--overlay", overlay.toString(), "--renderer", renderer.argument))
+        if (aa == AntiAliasing.FXAA) addAll(listOf("--fxaa", "--aa-quality", fxaaQuality.toString()))
+        if (aa == AntiAliasing.TAA) addAll(listOf("--taa", "--aa-quality", taaQuality.toString()))
+        when (activeUpscaling) {
+            Upscaling.OFF -> Unit
+            Upscaling.FSR1 -> addAll(listOf("--fsr", "--fsr-quality", fsr1Quality.toString()))
+            Upscaling.FSR2 -> addAll(listOf("--fsr2", "--fsr-quality", fsr2Quality.toString()))
+        }
         if (!vsync) add("--no-vsync")
         if (!wide) add("--classic-aspect")
         if (fastBoot) add("--fast-boot")

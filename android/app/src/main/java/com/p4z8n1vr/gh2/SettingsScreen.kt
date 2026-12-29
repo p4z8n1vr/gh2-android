@@ -28,6 +28,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.*
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
@@ -76,10 +79,7 @@ internal fun SettingsScreen(
             Group(R.string.display) {
                 Choice(R.string.height, R.array.height_labels, resolutions, options.height) { update(options.copy(height = it)) }
                 Choice(R.string.fps, R.array.fps_labels, listOf(30, 60, 90, 120), options.fps) { update(options.copy(fps = it)) }
-                Choice(R.string.anti_aliasing, R.array.aa_labels, AntiAliasing.entries, options.antiAliasing) {
-                    update(options.copy(antiAliasing = it))
-                }
-                Setting(stringResource(R.string.fsr), options.fsr) { update(options.copy(fsr = it)) }
+                DisplayFilters(options, update)
                 Choice(R.string.overlay, R.array.overlay_labels, listOf(0, 1, 2, 3), options.overlay) { update(options.copy(overlay = it)) }
             }
             Group(R.string.options) {
@@ -113,6 +113,74 @@ private fun AboutRow(label: Int, icon: Int, action: () -> Unit, value: String? =
         Text(stringResource(label), Modifier.weight(1f).padding(end = 8.dp))
         if (value != null) Text(value, Modifier.padding(end = 8.dp), color = tint)
         Icon(painterResource(icon), null, Modifier.size(18.dp), tint = tint)
+    }
+}
+
+@Composable
+private fun DisplayFilters(options: GameOptions, update: (GameOptions) -> Unit) {
+    val upscaling = options.activeUpscaling
+    if (upscaling == Upscaling.FSR2) {
+        Row(Modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.setting_height))
+            .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.anti_aliasing), Modifier.weight(1f))
+            Text(stringResource(R.string.aa_integrated), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    } else {
+        Choice(R.string.anti_aliasing, R.array.aa_labels, AntiAliasing.entries, options.antiAliasing) {
+            update(options.copy(antiAliasing = it))
+        }
+        when (options.antiAliasing) {
+            AntiAliasing.OFF -> Unit
+            AntiAliasing.MSAA -> QualitySlider(R.string.samples, R.array.sample_labels,
+                AntiAliasing.samples.indexOf(options.samples)) { update(options.copy(samples = AntiAliasing.samples[it])) }
+            AntiAliasing.FXAA -> QualitySlider(R.string.aa_quality, R.array.aa_quality_labels, options.fxaaQuality) {
+                update(options.copy(fxaaQuality = it))
+            }
+            AntiAliasing.TAA -> QualitySlider(R.string.aa_quality, R.array.aa_quality_labels, options.taaQuality) {
+                update(options.copy(taaQuality = it))
+            }
+        }
+    }
+    val methods = if (options.renderer == Renderer.OPENGL) Upscaling.entries.dropLast(1) else Upscaling.entries
+    Choice(R.string.upscaling, R.array.upscaling_labels, methods, upscaling) { update(options.copy(upscaling = it)) }
+    when (upscaling) {
+        Upscaling.OFF -> Unit
+        Upscaling.FSR1 -> QualitySlider(R.string.upscale_quality, R.array.fsr1_labels, options.fsr1Quality) {
+            update(options.copy(fsr1Quality = it))
+        }
+        Upscaling.FSR2 -> {
+            QualitySlider(R.string.upscale_quality, R.array.fsr2_labels, options.fsr2Quality) {
+                update(options.copy(fsr2Quality = it))
+            }
+            Note(stringResource(R.string.fsr2_help))
+        }
+    }
+    if (options.renderer == Renderer.OPENGL) Note(stringResource(R.string.fsr2_vulkan))
+}
+
+@Composable
+private fun QualitySlider(label: Int, labels: Int, index: Int, change: (Int) -> Unit) {
+    val title = stringResource(label)
+    val names = stringArrayResource(labels)
+    val state = remember(labels) { SliderState(index.toFloat(), names.size - 2, 0f..names.lastIndex.toFloat()) }
+    SideEffect { state.value = index.toFloat() }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f).padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(names[index], color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+        }
+        Slider(state = state, colors = SliderDefaults.colors(
+            inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+            activeTickColor = MaterialTheme.colorScheme.onPrimary,
+            inactiveTickColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ), onValueChange = { value ->
+            val next = value.roundToInt()
+            if (next != index) change(next)
+        }, modifier = Modifier.semantics {
+            contentDescription = title
+            stateDescription = names[index]
+        })
     }
 }
 

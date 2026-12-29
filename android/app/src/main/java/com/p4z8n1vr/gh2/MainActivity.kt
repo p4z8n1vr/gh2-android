@@ -66,24 +66,38 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, R.string.settings_error, Toast.LENGTH_LONG).show()
     }
 
-    private fun loadOptions() = GameOptions(
-        renderer = Renderer.fromPreference(prefs.getString("renderer", null)),
-        fps = prefs.getInt("fps", 60),
-        height = prefs.getInt("height", if (prefs.getBoolean("hd", true)) 720 else 0),
-        antiAliasing = AntiAliasing.fromPreference(prefs.getString("aa", null), prefs.getInt("samples", 4)),
-        fsr = prefs.getBoolean("fsr", false),
-        overlay = prefs.getInt("overlay", 0),
-        vsync = prefs.getBoolean("vsync", true),
-        wide = prefs.getBoolean("wide", true),
-        fastBoot = prefs.getBoolean("fast_boot", false),
-    )
+    private fun loadOptions(): GameOptions {
+        val aa = prefs.getString("aa", null)
+        val samples = AntiAliasing.legacySamples(aa, prefs.getInt("samples", 4))
+        return GameOptions(
+            renderer = Renderer.fromPreference(prefs.getString("renderer", null)),
+            fps = prefs.getInt("fps", 60),
+            height = prefs.getInt("height", if (prefs.getBoolean("hd", true)) 720 else 0),
+            antiAliasing = AntiAliasing.fromPreference(aa, samples),
+            samples = samples.takeIf { it in AntiAliasing.samples } ?: 4,
+            fxaaQuality = prefs.getInt("fxaaQuality", 1).coerceIn(0, 2),
+            taaQuality = prefs.getInt("taaQuality", 1).coerceIn(0, 2),
+            upscaling = Upscaling.fromPreference(prefs.getString("upscaling", null), prefs.getBoolean("fsr", false)),
+            fsr1Quality = prefs.getInt("fsr1Quality", 1).coerceIn(0, 3),
+            fsr2Quality = prefs.getInt("fsr2Quality", 0).coerceIn(0, 3),
+            overlay = prefs.getInt("overlay", 0),
+            vsync = prefs.getBoolean("vsync", true),
+            wide = prefs.getBoolean("wide", true),
+            fastBoot = prefs.getBoolean("fast_boot", false),
+        )
+    }
 
     private fun saveOptions(options: GameOptions) = prefs.edit {
         putString("renderer", options.renderer.argument)
         putInt("fps", options.fps)
         putInt("height", options.height)
         putString("aa", options.antiAliasing.name)
-        putBoolean("fsr", options.fsr)
+        putInt("samples", options.samples)
+        putInt("fxaaQuality", options.fxaaQuality)
+        putInt("taaQuality", options.taaQuality)
+        putString("upscaling", options.upscaling.name)
+        putInt("fsr1Quality", options.fsr1Quality)
+        putInt("fsr2Quality", options.fsr2Quality)
         putInt("overlay", options.overlay)
         putBoolean("vsync", options.vsync)
         putBoolean("wide", options.wide)

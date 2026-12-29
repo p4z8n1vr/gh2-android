@@ -37,7 +37,13 @@
     <string name="fps">Frame limit</string>
     <string name="height">Resolution</string>
     <string name="anti_aliasing">Anti-aliasing</string>
-    <string name="fsr">FSR 1 (Quality)</string>
+    <string name="samples">Samples</string>
+    <string name="aa_integrated">Built in</string>
+    <string name="aa_quality">AA quality</string>
+    <string name="upscaling">Upscaling</string>
+    <string name="upscale_quality">Upscaling quality</string>
+    <string name="fsr2_help">FSR 2 includes anti-aliasing. The game uses FSR 1 if the GPU lacks support.</string>
+    <string name="fsr2_vulkan">Choose Vulkan or Auto to use FSR 2.</string>
     <string name="overlay">Performance overlay</string>
     <string name="vsync">VSync</string>
     <string name="wide">Widescreen</string>

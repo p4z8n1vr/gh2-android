@@ -35,7 +35,13 @@
     <string name="fps">Batas FPS</string>
     <string name="height">Resolusi</string>
     <string name="anti_aliasing">Anti-aliasing</string>
-    <string name="fsr">FSR 1 (Kualitas)</string>
+    <string name="samples">Sampel</string>
+    <string name="aa_integrated">Terintegrasi</string>
+    <string name="aa_quality">Kualitas AA</string>
+    <string name="upscaling">Upscaling</string>
+    <string name="upscale_quality">Kualitas upscaling</string>
+    <string name="fsr2_help">FSR 2 sudah mencakup anti-aliasing. Jika GPU tidak mendukungnya, game menggunakan FSR 1.</string>
+    <string name="fsr2_vulkan">Pilih Vulkan atau Otomatis untuk menggunakan FSR 2.</string>
     <string name="overlay">Statistik performa</string>
     <string name="vsync">VSync</string>
     <string name="wide">Layar lebar</string>
