@@ -10,13 +10,13 @@ import androidx.core.content.edit
 import androidx.core.view.isVisible
 import kotlin.math.roundToInt
 
-// The renderer draws the panel. This view covers just its pixels so Android can
+// The renderer draws the panel. The target covers just its pixels so Android can
 // route simultaneous fingers on the frets and the panel to separate targets.
 internal class PerformancePanel(
     private val host: FrameLayout,
     private val move: (Float, Float) -> Unit,
-) : View(host.context) {
-    private val prefs = context.touchPreferences
+) {
+    private val prefs = host.context.touchPreferences
     private var horizontal = prefs.getFloat("panel_x", 0.01f)
     private var vertical = prefs.getFloat("panel_y", 0.02f)
     private var safe = Insets.NONE
@@ -26,9 +26,15 @@ internal class PerformancePanel(
     private var grabX = 0f
     private var grabY = 0f
 
-    init {
+    // Only a drag has meaning on the statistics panel.
+    @SuppressLint("ClickableViewAccessibility")
+    private val target = View(host.context).apply {
         isVisible = false
-        host.addView(this, FrameLayout.LayoutParams(0, 0))
+        setOnTouchListener { _, event -> drag(event) }
+    }
+
+    init {
+        host.addView(target, FrameLayout.LayoutParams(0, 0))
         host.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> resize() }
         host.setOnApplyWindowInsetsListener { _, insets ->
             safe = insets.getInsets(WindowInsets.Type.displayCutout() or WindowInsets.Type.systemGestures())
@@ -40,33 +46,32 @@ internal class PerformancePanel(
     fun setPanelSize(width: Float, height: Float) {
         widthFraction = width
         heightFraction = height
-        isVisible = width > 0f && height > 0f
-        if (!isVisible) pointer = MotionEvent.INVALID_POINTER_ID
+        target.isVisible = width > 0f && height > 0f
+        if (!target.isVisible) pointer = MotionEvent.INVALID_POINTER_ID
         resize()
     }
 
-    private val travelX get() = (host.width - safe.left - safe.right - layoutParams.width).coerceAtLeast(0)
-    private val travelY get() = (host.height - safe.top - safe.bottom - layoutParams.height).coerceAtLeast(0)
+    private val travelX get() = (host.width - safe.left - safe.right - target.layoutParams.width).coerceAtLeast(0)
+    private val travelY get() = (host.height - safe.top - safe.bottom - target.layoutParams.height).coerceAtLeast(0)
 
     private fun resize() {
-        if (!isVisible || host.width == 0 || host.height == 0) return
+        if (!target.isVisible || host.width == 0 || host.height == 0) return
         val w = (widthFraction * host.width).roundToInt()
         val h = (heightFraction * host.height).roundToInt()
-        if (layoutParams.width != w || layoutParams.height != h) {
-            layoutParams = FrameLayout.LayoutParams(w, h)
+        if (target.layoutParams.width != w || target.layoutParams.height != h) {
+            target.layoutParams = FrameLayout.LayoutParams(w, h)
         }
         place()
     }
 
     private fun place() {
         if (host.width == 0 || host.height == 0) return
-        x = (safe.left + horizontal * travelX).coerceAtMost((host.width - layoutParams.width).toFloat())
-        y = (safe.top + vertical * travelY).coerceAtMost((host.height - layoutParams.height).toFloat())
-        move(x / host.width, y / host.height)
+        target.x = (safe.left + horizontal * travelX).coerceAtMost((host.width - target.layoutParams.width).toFloat())
+        target.y = (safe.top + vertical * travelY).coerceAtMost((host.height - target.layoutParams.height).toFloat())
+        move(target.x / host.width, target.y / host.height)
     }
 
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(event: MotionEvent): Boolean {
+    private fun drag(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 pointer = event.getPointerId(0)
@@ -77,8 +82,8 @@ internal class PerformancePanel(
             MotionEvent.ACTION_MOVE, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> {
                 val index = event.findPointerIndex(pointer)
                 if (index < 0 || (event.actionMasked != MotionEvent.ACTION_MOVE && index != event.actionIndex)) return true
-                if (travelX > 0) horizontal = ((x + event.getX(index) - grabX - safe.left) / travelX).coerceIn(0f, 1f)
-                if (travelY > 0) vertical = ((y + event.getY(index) - grabY - safe.top) / travelY).coerceIn(0f, 1f)
+                if (travelX > 0) horizontal = ((target.x + event.getX(index) - grabX - safe.left) / travelX).coerceIn(0f, 1f)
+                if (travelY > 0) vertical = ((target.y + event.getY(index) - grabY - safe.top) / travelY).coerceIn(0f, 1f)
                 place()
                 if (event.actionMasked != MotionEvent.ACTION_MOVE) {
                     pointer = MotionEvent.INVALID_POINTER_ID
