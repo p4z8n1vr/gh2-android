@@ -14,6 +14,11 @@
     <string name="choose">Impor game</string>
     <string name="rescan">Pindai ulang</string>
     <string name="cancel">Batal</string>
+    <string name="update_title">Pembaruan tersedia</string>
+    <string name="update_message">Guitar Hero 2 versi %1$s tersedia di GitHub. Anda menggunakan versi %2$s.</string>
+    <string name="update_action">Perbarui</string>
+    <string name="update_ignore">Abaikan</string>
+    <string name="update_open_error">Halaman rilis di GitHub tidak dapat dibuka.</string>
     <string name="scanning">Memindai file game…</string>
     <string name="copying">Mengimpor game · %1$s telah disalin</string>
     <string name="play">Mainkan</string>

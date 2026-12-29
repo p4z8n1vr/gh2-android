@@ -14,11 +14,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import java.io.File
@@ -26,6 +32,7 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     private val importer by viewModels<DiscImporter>()
     private val drivers by viewModels<DriverManager>()
+    private val updates by viewModels<ReleaseUpdates>()
     private val prefs by lazy { getPreferences(MODE_PRIVATE) }
 
     override fun onResume() {
@@ -33,18 +40,26 @@ class MainActivity : ComponentActivity() {
         importer.refresh()
     }
 
+    private fun openExternal(intent: Intent): Boolean = try {
+        startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    private fun openRelease() {
+        if (openExternal(Intent(Intent.ACTION_VIEW, ReleaseUpdates.PAGE.toUri()))) {
+            updates.dismiss()
+        } else {
+            Toast.makeText(this, R.string.update_open_error, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun requestStorage() {
         val appSettings = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, "package:$packageName".toUri())
-        for (intent in listOf(appSettings, Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))) {
-            try {
-                startActivity(intent)
-                return
-            } catch (_: ActivityNotFoundException) {
-                continue
-            } catch (_: SecurityException) {
-                continue
-            }
-        }
+        if (openExternal(appSettings) || openExternal(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))) return
         Toast.makeText(this, R.string.settings_error, Toast.LENGTH_LONG).show()
     }
 
@@ -119,7 +134,33 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                if (!graphics && importer.progress == null && drivers.busyMessage == null) {
+                    updates.available?.let { version ->
+                        UpdateDialog(version, ::openRelease, updates::ignore, updates::dismiss)
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun UpdateDialog(version: String, update: () -> Unit, ignore: () -> Unit, cancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = cancel,
+        title = { Text(stringResource(R.string.update_title)) },
+        text = { Text(stringResource(R.string.update_message, version, BuildConfig.VERSION_NAME)) },
+        confirmButton = {
+            val press = rememberLauncherPress(CircleShape, filled = true)
+            Button(update, modifier = press.modifier, interactionSource = press.source) {
+                Text(stringResource(R.string.update_action))
+            }
+        },
+        dismissButton = {
+            Row {
+                LauncherTextButton(R.string.update_ignore, ignore)
+                LauncherTextButton(R.string.cancel, cancel)
+            }
+        },
+    )
 }

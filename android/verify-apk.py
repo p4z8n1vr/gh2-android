@@ -100,6 +100,7 @@ def check_apk(apk, tools, readelf):
     version = (APP.parent / "version.txt").read_text().strip()
     for key in ("package: name='com.p4z8n1vr.gh2'", f"versionCode='{count}'", f"versionName='{version}'",
                 "application-label:'Guitar Hero 2'", "minSdkVersion:'33'", "targetSdkVersion:'37'",
+                "uses-permission: name='android.permission.INTERNET'",
                 "uses-permission: name='android.permission.MANAGE_EXTERNAL_STORAGE'",
                 "launchable-activity: name='com.p4z8n1vr.gh2.MainActivity'",
                 "uses-feature-not-required: name='android.hardware.vulkan.version' version='4194304'"):

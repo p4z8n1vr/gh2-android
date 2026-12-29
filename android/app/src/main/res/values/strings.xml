@@ -15,6 +15,11 @@
     <string name="choose">Import disc</string>
     <string name="rescan">Rescan</string>
     <string name="cancel">Cancel</string>
+    <string name="update_title">Update available</string>
+    <string name="update_message">Guitar Hero 2 v%1$s is available on GitHub. You’re using v%2$s.</string>
+    <string name="update_action">Update</string>
+    <string name="update_ignore">Ignore</string>
+    <string name="update_open_error">Couldn’t open the release page on GitHub.</string>
     <string name="scanning">Checking disc images…</string>
     <string name="copying">Importing disc · %1$s copied</string>
     <string name="play">Play</string>
