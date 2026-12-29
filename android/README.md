@@ -110,8 +110,8 @@ the next game launch.
 | Renderer | Auto | Auto, Vulkan, OpenGL |
 | Resolution | 720p | Native, 480p, 720p, 1080p, 1440p |
 | Frame limit | 60 FPS | 30, 60, 90, 120 FPS |
-| Anti-aliasing | MSAA 4× | Off, MSAA 2×, MSAA 4×, MSAA 8×, FXAA, TAA |
-| FSR 1 (Quality) | Off | On or off, independent of anti-aliasing |
+| Anti-aliasing | MSAA 4× | Off, MSAA, FXAA, TAA |
+| Upscaling | Off | Off, FSR 1, FSR 2 (Vulkan) |
 | Performance overlay | Off | Off, FPS, Graph, Full |
 | VSync | On | On or off |
 | Widescreen | On | 16:9 when on, 4:3 when off |
@@ -119,18 +119,33 @@ the next game launch.
 
 ### Anti-aliasing and upscaling
 
-Choose one **Anti-aliasing** mode under **Settings → Display**.
+Under **Settings → Display**, select a method and use the slider below
+it. Each method remembers its own setting. **Off** hides its slider.
 
-- **MSAA** samples geometry edges several times per pixel. The available
-  sample count depends on your GPU.
-- **FXAA** smooths high-contrast edges in each frame. It can soften text.
-- **TAA** combines subpixel samples from consecutive frames to reduce
-  shimmer. If fast-moving notes leave trails, try FXAA or MSAA.
+| Anti-aliasing | Slider | Effect |
+| --- | --- | --- |
+| MSAA | 2×, 4×, 8× | Samples geometry edges multiple times per pixel. The GPU limits the actual sample count. |
+| FXAA | Low, Medium, High | Smooths high-contrast edges within each frame. Higher settings can soften text. |
+| TAA | Low, Medium, High | Combines samples across frames to reduce shimmer. Try FXAA or MSAA if notes leave trails. |
 
-**FSR 1 (Quality)** renders at two thirds of the selected width and height,
-then upscales and sharpens the picture. For example, at 1080p the game
-renders at 720p. FSR works with any anti-aliasing mode. The performance
-panel and touch controls stay at screen resolution.
+**Upscaling** renders the scene at a lower resolution, then enlarges
+and sharpens it. The performance panel and touch controls stay at screen
+resolution. **Quality** is the default for both versions.
+
+| Preset | FSR 1 scale | FSR 2 scale | Render height for 1080p output |
+| --- | --- | --- | --- |
+| Ultra Quality | 1.3× | — | 831p |
+| Quality | 1.5× | 1.5× | 720p |
+| Balanced | 1.7× | 1.7× | 635p |
+| Performance | 2× | 2× | 540p |
+| Ultra Performance | — | 3× | 360p |
+
+**FSR 1** works with every anti-aliasing mode on Vulkan and OpenGL ES.
+**FSR 2** uses depth, motion and previous frames on Vulkan. It handles
+anti-aliasing itself. Switch to FSR 1 or Off to restore your previous
+anti-aliasing selection. If the GPU lacks the required Vulkan features
+or memory, the game falls back to FSR 1. Selecting OpenGL in the launcher
+also switches to FSR 1 and keeps your FSR 2 preset for Vulkan.
 
 ### Moving the performance panel
 

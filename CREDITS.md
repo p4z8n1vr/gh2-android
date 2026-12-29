@@ -31,6 +31,7 @@ implements both renderers and uses the device’s graphics drivers.
 | [Vulkan 1.0](src/host/vulkan_frontend.cpp) | First choice in **Auto** mode. The [scene renderer](src/host/scene_renderer.cpp) handles drawing and post-processing. |
 | [FXAA](https://developer.download.nvidia.com/assets/gamedev/files/sdk/11/FXAA_WhitePaper.pdf) | Timothy Lottes at NVIDIA developed the edge-smoothing technique used in the [display shader](src/host/shaders/filter.frag). |
 | [AMD FidelityFX Super Resolution 1](https://gpuopen.com/fidelityfx-superresolution/) | The [FSR 1 algorithms](https://github.com/GPUOpen-Effects/FidelityFX-FSR) provide edge-adaptive spatial upsampling and contrast-adaptive sharpening. |
+| [AMD FidelityFX Super Resolution 2.2.1](https://github.com/GPUOpen-Effects/FidelityFX-FSR2/tree/v2.2.1) | The [Vulkan renderer](src/host/fsr2.cpp) uses AMD’s temporal upscaling shaders with game motion vectors and depth. The APK includes the [MIT license](android/app/src/main/assets/licenses/FidelityFX-FSR2.txt). |
 | [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers), [volk](https://github.com/zeux/volk) and [vk-bootstrap](https://github.com/charles-lunarg/vk-bootstrap) | Vulkan API declarations, function loading and device setup |
 | [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) | GPU memory allocation |
 | [AdrenoTools](https://github.com/bylaws/libadrenotools) and [liblinkernsbypass](https://github.com/bylaws/liblinkernsbypass) | Optional custom Vulkan driver loading on compatible Adreno devices |
