@@ -17,7 +17,8 @@ original disc image for the songs, menus and other game data.
 
 ## Start playing
 
-1. Install the APK, open **Guitar Hero 2** and tap **Allow file access**.
+1. Install the APK from the [latest stable release](https://github.com/p4z8n1vr/gh2-android/releases/latest),
+   open **Guitar Hero 2** and tap **Allow file access**.
    Enable **All files access** in Android Settings, then return to the app.
 2. Tap **Import disc** to copy your image, or put it in
    `/storage/emulated/0/GH2/` yourself. The launcher checks the executable
@@ -27,6 +28,9 @@ original disc image for the songs, menus and other game data.
 
 Touch frets strum automatically. Tap several together for a chord or hold
 for a sustain. Tap the pencil to [customize the controls](android/README.md#controls).
+
+The launcher checks for [updates](android/README.md#updates) on startup.
+You can play offline.
 
 ## Graphics and language
 

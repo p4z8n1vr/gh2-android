@@ -6,7 +6,7 @@ Guitar Hero 2 runs on ARM64 devices with Android 13 or later and either
 Vulkan 1.0+ or OpenGL ES 3.1+. The launcher and game run in separate
 processes under the application ID `com.p4z8n1vr.gh2`.
 
-- **Playing** — [Disc setup and saves](#disc-setup-and-saves) · [Controls](#controls) · [Graphics](#graphics-and-performance) · [Language](#language)
+- **Playing** — [Disc setup and saves](#disc-setup-and-saves) · [Updates](#updates) · [Controls](#controls) · [Graphics](#graphics-and-performance) · [Language](#language)
 - **Building** — [Build from source](#build-from-source) · [Release builds](#release-builds) · [APK verification](#apk-verification)
 
 ## Disc setup and saves
@@ -53,6 +53,17 @@ to the previous installation’s private data.
 
 The app keeps the touch layout, launcher preferences, installed driver and
 Vulkan pipeline cache in private storage. Clearing app data removes them.
+
+## Updates
+
+On startup, the launcher checks GitHub for a newer stable release in the
+background. You can play offline. If a newer version is available, the
+launcher shows both version numbers and offers three choices.
+
+- **Update** opens the [latest stable release](https://github.com/p4z8n1vr/gh2-android/releases/latest)
+  on GitHub. Download and install the APK yourself.
+- **Ignore** skips that version. A newer release will trigger another prompt.
+- **Cancel** closes the prompt for this launcher session.
 
 ## Controls
 
@@ -212,8 +223,12 @@ each build variant.
 
 Gradle reads the version name from [version.txt](version.txt) and uses
 `git rev-list --count HEAD` for the version code. Build from the commit
-you intend to distribute. Keep the keystore outside the repository and
-provide all four variables through your local secret store or CI.
+you intend to distribute. For stable releases, match the GitHub tag to
+the version name, for example `v0.2.0` for `0.2.0`. The launcher compares
+the major, minor and patch numbers and accepts tags with or without `v`.
+
+Keep the keystore outside the repository and provide all four variables
+through your local secret store or CI.
 
 | Variable | Value |
 | --- | --- |
