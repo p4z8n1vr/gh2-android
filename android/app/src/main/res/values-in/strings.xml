@@ -7,9 +7,9 @@
     <string name="about">Tentang</string>
     <string name="version">Versi</string>
     <string name="source_code">Kode sumber</string>
-    <string name="latest_release">Rilis terbaru</string>
-    <string name="credits">Kredit</string>
-    <string name="license">Lisensi</string>
+    <string name="check_updates">Periksa pembaruan</string>
+    <string name="update_current">Anda sudah menggunakan versi terbaru.</string>
+    <string name="update_failed">Tidak dapat memeriksa pembaruan. Coba lagi nanti.</string>
     <string name="link_open_error">Tautan GitHub tidak dapat dibuka.</string>
     <string name="back">Kembali</string>
     <string name="display">Tampilan</string>

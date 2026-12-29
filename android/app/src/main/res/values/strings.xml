@@ -7,10 +7,11 @@
     <string name="settings_summary">Graphics, language and game options</string>
     <string name="about">About</string>
     <string name="version">Version</string>
+    <string name="version_build" translatable="false">%1$s (%2$d)</string>
     <string name="source_code">Source code</string>
-    <string name="latest_release">Latest release</string>
-    <string name="credits">Credits</string>
-    <string name="license">License</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="update_current">You’re using the latest version.</string>
+    <string name="update_failed">Couldn’t check for updates. Please try again later.</string>
     <string name="link_open_error">Couldn’t open the GitHub link.</string>
     <string name="back">Back</string>
     <string name="display">Display</string>

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -121,7 +122,8 @@ class MainActivity : ComponentActivity() {
                                 update = { options = it; saveOptions(it) },
                                 drivers = drivers,
                                 pick = { driverPicker.launch(arrayOf("*/*")) },
-                                openLink = { openLink(it) },
+                                checkUpdates = updates::checkNow,
+                                openSource = { openLink(ProjectLinks.SOURCE) },
                                 back = { settings = false },
                             )
                         } else {
@@ -136,14 +138,31 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                if (!settings && importer.progress == null && drivers.busyMessage == null) {
-                    updates.available?.let { version ->
-                        UpdateDialog(version, ::openRelease, updates::ignore, updates::dismiss)
-                    }
+                val homeReady = !settings && importer.progress == null && drivers.busyMessage == null
+                val result = updates.result
+                if (result is UpdateResult.Available && (updates.manual || homeReady)) {
+                    UpdateDialog(result.version, ::openRelease, updates::ignore, updates::dismiss)
+                } else if (updates.manual) {
+                    UpdateStatusDialog(result, updates::dismiss)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun UpdateStatusDialog(result: UpdateResult?, dismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.check_updates)) },
+        text = {
+            if (result == null) LinearProgressIndicator()
+            else Text(stringResource(if (result == UpdateResult.Current) R.string.update_current else R.string.update_failed))
+        },
+        confirmButton = {
+            LauncherTextButton(if (result == null) R.string.cancel else android.R.string.ok, dismiss)
+        },
+    )
 }
 
 @Composable

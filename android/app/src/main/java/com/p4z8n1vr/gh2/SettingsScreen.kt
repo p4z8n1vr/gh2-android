@@ -43,7 +43,8 @@ internal fun SettingsScreen(
     update: (GameOptions) -> Unit,
     drivers: DriverManager,
     pick: () -> Unit,
-    openLink: (String) -> Unit,
+    checkUpdates: () -> Unit,
+    openSource: () -> Unit,
     back: () -> Unit,
 ) {
     val width = Modifier.widthIn(max = dimensionResource(R.dimen.page_width)).fillMaxWidth()
@@ -85,35 +86,30 @@ internal fun SettingsScreen(
                 LanguageChoice()
             }
             Group(R.string.about) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.setting_height))
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.version), Modifier.weight(1f))
-                    Text(BuildConfig.VERSION_NAME, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                ProjectLink(R.string.source_code) { openLink(ProjectLinks.SOURCE) }
-                ProjectLink(R.string.latest_release) { openLink(ProjectLinks.RELEASE) }
-                ProjectLink(R.string.credits) { openLink(ProjectLinks.CREDITS) }
-                ProjectLink(R.string.license) { openLink(ProjectLinks.LICENSE) }
+                AboutRow(
+                    R.string.version, R.drawable.ic_refresh, checkUpdates,
+                    value = stringResource(R.string.version_build, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                    actionLabel = stringResource(R.string.check_updates),
+                )
+                AboutRow(R.string.source_code, R.drawable.ic_external, openSource)
             }
         }
     }
 }
 
 @Composable
-private fun ProjectLink(label: Int, open: () -> Unit) {
+private fun AboutRow(label: Int, icon: Int, action: () -> Unit, value: String? = null, actionLabel: String? = null) {
     val press = rememberLauncherPress()
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         Modifier.fillMaxWidth().heightIn(min = dimensionResource(R.dimen.setting_height)).then(press.modifier)
-            .clickable(interactionSource = press.source, role = Role.Button, onClick = open)
+            .clickable(interactionSource = press.source, role = Role.Button, onClickLabel = actionLabel, onClick = action)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(label), Modifier.weight(1f))
-        Icon(painterResource(R.drawable.ic_external), null, Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(label), Modifier.weight(1f).padding(end = 8.dp))
+        if (value != null) Text(value, Modifier.padding(end = 8.dp), color = tint)
+        Icon(painterResource(icon), null, Modifier.size(18.dp), tint = tint)
     }
 }
 

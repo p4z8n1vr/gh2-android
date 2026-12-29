@@ -65,8 +65,10 @@ launcher shows both version numbers and offers three choices.
 - **Ignore** skips that version. A newer release will trigger another prompt.
 - **Cancel** closes the prompt for this launcher session.
 
-Open **Settings → About** to see the installed version and visit the
-source repository, latest stable release, credits or license on GitHub.
+Open **Settings → About** to see the installed version and build number
+or open the source repository. Tap **Version** to check for updates,
+including a release you previously ignored. The launcher tells you if
+you’re up to date or if it couldn’t reach GitHub.
 
 ## Controls
 

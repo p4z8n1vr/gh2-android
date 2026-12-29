@@ -7,6 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.p4z8n1vr.gh2.UpdateResult.Available
+import com.p4z8n1vr.gh2.UpdateResult.Current
+import com.p4z8n1vr.gh2.UpdateResult.Failed
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
@@ -21,30 +24,46 @@ private const val REPO = "p4z8n1vr/gh2-android"
 internal object ProjectLinks {
     const val SOURCE = "https://github.com/$REPO"
     const val RELEASE = "$SOURCE/releases/latest"
-    const val CREDITS = "$SOURCE/blob/main/CREDITS.md"
-    const val LICENSE = "$SOURCE/blob/main/LICENSE"
+}
+
+internal sealed interface UpdateResult {
+    data class Available(val version: String) : UpdateResult
+    data object Current : UpdateResult
+    data object Failed : UpdateResult
 }
 
 // Keep the check and any dismissal across launcher configuration changes.
 internal class ReleaseUpdates(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("updates", 0)
-    var available by mutableStateOf<String?>(null)
+    var result by mutableStateOf<UpdateResult?>(null)
         private set
+    var manual by mutableStateOf(false)
+        private set
+    private var request = check()
 
-    init {
-        viewModelScope.launch {
-            available = withContext(Dispatchers.IO) {
-                latestUpdate()?.takeUnless { it == prefs.getString("ignored", null) }
-            }
+    private fun check() = viewModelScope.launch {
+        val (update, ignored) = withContext(Dispatchers.IO) {
+            latestUpdate() to prefs.getString("ignored", null)
         }
+        // Ignore applies only to automatic prompts.
+        if (manual || (update is Available && update.version != ignored)) result = update
+    }
+
+    fun checkNow() {
+        manual = true
+        result = null
+        // A tap during the startup request can use the same response.
+        if (!request.isActive) request = check()
     }
 
     fun dismiss() {
-        available = null
+        request.cancel()
+        manual = false
+        result = null
     }
 
     fun ignore() {
-        val version = available ?: return
+        val version = (result as? Available)?.version ?: return
         prefs.edit { putString("ignored", version) }
         dismiss()
     }
@@ -58,13 +77,13 @@ internal class ReleaseUpdates(app: Application) : AndroidViewModel(app) {
             return match.groupValues.drop(1).map { it.toIntOrNull() ?: return null }
         }
 
-        private fun latestUpdate(): String? {
-            val installed = version(BuildConfig.VERSION_NAME) ?: return null
-            val release = fetchRelease() ?: return null
-            if (release.opt("draft") != false || release.opt("prerelease") != false) return null
-            val latest = version(release.optString("tag_name")) ?: return null
-            val first = latest.indices.firstOrNull { latest[it] != installed[it] } ?: return null
-            return if (latest[first] > installed[first]) latest.joinToString(".") else null
+        private fun latestUpdate(): UpdateResult {
+            val installed = version(BuildConfig.VERSION_NAME) ?: return Failed
+            val release = fetchRelease() ?: return Failed
+            if (release.opt("draft") != false || release.opt("prerelease") != false) return Failed
+            val latest = version(release.optString("tag_name")) ?: return Failed
+            val first = latest.indices.firstOrNull { latest[it] != installed[it] } ?: return Current
+            return if (latest[first] > installed[first]) Available(latest.joinToString(".")) else Current
         }
 
         private fun fetchRelease(): JSONObject? {
@@ -73,6 +92,7 @@ internal class ReleaseUpdates(app: Application) : AndroidViewModel(app) {
                 try {
                     connection.connectTimeout = 5000
                     connection.readTimeout = 5000
+                    connection.useCaches = false
                     connection.instanceFollowRedirects = false
                     connection.setRequestProperty("Accept", "application/vnd.github+json")
                     connection.setRequestProperty("User-Agent", "GH2-Android")
