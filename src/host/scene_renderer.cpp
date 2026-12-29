@@ -2717,7 +2717,9 @@ namespace gh2
                 const bool follows = historySerial != 0u && historySerial + 1u == serial &&
                                      historyCamera.id == world->id && !cutBetween(historyCamera, *world) &&
                                      undoneThen(now, historyViewProjection, join.reproject);
-                join.params[2] = follows ? 1.0f : 0.0f;                PostImage &into = history[historyInto];
+                join.params[2] = follows ? 1.0f : 0.0f;
+                join.params[3] = float(filters.quality);
+                PostImage &into = history[historyInto];
                 writePostSet(sets[kPostPasses - 3u], postSource.view, blank->view,
                              follows ? history[historyInto ^ 1u].view : VK_NULL_HANDLE, VK_NULL_HANDLE, motionView,
                              depthOnlyView);
@@ -2833,6 +2835,7 @@ namespace gh2
                 PostPush push{};
                 push.params[0] = float(mode);
                 push.params[1] = reuse ? 1.f : 0.f;
+                push.params[2] = float(filters.quality);
                 postDraw(cmd, mode == Filters::Easu ? bloomPass : outputPass, into.framebuffer, into.width, into.height,
                          filterPipeline, set, push);
                 source = into.view;
@@ -3504,7 +3507,7 @@ namespace gh2
                 postBefore = i + 1u;
 
         // The temporal_aa setting: the world is drawn a part of a pixel off
-        // its place, a different part each frame of eight, and the post
+        // its place, cycling through subpixel samples, and the post
         // stage joins the frames (runPost), so each pixel comes to hold what
         // lies all across it. Only where the world's camera has the whole
         // picture, which the joining takes it to.
@@ -3514,7 +3517,7 @@ namespace gh2
             const float *rect = worldCamera->rect;
             steadied = rect[0] == 0.0f && rect[1] == 0.0f && rect[2] == 1.0f && rect[3] == 1.0f;
         }
-        const uint32_t turn = static_cast<uint32_t>(serial % 8u) + 1u;
+        const uint32_t turn = static_cast<uint32_t>(serial % s.filters.phases()) + 1u;
         const float jitter[2] = {Filters::halton(turn, 2u) - 0.5f, Filters::halton(turn, 3u) - 0.5f};
 
         // Bound state outlives a render pass, so the frame data is bound once.

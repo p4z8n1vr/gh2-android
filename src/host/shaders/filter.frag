@@ -5,11 +5,11 @@ layout(location = 0) out vec4 outColor;
 layout(set = 0, binding = 0) uniform sampler2D source;
 layout(set = 0, binding = 1) uniform sampler2D history;
 
-// Filters::Pass and whether history belongs to the preceding frame.
+// Filters::Pass and history validity and AA quality (0 low, 1 medium, 2 high).
 #ifdef GL_ES
-uniform vec2 filterParams;
+uniform vec3 filterParams;
 #else
-layout(push_constant) uniform FilterPush { vec2 filterParams; };
+layout(push_constant) uniform FilterPush { vec3 filterParams; };
 #endif
 
 vec3 readPixel(ivec2 p)
@@ -32,17 +32,28 @@ vec3 fxaa(ivec2 p, vec3 center)
     float se = luma(readPixel(p + ivec2(1, 1)));
     float lo = min(luma(center), min(min(nw, ne), min(sw, se)));
     float hi = max(luma(center), max(max(nw, ne), max(sw, se)));
-    if (hi - lo < max(0.03125, hi * 0.125))
+    float quality = filterParams.z;
+    float threshold = quality < 0.5 ? 0.20 : quality > 1.5 ? 0.0625 : 0.125;
+    if (hi - lo < max(threshold * 0.25, hi * threshold))
         return center;
 
     vec2 dir = vec2(sw + se - nw - ne, nw + sw - ne - se);
     float reduce = max((nw + ne + sw + se) / 32.0, 1.0 / 128.0);
     dir /= min(abs(dir.x), abs(dir.y)) + reduce;
-    vec2 stepUv = clamp(dir, vec2(-8.0), vec2(8.0)) / vec2(textureSize(source, 0));
+    float span = quality < 0.5 ? 4.0 : quality > 1.5 ? 12.0 : 8.0;
+    vec2 stepUv = clamp(dir, vec2(-span), vec2(span)) / vec2(textureSize(source, 0));
     vec3 inner = 0.5 * (textureLod(source, vUv - stepUv / 6.0, 0.0).rgb +
                         textureLod(source, vUv + stepUv / 6.0, 0.0).rgb);
+    if (quality < 0.5)
+        return inner;
     vec3 wide = inner * 0.5 + 0.25 * (textureLod(source, vUv - stepUv * 0.5, 0.0).rgb +
                                      textureLod(source, vUv + stepUv * 0.5, 0.0).rgb);
+    if (quality > 1.5)
+    {
+        vec3 extra = textureLod(source, vUv - stepUv / 3.0, 0.0).rgb +
+                     textureLod(source, vUv + stepUv / 3.0, 0.0).rgb;
+        wide = (4.0 * wide + extra) / 6.0;
+    }
     return luma(wide) < lo || luma(wide) > hi ? inner : wide;
 }
 
@@ -52,19 +63,31 @@ vec3 temporal(ivec2 p, vec3 center)
 {
     if (filterParams.y == 0.0)
         return center;
-    vec3 lo = center, hi = center, sum = vec3(0.0);
+    float quality = filterParams.z;
+    vec3 lo = center, hi = center, sum = vec3(0.0), squared = vec3(0.0);
     for (int y = -1; y <= 1; ++y)
         for (int x = -1; x <= 1; ++x)
         {
+            if (quality < 0.5 && x != 0 && y != 0)
+                continue;
             vec3 tap = readPixel(p + ivec2(x, y));
+            squared += tap * tap;
             lo = min(lo, tap);
             hi = max(hi, tap);
             sum += tap;
         }
+    vec3 mean = sum / (quality < 0.5 ? 5.0 : 9.0);
+    if (quality > 1.5)
+    {
+        vec3 radius = 1.25 * sqrt(max(squared / 9.0 - mean * mean, vec3(0.0)));
+        lo = max(lo, mean - radius);
+        hi = min(hi, mean + radius);
+    }
     vec3 past = texelFetch(history, p, 0).rgb;
     vec3 bounded = clamp(past, lo, hi);
-    float change = luma(abs(past - sum / 9.0));
-    float weight = mix(0.86, 0.20, smoothstep(0.10, 0.55, change));
+    float change = luma(abs(past - mean));
+    float stability = quality < 0.5 ? 0.72 : quality > 1.5 ? 0.93 : 0.86;
+    float weight = mix(stability, 0.20, smoothstep(0.10, 0.55, change));
     return mix(center, bounded, weight);
 }
 

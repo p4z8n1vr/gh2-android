@@ -172,10 +172,12 @@ void main()
             return;
         vec3 mean = sum / 9.0;
         vec3 reach = sqrt(max(squares / 9.0 - mean * mean, vec3(0.0))) + 1.0e-5;
-        vec3 off = held(sharp(bloom, uv)) - mean;
+        vec3 prior = pc.params.w < 0.5 ? textureLod(bloom, uv, 0.0).rgb : sharp(bloom, uv);
+        vec3 off = held(prior) - mean;
         vec3 over = abs(off) / reach;
         off /= max(1.0, max(over.r, max(over.g, over.b)));
-        outColor.rgb = freed(mix(mean + off, held(now.rgb), 0.1));
+        float weight = pc.params.w < 0.5 ? 0.2 : pc.params.w > 1.5 ? 0.065 : 0.1;
+        outColor.rgb = freed(mix(mean + off, held(now.rgb), weight));
     }
     else if (pc.mode == 0u)
     {

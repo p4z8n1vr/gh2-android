@@ -321,7 +321,7 @@ namespace gh2
                 glBindTexture(GL_TEXTURE_2D, history ? history : white);
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, result->color);
-                glUniform2f(filterParams, float(mode), history ? 1.f : 0.f);
+                glUniform3f(filterParams, float(mode), history ? 1.f : 0.f, float(filters.quality));
                 glDrawArrays(GL_TRIANGLES, 0, 3);
                 result = &out;
                 return true;
@@ -376,8 +376,8 @@ namespace gh2
         void prepare(const Frame &frame, uint32_t finer)
         {
             updateFonts();
-            const float dx = (Filters::halton(turn % 8 + 1, 2) - 0.5f) * 2.f / screen.width;
-            const float dy = (Filters::halton(turn % 8 + 1, 3) - 0.5f) * 2.f / screen.height;
+            const float dx = (Filters::halton(turn % filters.phases() + 1, 2) - 0.5f) * 2.f / screen.width;
+            const float dy = (Filters::halton(turn % filters.phases() + 1, 3) - 0.5f) * 2.f / screen.height;
             std::vector<Matrix> projections;
             for (const Camera &cam : frame.cameras)
                 projections.push_back(viewProjection(cam, frame.yRatio));

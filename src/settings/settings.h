@@ -57,6 +57,8 @@ namespace gh2::settings
         kTemporalAa, // accumulate subpixel samples across frames
         kFxaa,
         kFsr,
+        kAaQuality,
+        kFsrQuality,
         kHighDetail, // every character drawn as its nearest model, however far off
         kFrameLog,   // frametimes.csv: each presented frame's times and what it did
         kLighting,   // kLastGen: the PS2's lighting wherever the 360's would be

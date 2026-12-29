@@ -13,10 +13,20 @@ namespace gh2
         enum Pass { Fxaa, Temporal, Easu, Rcas };
         bool fxaa = false, temporal = false, fsr = false;
 
-        static Filters current()
+        int quality = 1, preset = 1;
+        bool fsr2 = false;
+
+        static Filters current(bool supportsFsr2 = false)
         {
-            const bool taa = settings::get(settings::kTemporalAa) != 0;
-            return {!taa && settings::get(settings::kFxaa) != 0, taa, settings::get(settings::kFsr) != 0};
+            const int mode = settings::get(settings::kFsr);
+            const bool fsr2 = mode == 2 && supportsFsr2;
+            const bool taa = !fsr2 && settings::get(settings::kTemporalAa);
+            const bool fxaa = !fsr2 && !taa && settings::get(settings::kFxaa);
+            int preset = settings::get(settings::kFsrQuality);
+            // Match named presets when Auto falls back to the spatial upscaler.
+            if (mode == 2 && !fsr2)
+                preset = std::min(preset + 1, 3);
+            return {fxaa, taa, mode != 0, settings::get(settings::kAaQuality), preset, fsr2};
         }
 
         bool enabled() const { return fxaa || temporal || fsr; }
@@ -34,10 +44,27 @@ namespace gh2
             return at;
         }
 
-        // FSR 1 Quality renders at two thirds of each output dimension.
+        uint32_t phases() const
+        {
+            if (fsr2)
+            {
+                const float scale = scaleTenths() * 0.1f;
+                return uint32_t(8 * scale * scale);
+            }
+            return 4u << quality;
+        }
+
+        // FSR 1 starts at Ultra Quality. FSR 2 ends at Ultra Performance.
+        uint32_t scaleTenths() const
+        {
+            constexpr uint32_t ratios[] = {13, 15, 17, 20, 30};
+            return ratios[preset + (fsr2 ? 1 : 0)];
+        }
+
         uint32_t inputSize(uint32_t output) const
         {
-            return fsr ? std::max(1u, (2 * output + 1) / 3) : output;
+            const uint32_t ratio = scaleTenths();
+            return fsr ? std::max(1u, (10 * output + ratio / 2) / ratio) : output;
         }
     };
 }
