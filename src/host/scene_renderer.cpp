@@ -1,6 +1,7 @@
 #include "host/scene_renderer.h"
 
 #include "host/filters.h"
+#include "host/fsr2.h"
 #include "host/log.h"
 #include "host/mesh_params.h"
 #include "milo/layout.h"
@@ -680,6 +681,7 @@ namespace gh2
             uint32_t height = 0;
         };
         Filters filters;
+        Fsr2 fsr2;
         VkPipeline filterPipeline = VK_NULL_HANDLE;
         PostImage filterInput, antialiased, previous, scaled, destination;
         uint64_t previousSerial = 0;
@@ -875,7 +877,8 @@ namespace gh2
             attachments[0].initialLayout = resume ? attachments[0].finalLayout : VK_IMAGE_LAYOUT_UNDEFINED;
             attachments[1] = attachments[0];
             attachments[1].format = depthFormat;
-            attachments[1].storeOp = keep ? VK_ATTACHMENT_STORE_OP_STORE : VK_ATTACHMENT_STORE_OP_DONT_CARE;
+            attachments[1].storeOp = keep || (filters.fsr2 && finished == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
+                                         ? VK_ATTACHMENT_STORE_OP_STORE : VK_ATTACHMENT_STORE_OP_DONT_CARE;
             attachments[1].stencilLoadOp = attachments[1].loadOp;
             attachments[1].stencilStoreOp = attachments[1].storeOp;
             attachments[1].finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
@@ -1767,7 +1770,7 @@ namespace gh2
                                 pipeline(blend, zMode, alphaWrite != 0, destAlphaTest != 0, family != 0);
             if (x360)
                 pipeline(milo::mat::kBlendSrc, milo::mat::kZNormal, false, false, false, true);
-            if (temporal)
+            if (temporal || filters.fsr2)
                 pipeline(milo::mat::kBlendSrc, milo::mat::kZNormal, false, false, false, false, true);
             // Rebuilt from the cache in no time on most changes of look.
             const auto took =
@@ -2039,6 +2042,7 @@ namespace gh2
 
         void destroyAttachments()
         {
+            fsr2.reset();
             if (framebuffer != VK_NULL_HANDLE)
                 vkDestroyFramebuffer(device, framebuffer, nullptr);
             if (targetView != VK_NULL_HANDLE)
@@ -2180,7 +2184,13 @@ namespace gh2
                 if (filters.temporal &&
                     !createPostImage(kColorFormat, VK_IMAGE_USAGE_TRANSFER_DST_BIT, w, h, previous))
                     return false;
-                if (filters.fsr)
+                if (filters.fsr2)
+                {
+                    if (!fsr2.initialize(device, allocator, pipelineCache, kFrameSlots, {w, h},
+                                         {destination.width, destination.height}))
+                        return false;
+                }
+                else if (filters.fsr)
                 {
                     if ((filters.fxaa || filters.temporal) &&
                         !createPostImage(kColorFormat, color | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, w, h,
@@ -2225,7 +2235,8 @@ namespace gh2
                                              false, w, h, msaa, msaaMemory, msaaView))
                 return false;
             if (!createAttachment(depthFormat,
-                                  VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | (x360 ? VK_IMAGE_USAGE_SAMPLED_BIT : 0u),
+                                  VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT |
+                                      (x360 || filters.fsr2 ? VK_IMAGE_USAGE_SAMPLED_BIT : 0u),
                                   false, w, h, depth, depthMemory, depthView))
                 return false;
 
@@ -2242,18 +2253,21 @@ namespace gh2
                 return false;
             width = w;
             height = h;
-            if (!x360)
+            if (!x360 && !filters.fsr2)
                 return true;
 
-            view.image = output;
-            view.format = kColorFormat;
-            if (!check(vkCreateImageView(device, &view, nullptr, &outputView), "output view"))
-                return false;
-            fb.renderPass = outputPass;
-            fb.attachmentCount = 1;
-            fb.pAttachments = &outputView;
-            if (!check(vkCreateFramebuffer(device, &fb, nullptr, &outputFramebuffer), "output framebuffer"))
-                return false;
+            if (x360)
+            {
+                view.image = output;
+                view.format = kColorFormat;
+                if (!check(vkCreateImageView(device, &view, nullptr, &outputView), "output view"))
+                    return false;
+                fb.renderPass = outputPass;
+                fb.attachmentCount = 1;
+                fb.pAttachments = &outputView;
+                if (!check(vkCreateFramebuffer(device, &fb, nullptr, &outputFramebuffer), "output framebuffer"))
+                    return false;
+            }
             view.image = depth;
             view.format = depthFormat;
             view.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
@@ -2265,7 +2279,7 @@ namespace gh2
             for (PostImage &held : history)
                 if (temporal && !createPostImage(kHdrFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, w, h, held, scenePass))
                     return false;
-            if (temporal)
+            if (temporal || filters.fsr2)
             {
                 if (!createAttachment(kHdrFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, false,
                                       w, h, motion, motionMemory, motionView, true) ||
@@ -2279,6 +2293,8 @@ namespace gh2
                 if (!check(vkCreateFramebuffer(device, &fb, nullptr, &motionFramebuffer), "motion framebuffer"))
                     return false;
             }
+            if (!x360)
+                return true;
             // Drawn into from the scene's samples, or copied into.
             return createPostImage(kHdrFormat,
                                    resolve ? VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT : VK_IMAGE_USAGE_TRANSFER_DST_BIT, w, h,
@@ -2617,7 +2633,8 @@ namespace gh2
         void writePostSet(VkDescriptorSet set, VkImageView source, VkImageView blank,
                           VkImageView bloom = VK_NULL_HANDLE, VkImageView luminance = VK_NULL_HANDLE,
                           VkImageView blurred = VK_NULL_HANDLE, VkImageView depth = VK_NULL_HANDLE,
-                          VkImageLayout depthLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL)
+                          VkImageLayout depthLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
+                          VkImageLayout sourceLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
         {
             const VkImageView views[5] = {source, bloom, luminance, blurred, depth};
             VkDescriptorImageInfo images[5];
@@ -2625,7 +2642,7 @@ namespace gh2
             for (uint32_t b = 0; b < 5u; ++b)
             {
                 images[b] = {samplers[0], views[b] != VK_NULL_HANDLE ? views[b] : blank,
-                             b == 4u && depth != VK_NULL_HANDLE ? depthLayout : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+                             b == 4u && depth != VK_NULL_HANDLE ? depthLayout : sourceLayout};
                 writes[b] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
                 writes[b].dstSet = set;
                 writes[b].dstBinding = b;
@@ -2818,20 +2835,23 @@ namespace gh2
 
         // All passes read a single-sample LDR picture. Keep the caller's
         // output in TRANSFER_SRC for readback and presentation.
-        void filterFrame(VkCommandBuffer cmd, uint64_t serial)
+        void filterFrame(VkCommandBuffer cmd, uint64_t serial, const Camera *camera, float yRatio,
+                         const float jitter[2])
         {
             uint32_t index = kFilterStart;
             const auto sample = [&](VkImage image) {
                 imageBarrier(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                              VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT,
                              VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
-                             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+                             filters.fsr2 ? VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
             };
             sample(filterInput.image);
             VkImageView source = x360 ? outputView : targetView;
             const auto pass = [&](Filters::Pass mode, const PostImage &into, bool reuse = false) {
                 const VkDescriptorSet set = postSets[serial % kFrameSlots][index++];
-                writePostSet(set, source, source, reuse ? previous.view : source);
+                const auto layout = filters.fsr2 ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                writePostSet(set, source, source, reuse ? previous.view : source, VK_NULL_HANDLE, VK_NULL_HANDLE,
+                             VK_NULL_HANDLE, layout, layout);
                 PostPush push{};
                 push.params[0] = float(mode);
                 push.params[1] = reuse ? 1.f : 0.f;
@@ -2840,6 +2860,27 @@ namespace gh2
                          filterPipeline, set, push);
                 source = into.view;
             };
+            if (filters.fsr2)
+            {
+                imageBarrier(cmd, depth, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+                             VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                             VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+                                 VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                             VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
+                const Camera current = camera ? *camera : Camera{};
+                const Matrix now = camera ? viewProjection(current, yRatio) : identity();
+                Matrix reproject = identity();
+                const bool follows = historySerial && historySerial + 1u == serial && historyCamera.id == current.id &&
+                                     (!camera || (!cutBetween(historyCamera, current) &&
+                                                   undoneThen(now, historyViewProjection, reproject.data())));
+                source = fsr2.dispatch(cmd, serial % kFrameSlots, source, depthOnlyView, motionView, current, reproject,
+                                       jitter, filters.phases(), !follows);
+                historySerial = serial;
+                historyCamera = current;
+                historyViewProjection = now;
+                pass(Filters::Rcas, destination);
+                return;
+            }
             if (filters.temporal || filters.fxaa)
             {
                 const PostImage &into = filters.fsr ? antialiased : destination;
@@ -2974,13 +3015,27 @@ namespace gh2
     }
 
     bool SceneRenderer::initialize(VkDevice device, VmaAllocator allocator, VkSampleCountFlagBits samples,
-                                   bool everySample)
+                                   bool everySample, bool allowFsr2)
     {
+        m_allowFsr2 = allowFsr2;
         return create(device, allocator, samples, everySample, settings::hd(settings::kLookLighting));
     }
 
     bool SceneRenderer::create(VkDevice device, VmaAllocator allocator, VkSampleCountFlagBits samples, bool everySample,
                                bool x360)
+    {
+        if (tryCreate(device, allocator, samples, everySample, x360))
+            return true;
+        if (!m_state->filters.fsr2)
+            return false;
+        std::cerr << "[video] FSR 2 setup failed, using FSR 1" << std::endl;
+        shutdown();
+        m_allowFsr2 = false;
+        return tryCreate(device, allocator, samples, everySample, x360);
+    }
+
+    bool SceneRenderer::tryCreate(VkDevice device, VmaAllocator allocator, VkSampleCountFlagBits samples,
+                                  bool everySample, bool x360)
     {
         m_state = std::make_unique<State>();
         m_state->device = device;
@@ -2991,17 +3046,17 @@ namespace gh2
         vmaGetAllocatorInfo(allocator, &allocatorInfo);
         State &s = *m_state;
         s.x360 = x360;
-        s.filters = Filters::current();
+        s.filters = Filters::current(m_allowFsr2 && samples == VK_SAMPLE_COUNT_1_BIT);
         s.temporalAsked = s.filters.temporal;
         // The HD world already has depth and motion-vector based TAA.
         if (x360)
             s.filters.temporal = false;
         s.colorFormat = s.x360 ? kHdrFormat : kColorFormat;
         const VkPhysicalDevice gpu = allocatorInfo.physicalDevice;
-        if (!(depthSamples(gpu, s.depthFormat, x360) & samples))
+        if (!(depthSamples(gpu, s.depthFormat, x360 || s.filters.fsr2) & samples))
         {
             s.depthFormat = VK_FORMAT_D24_UNORM_S8_UINT;
-            if (!(depthSamples(gpu, s.depthFormat, x360) & samples))
+            if (!(depthSamples(gpu, s.depthFormat, x360 || s.filters.fsr2) & samples))
             {
                 std::cerr << "[scene] no compatible depth/stencil attachment for " << samples << "x MSAA\n";
                 return false;
@@ -3046,10 +3101,12 @@ namespace gh2
             if (!s.filterPipeline)
                 return false;
         }
+        if (s.filters.fsr2 && !s.createMotionPass())
+            return false;
         if (!s.x360)
         {
             s.createPipelines();
-            return true;
+            return !s.filters.fsr2 || s.motionPipeline != VK_NULL_HANDLE;
         }
         s.bloomPipeline = s.createPostPipeline(State::PostInto::kBloom);
         s.postPipeline = s.createPostPipeline(State::PostInto::kFrame);
@@ -3062,7 +3119,7 @@ namespace gh2
         if (s.bloomPipeline == VK_NULL_HANDLE || s.postPipeline == VK_NULL_HANDLE || !s.createShadowMaps())
             return false;
         s.createPipelines();
-        return true;
+        return !s.filters.fsr2 || s.motionPipeline != VK_NULL_HANDLE;
     }
 
     void SceneRenderer::shutdown()
@@ -3154,7 +3211,7 @@ namespace gh2
     {
         const VkSampleCountFlagBits samples = static_cast<VkSampleCountFlagBits>(msaaSamples());
         if (frame.hdLighting != m_state->x360 || samples != m_state->samples ||
-            (settings::get(settings::kTemporalAa) != 0) != m_state->temporalAsked)
+            (!m_state->filters.fsr2 && (settings::get(settings::kTemporalAa) != 0) != m_state->temporalAsked))
         {
             // The lighting changed, as it does between two games' songs, or
             // Video Settings changed msaa or temporal_aa: the passes,
@@ -3168,9 +3225,23 @@ namespace gh2
             if (!create(device, allocator, samples, everySample, frame.hdLighting))
                 return false;
         }
+        if (!m_state->ensureAttachments(target, width, height))
+        {
+            // The device may support the compute formats but lack enough
+            // memory for the history images at the requested resolution.
+            if (!m_state->filters.fsr2)
+                return false;
+            std::cerr << "[video] FSR 2 resources unavailable, using FSR 1" << std::endl;
+            const VkDevice device = m_state->device;
+            const VmaAllocator allocator = m_state->allocator;
+            const bool everySample = m_state->everySample;
+            shutdown();
+            m_allowFsr2 = false;
+            if (!create(device, allocator, samples, everySample, frame.hdLighting) ||
+                !m_state->ensureAttachments(target, width, height))
+                return false;
+        }
         State &s = *m_state;
-        if (!s.ensureAttachments(target, width, height))
-            return false;
         width = s.width;
         height = s.height;
         s.stats.meshesCreated = s.stats.texturesCreated = s.stats.evicted = 0u;
@@ -3224,6 +3295,20 @@ namespace gh2
                 frame.cameras[frame.draws[i].camera].target == 0u)
                 worldCamera = &frame.cameras[frame.draws[i].camera];
 
+        // The PS2 scene has no HD post boundary. Prefer its first
+        // perspective camera over the orthographic menus and overlays.
+        const Camera *motionCamera = worldCamera;
+        if (s.filters.fsr2 && !motionCamera)
+        {
+            for (const auto &camera : frame.cameras)
+                if (!camera.target && (!motionCamera || camera.yFov > 0.0f))
+                {
+                    motionCamera = &camera;
+                    if (camera.yFov > 0.0f)
+                        break;
+                }
+        }
+
         // Every skinned draw's four bones, every lit draw's lighting block
         // (or x360 block) and every environ tex gen's block, in draw order,
         // and for a mesh that moved since the last frame the matrix and
@@ -3250,12 +3335,15 @@ namespace gh2
                 boneBases[i] = static_cast<int32_t>(used);
                 used += milo::mesh::kBoneCount * 4u;
             }
-            if (s.temporal && worldCamera && draw.mesh && !draw.mesh->transient && !draw.screen && !draw.crowd &&
-                !draw.shadowCaster && draw.camera < frame.cameras.size() &&
-                frame.cameras[draw.camera].id == worldCamera->id && frame.cameras[draw.camera].target == 0u)
+            if ((s.temporal || s.filters.fsr2) && motionCamera && draw.mesh && !draw.mesh->transient &&
+                !draw.screen && !draw.crowd && !draw.shadowCaster && draw.camera < frame.cameras.size() &&
+                (s.filters.fsr2 || frame.cameras[draw.camera].id == motionCamera->id) &&
+                frame.cameras[draw.camera].target == 0u)
             {
-                const auto same = [](const State::Stood &a, const State::Stood &b)
-                { return a.world == b.world && a.bones == b.bones; };
+                const auto same = [&](const State::Stood &a, const State::Stood &b) {
+                    return a.world == b.world && a.bones == b.bones &&
+                           (!s.filters.fsr2 || frame.cameras[draw.camera].id == motionCamera->id || a.mvp == b.mvp);
+                };
                 const State::Stood stands{draw.world, draw.bones, multiply(draw.world, viewProjections[draw.camera])};
                 const auto added = s.stoodNow.try_emplace(draw.mesh.get(), stands);
                 if (!added.second && !same(added.first->second, stands))
@@ -3512,7 +3600,7 @@ namespace gh2
         // lies all across it. Only where the world's camera has the whole
         // picture, which the joining takes it to.
         bool steadied = false;
-        if (s.motionPipeline != VK_NULL_HANDLE && postBefore != SIZE_MAX)
+        if (s.temporal && s.motionPipeline != VK_NULL_HANDLE && postBefore != SIZE_MAX)
         {
             const float *rect = worldCamera->rect;
             steadied = rect[0] == 0.0f && rect[1] == 0.0f && rect[2] == 1.0f && rect[3] == 1.0f;
@@ -3661,7 +3749,7 @@ namespace gh2
             vkCmdEndRenderPass(cmd);
             s.fillTargetLevels(cmd, *run.image);
         }
-        if (steadied)
+        if (steadied || s.filters.fsr2)
         {
             // The world's meshes that moved, drawn again as steps back to
             // where they were (Stood): those that leave their depth in the
@@ -3678,7 +3766,8 @@ namespace gh2
             vkCmdSetViewport(cmd, 0, 1, &viewport);
             vkCmdSetScissor(cmd, 0, 1, &begin.renderArea);
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, s.motionPipeline);
-            for (size_t i = 0; i < postBefore; ++i)
+            const size_t end = s.filters.fsr2 ? frame.draws.size() : postBefore;
+            for (size_t i = 0; i < end; ++i)
             {
                 const DrawCall &draw = frame.draws[i];
                 if (stoodBases[i] < 0 || draw.material.zMode == milo::mat::kZDisable ||
@@ -3765,14 +3854,14 @@ namespace gh2
             }
             if (drawn)
                 drawOne(i, static_cast<float>(width), static_cast<float>(height),
-                        s.filters.temporal || (steadied && i < postBefore));
+                        s.filters.temporal || s.filters.fsr2 || (steadied && i < postBefore));
         }
         vkCmdEndRenderPass(cmd);
         s.stamp(cmd, serial, 6u);
         if (s.x360)
             s.drawOutput(cmd, serial);
         if (s.filters.enabled())
-            s.filterFrame(cmd, serial);
+            s.filterFrame(cmd, serial, motionCamera, frame.yRatio, jitter);
         s.stamp(cmd, serial, 7u);
         s.retire(serial);
         return true;

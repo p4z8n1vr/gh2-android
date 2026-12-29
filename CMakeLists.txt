@@ -315,6 +315,7 @@ set(GHC_GAME_SOURCES
     src/host/vulkan_frontend.cpp
     src/host/vma.cpp
     src/host/scene_renderer.cpp
+    src/host/fsr2.cpp
     src/render/camera.cpp
     src/render/frame.cpp
     src/render/look.cpp
@@ -343,7 +344,7 @@ set(GHC_SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
 file(MAKE_DIRECTORY "${GHC_SHADER_DIR}")
 set(GHC_SHADER_HEADERS)
 function(ghc_shader shader id var)
-    set(src "${CMAKE_CURRENT_SOURCE_DIR}/src/host/shaders/${shader}")
+    cmake_path(ABSOLUTE_PATH shader BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/src/host/shaders" OUTPUT_VARIABLE src)
     set(header "${GHC_SHADER_DIR}/${id}.h")
     file(CONFIGURE OUTPUT "${header}" CONTENT
         "static const uint32_t ${var}[] =\n#include \"${id}.inc\"\n;\n")
@@ -354,6 +355,7 @@ function(ghc_shader shader id var)
         DEPENDS "${src}" "${GHC_GLSLC}" VERBATIM)
     set(GHC_SHADER_HEADERS ${GHC_SHADER_HEADERS} "${output}" PARENT_SCOPE)
 endfunction()
+include(cmake/fsr2.cmake)
 ghc_shader(mesh.vert mesh_vert kMeshVert)
 ghc_shader(mesh.frag mesh_frag kMeshFrag)
 ghc_shader(x360.vert x360_vert kX360Vert)

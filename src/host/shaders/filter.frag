@@ -182,5 +182,5 @@ void main()
     vec4 center = texelFetch(source, p, 0);
     vec3 color = mode == 0 ? fxaa(p, center.rgb) :
                  mode == 1 ? temporal(p, center.rgb) : rcas(p, center.rgb);
-    outColor = vec4(color, center.a);
+    outColor = vec4(color, mode == 3 ? 1.0 : center.a);
 }

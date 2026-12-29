@@ -2,6 +2,7 @@
 
 #include "host/boot_picture.h"
 #include "dev/timing.h"
+#include "host/fsr2.h"
 #include "host/input.h"
 #include "host/perf.h"
 #include "host/scene_renderer.h"
@@ -646,6 +647,10 @@ namespace gh2
         VkPhysicalDeviceFeatures wanted{};
         wanted.sampleRateShading = VK_TRUE;
         const bool everySample = physical.value().enable_features_if_present(wanted);
+        wanted = {};
+        wanted.shaderStorageImageExtendedFormats = VK_TRUE;
+        const bool requestFsr2 = settings::get(settings::kFsr) == 2;
+        const bool extendedFormats = requestFsr2 && physical.value().enable_features_if_present(wanted);
         const bool displayTiming = timing::on() && physical.value().enable_extension_if_present("VK_GOOGLE_display_timing");
         auto device = vkb::DeviceBuilder(physical.value()).build();
         if (!device)
@@ -723,10 +728,15 @@ namespace gh2
                 return false;
         }
 
-        setSupportedMsaa(SceneRenderer::supportedSamples(s.device.physical_device.physical_device));
+        const auto gpu = s.device.physical_device.physical_device;
+        const bool fsr2 = extendedFormats && Fsr2::supported(gpu, s.queueFamily);
+        if (requestFsr2 && !fsr2)
+            std::cerr << "[video] FSR 2 unsupported on this device, using FSR 1" << std::endl;
+        setSupportedMsaa(fsr2 ? VkSampleCountFlags(VK_SAMPLE_COUNT_1_BIT) : SceneRenderer::supportedSamples(gpu));
         const uint32_t samples = static_cast<uint32_t>(msaaSamples());
         std::cerr << "[video] msaa " << samples << "x" << std::endl;
-        if (!s.scene.initialize(s.device.device, s.allocator, static_cast<VkSampleCountFlagBits>(samples), everySample))
+        if (!s.scene.initialize(s.device.device, s.allocator, static_cast<VkSampleCountFlagBits>(samples),
+                                everySample, fsr2))
             return false;
         if (!s.createSwapchain())
             return false;

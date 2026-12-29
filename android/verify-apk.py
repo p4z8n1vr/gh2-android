@@ -123,6 +123,10 @@ def check_apk(apk, tools, readelf, variant):
     check_jni(apk, tools)
     retail = (REPO / "assets/SLUS_214.47").read_bytes()
     with ZipFile(apk) as package:
+        license_path = "assets/licenses/FidelityFX-FSR2.txt"
+        require(license_path in package.namelist() and
+                package.read(license_path) == (APP / "src/main" / license_path).read_bytes(),
+                "Missing or altered AMD FidelityFX FSR 2 license")
         found = set()
         for entry in package.infolist():
             path = Path(entry.filename)
@@ -141,14 +145,22 @@ def check_apk(apk, tools, readelf, variant):
 
 def check_shaders(folder, tools):
     files = sorted((folder / "shaders").glob("*.inc"))
-    require(len(files) == 10, f"Expected ten shaders under {folder}")
+    expected = {
+        "mesh_vert", "mesh_frag", "x360_vert", "x360_frag", "motion_vert", "motion_frag",
+        "post_vert", "post_frag", "post_ms_frag", "filter_frag", "fsr2_prepare",
+        "fsr2_reconstruct_previous_depth", "fsr2_depth_clip", "fsr2_lock", "fsr2_accumulate",
+    }
+    missing = expected - {path.stem for path in files}
+    require(not missing, f"Missing shaders under {folder}: {sorted(missing)}")
     for path in files:
         words = [int(value, 16) for value in re.findall(r"0x[0-9a-fA-F]+", path.read_text())]
         code = struct.pack(f"<{len(words)}I", *words)
         subprocess.run([tools / "spirv-val", "--target-env", "vulkan1.0", "-"], input=code, check=True)
         asm = subprocess.check_output([tools / "spirv-dis", "-"], input=code)
+        if path.stem == "fsr2_depth_clip":
+            require(b" Rgba16f" in asm, "FSR 2 prepared color must preserve signed chroma")
         require(b"OpCapability ClipDistance" not in asm, f"{path.name} requires shaderClipDistance")
-    print("All ten shader modules passed Vulkan 1.0 validation")
+    print(f"All {len(files)} shader modules passed Vulkan 1.0 validation")
 
 
 def check_dispatch(folder):

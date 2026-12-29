@@ -154,6 +154,12 @@ int main(int argc, char *argv[])
     apply(gh2::settings::kPerfOverlay, overlay);
     apply(gh2::settings::kVsync, vsync);
     apply(gh2::settings::kWidescreen, widescreen);
+    // Temporal upscaling performs its own AA, including for direct launches.
+    if (upscaling == 2)
+    {
+        fxaa = taa = false;
+        samples = 1;
+    }
     apply(gh2::settings::kMsaa, fxaa || taa ? 1 : samples);
     apply(gh2::settings::kFxaa, fxaa && !taa);
     apply(gh2::settings::kTemporalAa, taa);
