@@ -16,7 +16,7 @@ namespace gh2
     // spent: the shadow maps, the rendered textures, the world up to the
     // post stage, its samples made one a pixel, the rest of the post stage
     // but its last draw, that and what is drawn over it (the track and HUD),
-    // and the gamma ramp.
+    // and the gamma ramp and display filters.
     constexpr const char *kGpuSpans[] = {"shadows", "targets", "world", "resolve", "post", "hud", "output"};
 
     // What the last record did, for the frame log and the overlay.

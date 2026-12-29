@@ -1,5 +1,6 @@
 #include "host/scene_renderer.h"
 
+#include "host/filters.h"
 #include "host/log.h"
 #include "host/mesh_params.h"
 #include "milo/layout.h"
@@ -10,6 +11,7 @@
 
 #include <vk_mem_alloc.h>
 
+#include "filter_frag.h"
 #include "mesh_frag.h"
 #include "mesh_vert.h"
 #include "motion_frag.h"
@@ -91,8 +93,9 @@ namespace gh2
         // extract, two downsamples, two blurs, the world's last, depth of
         // field's low picture, its two blurs and its mix, the scene joined
         // to the frames before it, the scene's samples into one, and the
-        // finished frame's gamma ramp.
-        constexpr uint32_t kPostPasses = 13u;
+        // finished frame's gamma ramp. Reserve three more for AA, EASU and RCAS.
+        constexpr uint32_t kFilterStart = 10u;
+        constexpr uint32_t kPostPasses = 16u;
 
         // By blend, z mode, alpha write and dest alpha test.
         constexpr uint32_t kPipelineCount =
@@ -521,19 +524,6 @@ namespace gh2
         constexpr double kCutDegrees = 5.0;
         constexpr double kCutMove = 50.0;
 
-        // The `index`th of the Halton sequence in `base`, from 1: points
-        // that fill 0 to 1 evenly however many are taken.
-        float halton(uint32_t index, uint32_t base)
-        {
-            float at = 0.0f, part = 1.0f;
-            for (; index != 0u; index /= base)
-            {
-                part /= static_cast<float>(base);
-                at += part * static_cast<float>(index % base);
-            }
-            return at;
-        }
-
         // `a` undone, then `b`, for row-vector matrices. In doubles: a view
         // and projection's inverse is past a float's digits. False where `a`
         // has no inverse.
@@ -689,6 +679,11 @@ namespace gh2
             uint32_t width = 0;
             uint32_t height = 0;
         };
+        Filters filters;
+        VkPipeline filterPipeline = VK_NULL_HANDLE;
+        PostImage filterInput, antialiased, previous, scaled, destination;
+        uint64_t previousSerial = 0;
+
         PostImage postSource, bloomFull, bloomHalf, bloomA, bloomB;
         // Depth of field's low picture, and a second for its blur's two
         // passes, at the 360's 640x320 of its 1280x720. It blends by the
@@ -1247,7 +1242,7 @@ namespace gh2
             }
             if (!createVectorBuffer())
                 return false;
-            if (x360)
+            if (x360 || filters.enabled())
                 for (VkDescriptorSet(&sets)[kPostPasses] : postSets)
                 {
                     VkDescriptorSetLayout layouts[kPostPasses];
@@ -1592,17 +1587,8 @@ namespace gh2
             fragmentShader = shader(kMeshFrag, sizeof(kMeshFrag));
             if (vertexShader == VK_NULL_HANDLE || fragmentShader == VK_NULL_HANDLE)
                 return false;
-            if (!x360)
+            if (!x360 && !filters.enabled())
                 return true;
-
-            // The fourth is a draw's shadow map.
-            const VkDescriptorSetLayout x360Sets[] = {setLayout, frameDataSetLayout, mapsSetLayout, setLayout};
-            layoutInfo.setLayoutCount = 4;
-            layoutInfo.pSetLayouts = x360Sets;
-            if (!check(vkCreatePipelineLayout(device, &layoutInfo, nullptr, &x360Layout), "x360 pipeline layout"))
-                return false;
-            x360Vertex = shader(kX360Vert, sizeof(kX360Vert));
-            x360Fragment = shader(kX360Frag, sizeof(kX360Frag));
 
             VkPushConstantRange postRange{VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PostPush)};
             layoutInfo.pushConstantRangeCount = 1;
@@ -1612,10 +1598,25 @@ namespace gh2
             if (!check(vkCreatePipelineLayout(device, &layoutInfo, nullptr, &postLayout), "post pipeline layout"))
                 return false;
             postVertex = shader(kPostVert, sizeof(kPostVert));
+            if (postVertex == VK_NULL_HANDLE)
+                return false;
+            if (!x360)
+                return true;
+
+            layoutInfo.pPushConstantRanges = &range;
+            // The fourth is a draw's shadow map.
+            const VkDescriptorSetLayout x360Sets[] = {setLayout, frameDataSetLayout, mapsSetLayout, setLayout};
+            layoutInfo.setLayoutCount = 4;
+            layoutInfo.pSetLayouts = x360Sets;
+            if (!check(vkCreatePipelineLayout(device, &layoutInfo, nullptr, &x360Layout), "x360 pipeline layout"))
+                return false;
+            x360Vertex = shader(kX360Vert, sizeof(kX360Vert));
+            x360Fragment = shader(kX360Frag, sizeof(kX360Frag));
+
             postFragment = shader(kPostFrag, sizeof(kPostFrag));
             postWorldFragment = samples != VK_SAMPLE_COUNT_1_BIT ? shader(kPostMsFrag, sizeof(kPostMsFrag))
                                                                   : shader(kPostFrag, sizeof(kPostFrag));
-            return x360Vertex != VK_NULL_HANDLE && x360Fragment != VK_NULL_HANDLE && postVertex != VK_NULL_HANDLE &&
+            return x360Vertex != VK_NULL_HANDLE && x360Fragment != VK_NULL_HANDLE &&
                    postFragment != VK_NULL_HANDLE && postWorldFragment != VK_NULL_HANDLE;
         }
 
@@ -1982,7 +1983,7 @@ namespace gh2
         // The post stage's pipeline for its bloom passes, its last draw,
         // which goes into the main pass and leaves its depth alone, or a
         // pass that reads the scene's samples or depth.
-        VkPipeline createPostPipeline(PostInto into)
+        VkPipeline createPostPipeline(PostInto into, VkShaderModule fragment = VK_NULL_HANDLE)
         {
             const bool bloom = into == PostInto::kBloom;
             const bool scene = into == PostInto::kScene;
@@ -1993,7 +1994,7 @@ namespace gh2
             stages[0].pName = "main";
             stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
             stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-            stages[1].module = scene ? postWorldFragment : postFragment;
+            stages[1].module = fragment ? fragment : scene ? postWorldFragment : postFragment;
             stages[1].pName = "main";
             VkPipelineDepthStencilStateCreateInfo depthStencil{VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO};
             VkPipelineVertexInputStateCreateInfo vertexInput{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
@@ -2069,16 +2070,17 @@ namespace gh2
             if (motionDepth != VK_NULL_HANDLE)
                 vmaDestroyImage(allocator, motionDepth, motionDepthMemory);
             motion = motionDepth = VK_NULL_HANDLE;
-            historySerial = 0u;
+            historySerial = previousSerial = 0u;
             for (PostImage *post :
                  {&postSource, &bloomFull, &bloomHalf, &bloomA, &bloomB, &focusA, &focusB, &focused, &history[0],
-                  &history[1]})
+                  &history[1], &filterInput, &antialiased, &previous, &scaled, &destination})
             {
                 if (post->framebuffer != VK_NULL_HANDLE)
                     vkDestroyFramebuffer(device, post->framebuffer, nullptr);
                 if (post->view != VK_NULL_HANDLE)
                     vkDestroyImageView(device, post->view, nullptr);
-                if (post->image != VK_NULL_HANDLE)
+                // The caller owns the final image. We own only its view and framebuffer.
+                if (post->memory != VK_NULL_HANDLE)
                     vmaDestroyImage(allocator, post->image, post->memory);
                 *post = PostImage{};
             }
@@ -2104,6 +2106,14 @@ namespace gh2
         bool createPostImage(VkFormat format, VkImageUsageFlags usage, uint32_t w, uint32_t h, PostImage &out,
                              VkRenderPass pass = VK_NULL_HANDLE)
         {
+            // The scene pass leaves what it drew in TRANSFER_SRC_OPTIMAL.
+            if (pass == scenePass && (usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) != 0u)
+                usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+            return allocatePostImage(format, usage, w, h, out) && createPostView(out, format, usage, pass);
+        }
+
+        bool allocatePostImage(VkFormat format, VkImageUsageFlags usage, uint32_t w, uint32_t h, PostImage &out)
+        {
             out.width = std::max(w, 1u);
             out.height = std::max(h, 1u);
             VkImageCreateInfo imageInfo{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
@@ -2115,13 +2125,13 @@ namespace gh2
             imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
             imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
             imageInfo.usage = usage | VK_IMAGE_USAGE_SAMPLED_BIT;
-            // The scene pass leaves what it drew in TRANSFER_SRC_OPTIMAL.
-            if (pass == scenePass && (usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) != 0u)
-                imageInfo.usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
             VmaAllocationCreateInfo alloc{};
             alloc.usage = VMA_MEMORY_USAGE_AUTO;
-            if (!check(vmaCreateImage(allocator, &imageInfo, &alloc, &out.image, &out.memory, nullptr), "post image"))
-                return false;
+            return check(vmaCreateImage(allocator, &imageInfo, &alloc, &out.image, &out.memory, nullptr), "post image");
+        }
+
+        bool createPostView(PostImage &out, VkFormat format, VkImageUsageFlags usage, VkRenderPass pass)
+        {
             VkImageViewCreateInfo view{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
             view.image = out.image;
             view.viewType = VK_IMAGE_VIEW_TYPE_2D;
@@ -2145,13 +2155,41 @@ namespace gh2
         // kHdrFormat, `target` here, and the given image is the output.
         bool ensureAttachments(VkImage image, uint32_t w, uint32_t h)
         {
-            if ((x360 ? output : target) == image && image != VK_NULL_HANDLE && w == width && h == height)
+            if (destination.image == image && image != VK_NULL_HANDLE &&
+                w == destination.width && h == destination.height)
                 return true;
             vkDeviceWaitIdle(device);
             destroyAttachments();
             // Until all of it is made again, no size matches.
             width = height = 0u;
 
+            destination.image = image;
+            destination.width = w;
+            destination.height = h;
+            if (filters.enabled())
+            {
+                constexpr auto color = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+                if (!createPostView(destination, kColorFormat, color, outputPass))
+                    return false;
+                w = filters.inputSize(w);
+                h = filters.inputSize(h);
+                // The main scene pass supplies the input view and framebuffer.
+                if (!allocatePostImage(kColorFormat, color | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, w, h, filterInput))
+                    return false;
+                image = filterInput.image;
+                if (filters.temporal &&
+                    !createPostImage(kColorFormat, VK_IMAGE_USAGE_TRANSFER_DST_BIT, w, h, previous))
+                    return false;
+                if (filters.fsr)
+                {
+                    if ((filters.fxaa || filters.temporal) &&
+                        !createPostImage(kColorFormat, color | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, w, h,
+                                         antialiased, outputPass))
+                        return false;
+                    if (!createPostImage(kColorFormat, color, destination.width, destination.height, scaled))
+                        return false;
+                }
+            }
             VkImage frame = image;
             if (x360)
             {
@@ -2776,6 +2814,61 @@ namespace gh2
             postDraw(cmd, outputPass, outputFramebuffer, width, height, bloomPipeline, set, PostPush{{}, {}, 4u});
         }
 
+        // All passes read a single-sample LDR picture. Keep the caller's
+        // output in TRANSFER_SRC for readback and presentation.
+        void filterFrame(VkCommandBuffer cmd, uint64_t serial)
+        {
+            uint32_t index = kFilterStart;
+            const auto sample = [&](VkImage image) {
+                imageBarrier(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                             VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT,
+                             VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+            };
+            sample(filterInput.image);
+            VkImageView source = x360 ? outputView : targetView;
+            const auto pass = [&](Filters::Pass mode, const PostImage &into, bool reuse = false) {
+                const VkDescriptorSet set = postSets[serial % kFrameSlots][index++];
+                writePostSet(set, source, source, reuse ? previous.view : source);
+                PostPush push{};
+                push.params[0] = float(mode);
+                push.params[1] = reuse ? 1.f : 0.f;
+                postDraw(cmd, mode == Filters::Easu ? bloomPass : outputPass, into.framebuffer, into.width, into.height,
+                         filterPipeline, set, push);
+                source = into.view;
+            };
+            if (filters.temporal || filters.fxaa)
+            {
+                const PostImage &into = filters.fsr ? antialiased : destination;
+                pass(filters.temporal ? Filters::Temporal : Filters::Fxaa, into,
+                     filters.temporal && previousSerial != 0 && previousSerial + 1 == serial);
+                if (filters.temporal)
+                {
+                    // The next frame needs the AA result before upscaling.
+                    imageBarrier(cmd, previous.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                 VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                    VkImageCopy copy{};
+                    copy.srcSubresource = copy.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+                    copy.extent = {width, height, 1};
+                    vkCmdCopyImage(cmd, into.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, previous.image,
+                                   VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+                    imageBarrier(cmd, previous.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                 VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+                    previousSerial = serial;
+                }
+                if (filters.fsr)
+                    sample(into.image);
+            }
+            if (filters.fsr)
+            {
+                pass(Filters::Easu, scaled);
+                pass(Filters::Rcas, destination);
+            }
+        }
+
         // The descriptor pool holds kMaxTextures; keep a quarter spare.
         static constexpr size_t kTextureLimit = kMaxTextures - kMaxTextures / 4u;
 
@@ -2891,11 +2984,15 @@ namespace gh2
         m_state->allocator = allocator;
         m_state->samples = samples;
         m_state->everySample = everySample;
-        m_state->temporalAsked = settings::get(settings::kTemporalAa) != 0;
         VmaAllocatorInfo allocatorInfo{};
         vmaGetAllocatorInfo(allocator, &allocatorInfo);
         State &s = *m_state;
         s.x360 = x360;
+        s.filters = Filters::current();
+        s.temporalAsked = s.filters.temporal;
+        // The HD world already has depth and motion-vector based TAA.
+        if (x360)
+            s.filters.temporal = false;
         s.colorFormat = s.x360 ? kHdrFormat : kColorFormat;
         const VkPhysicalDevice gpu = allocatorInfo.physicalDevice;
         if (!(depthSamples(gpu, s.depthFormat, x360) & samples))
@@ -2932,17 +3029,28 @@ namespace gh2
               s.createDescriptorState() && s.createLayout()))
             return false;
         s.openPipelineCache(properties);
+        if ((s.x360 || s.filters.enabled()) &&
+            (!s.createPostPass(State::PostInto::kBloom, s.bloomPass) ||
+             !s.createPostPass(State::PostInto::kOutput, s.outputPass)))
+            return false;
+        if (s.filters.enabled())
+        {
+            const VkShaderModule fragment = s.shader(kFilterFrag, sizeof(kFilterFrag));
+            if (!fragment)
+                return false;
+            s.filterPipeline = s.createPostPipeline(State::PostInto::kBloom, fragment);
+            vkDestroyShaderModule(device, fragment, nullptr);
+            if (!s.filterPipeline)
+                return false;
+        }
         if (!s.x360)
         {
             s.createPipelines();
             return true;
         }
-        if (!s.createPostPass(State::PostInto::kBloom, s.bloomPass) ||
-            !s.createPostPass(State::PostInto::kOutput, s.outputPass))
-            return false;
         s.bloomPipeline = s.createPostPipeline(State::PostInto::kBloom);
         s.postPipeline = s.createPostPipeline(State::PostInto::kFrame);
-        s.temporal = settings::get(settings::kTemporalAa) != 0;
+        s.temporal = s.temporalAsked;
         if (!s.createPostPass(State::PostInto::kScene, s.scenePass) || (s.temporal && !s.createMotionPass()))
             return false;
         s.scenePipeline = s.createPostPipeline(State::PostInto::kScene);
@@ -3005,7 +3113,7 @@ namespace gh2
             if (pipeline != VK_NULL_HANDLE)
                 vkDestroyPipeline(s.device, pipeline, nullptr);
         for (VkPipeline pipeline :
-             {s.bloomPipeline, s.postPipeline, s.scenePipeline, s.shadowPipeline, s.motionPipeline})
+             {s.filterPipeline, s.bloomPipeline, s.postPipeline, s.scenePipeline, s.shadowPipeline, s.motionPipeline})
             if (pipeline != VK_NULL_HANDLE)
                 vkDestroyPipeline(s.device, pipeline, nullptr);
         for (State::ShadowMap &map : s.shadowMaps)
@@ -3060,6 +3168,8 @@ namespace gh2
         State &s = *m_state;
         if (!s.ensureAttachments(target, width, height))
             return false;
+        width = s.width;
+        height = s.height;
         s.stats.meshesCreated = s.stats.texturesCreated = s.stats.evicted = 0u;
         s.stats.uploadBytes = 0u;
         s.frameAt = Clock::now();
@@ -3405,7 +3515,7 @@ namespace gh2
             steadied = rect[0] == 0.0f && rect[1] == 0.0f && rect[2] == 1.0f && rect[3] == 1.0f;
         }
         const uint32_t turn = static_cast<uint32_t>(serial % 8u) + 1u;
-        const float jitter[2] = {halton(turn, 2u) - 0.5f, halton(turn, 3u) - 0.5f};
+        const float jitter[2] = {Filters::halton(turn, 2u) - 0.5f, Filters::halton(turn, 3u) - 0.5f};
 
         // Bound state outlives a render pass, so the frame data is bound once.
         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, s.layout, 1, 1, &data.set, 0, nullptr);
@@ -3651,12 +3761,15 @@ namespace gh2
                 open(nextCopy < copyRuns.size() || (postBefore != SIZE_MAX && i < postBefore));
             }
             if (drawn)
-                drawOne(i, static_cast<float>(width), static_cast<float>(height), steadied && i < postBefore);
+                drawOne(i, static_cast<float>(width), static_cast<float>(height),
+                        s.filters.temporal || (steadied && i < postBefore));
         }
         vkCmdEndRenderPass(cmd);
         s.stamp(cmd, serial, 6u);
         if (s.x360)
             s.drawOutput(cmd, serial);
+        if (s.filters.enabled())
+            s.filterFrame(cmd, serial);
         s.stamp(cmd, serial, 7u);
         s.retire(serial);
         return true;

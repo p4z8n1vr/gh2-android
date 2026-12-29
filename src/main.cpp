@@ -49,6 +49,7 @@ int main(int argc, char *argv[])
     gh2::RenderSize renderSize;
     auto renderer = gh2::Renderer::Auto;
     bool fastBoot = false, vsync = true, widescreen = true;
+    bool fxaa = false, taa = false, fsr = false;
     int fps = 60, samples = 4, overlay = 0;
     for (int i = 1; i < argc; ++i)
     {
@@ -84,6 +85,12 @@ int main(int argc, char *argv[])
             fps = std::clamp(std::atoi(argv[++i]), 30, 120);
         else if (arg == "--msaa" && i + 1 < argc)
             samples = std::clamp(std::atoi(argv[++i]), 1, 8);
+        else if (arg == "--fxaa")
+            fxaa = true;
+        else if (arg == "--taa")
+            taa = true;
+        else if (arg == "--fsr")
+            fsr = true;
         else if (arg == "--overlay" && i + 1 < argc)
             overlay = std::clamp(std::atoi(argv[++i]), 0, 3);
         else if (arg == "--height" && i + 1 < argc)
@@ -142,7 +149,10 @@ int main(int argc, char *argv[])
     apply(gh2::settings::kPerfOverlay, overlay);
     apply(gh2::settings::kVsync, vsync);
     apply(gh2::settings::kWidescreen, widescreen);
-    apply(gh2::settings::kMsaa, samples);
+    apply(gh2::settings::kMsaa, fxaa || taa ? 1 : samples);
+    apply(gh2::settings::kFxaa, fxaa && !taa);
+    apply(gh2::settings::kTemporalAa, taa);
+    apply(gh2::settings::kFsr, fsr);
     apply(gh2::settings::kFastBoot, fastBoot);
     if (fastBoot)
         gh2::fast_boot::enable();

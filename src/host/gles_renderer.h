@@ -1,5 +1,6 @@
 #pragma once
 
+#include "host/filters.h"
 #include "render/frame.h"
 
 namespace gh2
@@ -10,7 +11,7 @@ namespace gh2
     public:
         GlesRenderer();
         ~GlesRenderer();
-        bool initialize(int samples);
+        bool initialize(int samples, Filters filters = {});
         void contextLost();
         bool draw(const Frame &frame, int width, int height);
         void readPixels(std::vector<uint8_t> &rgba);

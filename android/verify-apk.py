@@ -141,14 +141,14 @@ def check_apk(apk, tools, readelf, variant):
 
 def check_shaders(folder, tools):
     files = sorted((folder / "shaders").glob("*.inc"))
-    require(len(files) == 9, f"Expected nine shaders under {folder}")
+    require(len(files) == 10, f"Expected ten shaders under {folder}")
     for path in files:
         words = [int(value, 16) for value in re.findall(r"0x[0-9a-fA-F]+", path.read_text())]
         code = struct.pack(f"<{len(words)}I", *words)
         subprocess.run([tools / "spirv-val", "--target-env", "vulkan1.0", "-"], input=code, check=True)
         asm = subprocess.check_output([tools / "spirv-dis", "-"], input=code)
         require(b"OpCapability ClipDistance" not in asm, f"{path.name} requires shaderClipDistance")
-    print("All nine shader modules passed Vulkan 1.0 validation")
+    print("All ten shader modules passed Vulkan 1.0 validation")
 
 
 def check_dispatch(folder):

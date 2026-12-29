@@ -39,7 +39,7 @@ namespace gh2
             }
             if (!SDL_GL_SetSwapInterval(settings::get(settings::kVsync) ? 1 : 0))
                 std::cerr << "[gles] swap interval " << SDL_GetError() << std::endl;
-            return renderer.initialize(settings::get(settings::kMsaa));
+            return renderer.initialize(settings::get(settings::kMsaa), Filters::current());
         }
 
         SDL_Rect viewport(float aspect)

@@ -45,6 +45,24 @@ namespace gh2
             return ok;
         }
 
+        bool linkProgram(GLuint &program, const char *vertex, const char *fragment)
+        {
+            program = glCreateProgram();
+            if (!attach(program, GL_VERTEX_SHADER, vertex) || !attach(program, GL_FRAGMENT_SHADER, fragment))
+                return false;
+            glLinkProgram(program);
+            GLint ok = 0;
+            glGetProgramiv(program, GL_LINK_STATUS, &ok);
+            if (!ok)
+            {
+                char log[2048]{};
+                glGetProgramInfoLog(program, sizeof(log), nullptr, log);
+                std::cerr << "[gles] link " << log << std::endl;
+                return false;
+            }
+            return true;
+        }
+
         void wrap(bool repeat)
         {
             const GLint mode = repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE;
@@ -240,6 +258,13 @@ namespace gh2
         GLuint uniforms = 0, data = 0, fonts = 0;
         int samples = 1, stride = 0;
         Target screen, picture, overlay;
+        Filters filters;
+        GLuint filterProgram = 0;
+        GLint filterParams = -1;
+        Target aa[2], scaled, sharpened;
+        Target *result = &screen;
+        uint32_t turn = 1; // Match Vulkan frame serials.
+        bool historyValid = false;
         Mesh transient;
         std::unordered_map<const MeshData *, Mesh> meshes;
         std::unordered_map<const TextureData *, Image> images;
@@ -256,6 +281,11 @@ namespace gh2
             if (lost)
                 return;
             screen.destroy();
+            for (auto &image : aa)
+                image.destroy();
+            scaled.destroy();
+            sharpened.destroy();
+            glDeleteProgram(filterProgram);
             picture.destroy();
             overlay.destroy();
             transient.destroy();
@@ -271,6 +301,48 @@ namespace gh2
             glDeleteBuffers(1, &fonts);
             glDeleteVertexArrays(1, &vao);
             glDeleteProgram(program);
+        }
+
+        bool filter(int width, int height)
+        {
+            result = &screen;
+            if (!filters.enabled())
+                return true;
+            glUseProgram(filterProgram);
+            glDisable(GL_DEPTH_TEST);
+            glDisable(GL_STENCIL_TEST);
+            glDisable(GL_BLEND);
+            const auto pass = [&](Filters::Pass mode, Target &out, int w, int h, GLuint history = 0) {
+                if (!out.resize(w, h, 1, false))
+                    return false;
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, out.fbo);
+                glViewport(0, 0, w, h);
+                glActiveTexture(GL_TEXTURE1);
+                glBindTexture(GL_TEXTURE_2D, history ? history : white);
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, result->color);
+                glUniform2f(filterParams, float(mode), history ? 1.f : 0.f);
+                glDrawArrays(GL_TRIANGLES, 0, 3);
+                result = &out;
+                return true;
+            };
+            if (filters.temporal)
+            {
+                const GLuint previous = historyValid ? aa[(turn & 1) ^ 1].color : 0;
+                if (!pass(Filters::Temporal, aa[turn & 1], screen.width, screen.height, previous))
+                    return false;
+                historyValid = true;
+                ++turn;
+            }
+            else if (filters.fxaa && !pass(Filters::Fxaa, aa[0], screen.width, screen.height))
+                return false;
+            if (filters.fsr && (!pass(Filters::Easu, scaled, width, height) ||
+                                !pass(Filters::Rcas, sharpened, width, height)))
+                return false;
+            glUseProgram(program);
+            glEnable(GL_DEPTH_TEST);
+            glEnable(GL_STENCIL_TEST);
+            return true;
         }
 
         void updateFonts()
@@ -304,6 +376,8 @@ namespace gh2
         void prepare(const Frame &frame, uint32_t finer)
         {
             updateFonts();
+            const float dx = (Filters::halton(turn % 8 + 1, 2) - 0.5f) * 2.f / screen.width;
+            const float dy = (Filters::halton(turn % 8 + 1, 3) - 0.5f) * 2.f / screen.height;
             std::vector<Matrix> projections;
             for (const Camera &cam : frame.cameras)
                 projections.push_back(viewProjection(cam, frame.yRatio));
@@ -318,6 +392,14 @@ namespace gh2
                 const Material &m = draw.material;
                 PushConstants pc = meshPush(draw, camera, projections[draw.camera], tables, colorMode(draw),
                                             m.blend, false, finer);
+                // ES viewports use integer coordinates. Shift clip space instead,
+                // leaving screen-space UI and render-to-texture cameras alone.
+                if (filters.temporal && !draw.screen && !camera.target)
+                    for (int j = 0; j < 16; j += 4)
+                    {
+                        pc.mvp[j] += dx * pc.mvp[j + 3];
+                        pc.mvp[j + 1] += dy * pc.mvp[j + 3];
+                    }
                 if (draw.skinned)
                     std::memcpy(allocate(pc.boneBase, sizeof(draw.bones) / sizeof(Vec4)), draw.bones.data(), sizeof(draw.bones));
                 if (m.useEnviron)
@@ -398,23 +480,19 @@ namespace gh2
         state.reset();
     }
 
-    bool GlesRenderer::initialize(int samples)
+    bool GlesRenderer::initialize(int samples, Filters filters)
     {
         std::cerr << "[gles] " << glGetString(GL_VERSION) << " on " << glGetString(GL_RENDERER) << std::endl;
         state = std::make_unique<State>();
         State &s = *state;
-        s.program = glCreateProgram();
-        if (!attach(s.program, GL_VERTEX_SHADER, vert) || !attach(s.program, GL_FRAGMENT_SHADER, frag))
+        s.filters = filters;
+        if (!linkProgram(s.program, vert, frag))
             return false;
-        glLinkProgram(s.program);
-        GLint ok = 0;
-        glGetProgramiv(s.program, GL_LINK_STATUS, &ok);
-        if (!ok)
+        if (filters.enabled())
         {
-            char log[2048]{};
-            glGetProgramInfoLog(s.program, sizeof(log), nullptr, log);
-            std::cerr << "[gles] link " << log << std::endl;
-            return false;
+            if (!linkProgram(s.filterProgram, filter_vert, filter_frag))
+                return false;
+            s.filterParams = glGetUniformLocation(s.filterProgram, "filterParams");
         }
         GLint maxSamples = 1, alignment = 1;
         glGetIntegerv(GL_MAX_SAMPLES, &maxSamples);
@@ -437,9 +515,13 @@ namespace gh2
         return check("initialize");
     }
 
-    bool GlesRenderer::draw(const Frame &frame, int width, int height)
+    bool GlesRenderer::draw(const Frame &frame, int outputWidth, int outputHeight)
     {
         State &s = *state;
+        const int width = s.filters.inputSize(outputWidth), height = s.filters.inputSize(outputHeight);
+        if (s.screen.width != width || s.screen.height != height ||
+            s.result->width != outputWidth || s.result->height != outputHeight)
+            s.historyValid = false;
         if (!s.screen.resize(width, height, s.samples))
         {
             if (s.samples == 1 || !s.screen.resize(width, height, 1))
@@ -504,12 +586,12 @@ namespace gh2
             return true;
         });
         s.screen.resolve();
-        return check("draw");
+        return s.filter(outputWidth, outputHeight) && check("draw");
     }
 
     void GlesRenderer::readPixels(std::vector<uint8_t> &rgba)
     {
-        const Target &t = state->screen;
+        const Target &t = *state->result;
         glBindFramebuffer(GL_READ_FRAMEBUFFER, t.resolved ? t.resolved : t.fbo);
         rgba.resize(size_t(t.width) * t.height * 4);
         glReadPixels(0, 0, t.width, t.height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
@@ -517,12 +599,14 @@ namespace gh2
 
     void GlesRenderer::present(int x, int y, int width, int height)
     {
-        state->screen.display(x, y, width, height);
+        state->result->display(x, y, width, height);
     }
 
     void GlesRenderer::picture(const uint8_t *rgba, int width, int height, int x, int y, int w, int h,
                                bool overlay)
     {
+        if (!overlay)
+            state->historyValid = false;
         Target &t = overlay ? state->overlay : state->picture;
         if (!t.resize(width, height, 1, false))
             return;

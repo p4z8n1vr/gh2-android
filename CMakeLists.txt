@@ -359,6 +359,7 @@ ghc_shader(mesh.frag mesh_frag kMeshFrag)
 ghc_shader(x360.vert x360_vert kX360Vert)
 ghc_shader(x360.frag x360_frag kX360Frag)
 ghc_shader(post.vert post_vert kPostVert)
+ghc_shader(filter.frag filter_frag kFilterFrag)
 ghc_shader(post.frag post_frag kPostFrag)
 ghc_shader(post.frag post_ms_frag kPostMsFrag -DMULTISAMPLED)
 ghc_shader(motion.vert motion_vert kMotionVert)
@@ -367,7 +368,8 @@ find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
 set(GHC_GLES_HEADER "${GHC_SHADER_DIR}/gles_shaders.h")
 add_custom_command(OUTPUT "${GHC_GLES_HEADER}"
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/gles_shaders.py" "${GHC_GLES_HEADER}"
-    DEPENDS tools/gles_shaders.py src/host/shaders/mesh.vert src/host/shaders/mesh.frag VERBATIM)
+    DEPENDS tools/gles_shaders.py src/host/shaders/mesh.vert src/host/shaders/mesh.frag
+            src/host/shaders/post.vert src/host/shaders/filter.frag VERBATIM)
 add_custom_target(GHClassic_shaders DEPENDS ${GHC_SHADER_HEADERS} "${GHC_GLES_HEADER}")
 add_dependencies(GHClassic GHClassic_shaders)
 target_include_directories(GHClassic PRIVATE "${GHC_SHADER_DIR}")
