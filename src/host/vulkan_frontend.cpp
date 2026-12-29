@@ -228,6 +228,7 @@ namespace gh2
         };
         FrameLog frameLog;
         perf::Times times;
+        std::vector<VkBufferImageCopy> overlayCopies;
 
         bool recordOverlay(VkCommandBuffer cmd, Slot &into, VkImage image, int level)
         {
@@ -251,11 +252,17 @@ namespace gh2
                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                          VK_ACCESS_TRANSFER_WRITE_BIT,
                          VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
-            VkBufferImageCopy copy{};
-            copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-            copy.imageOffset = {panel.x, panel.y, 0};
-            copy.imageExtent = {panel.width, panel.height, 1};
-            vkCmdCopyBufferToImage(cmd, into.upload, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+            overlayCopies.clear();
+            panel.strips([&](int left, int top, int span, int rows) {
+                auto &copy = overlayCopies.emplace_back();
+                copy.bufferOffset = (VkDeviceSize(top) * panel.width + left) * 4;
+                copy.bufferRowLength = panel.width;
+                copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+                copy.imageOffset = {panel.x + left, panel.y + top, 0};
+                copy.imageExtent = {uint32_t(span), uint32_t(rows), 1};
+            });
+            vkCmdCopyBufferToImage(cmd, into.upload, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                   uint32_t(overlayCopies.size()), overlayCopies.data());
             return true;
         }
 

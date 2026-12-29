@@ -1,6 +1,7 @@
 #include "host/gles_renderer.h"
 
 #include "host/mesh_params.h"
+#include "host/perf.h"
 #include "render/vector_fonts.h"
 
 #include <GLES3/gl31.h>
@@ -527,6 +528,17 @@ namespace gh2
             return;
         glBindTexture(GL_TEXTURE_2D, t.color);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
-        t.display(x, y, w, h);
+        if (!overlay)
+        {
+            t.display(x, y, w, h);
+            return;
+        }
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, t.fbo);
+        const perf::Panel panel{x, y, uint32_t(width), uint32_t(height)};
+        panel.strips([&](int left, int top, int span, int rows) {
+            glBlitFramebuffer(left, top, left + span, top + rows, x + left, y + h - top,
+                              x + left + span, y + h - top - rows, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        });
     }
 }

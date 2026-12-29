@@ -4,7 +4,9 @@
 
 #include "host/scene_renderer.h"
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -29,6 +31,31 @@ namespace gh2::perf
     {
         int32_t x = 0, y = 0; // window pixels from the top left
         uint32_t width = 0, height = 0;
+
+        // Both backends copy opaque pixels. Leave the game visible in the
+        // corners by copying only the spans inside a rounded rectangle.
+        void strips(auto emit) const
+        {
+            const int radius = std::min(int(height / 2), int(width / 26));
+            int top = 0, inset = radius;
+            for (int row = 0; row < radius; ++row)
+            {
+                const float dy = radius - row - 0.5f;
+                const int next = radius - int(std::lround(std::sqrt(radius * radius - dy * dy)));
+                if (next == inset)
+                    continue;
+                if (row > top)
+                {
+                    emit(inset, top, int(width) - 2 * inset, row - top);
+                    emit(inset, int(height) - row, int(width) - 2 * inset, row - top);
+                }
+                top = row;
+                inset = next;
+                if (!inset)
+                    break;
+            }
+            emit(0, top, int(width), int(height) - 2 * top);
+        }
     };
 
     class Times
