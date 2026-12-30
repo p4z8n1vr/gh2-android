@@ -1,0 +1,33 @@
+<resources>
+    <string name="edit_controls">Настроить управление</string>
+    <string name="editor_hint">Перетащите кнопку на нужное место. Коснитесь её, чтобы изменить размер или непрозрачность.</string>
+    <string name="editor_toolbar_hint">Коснитесь свободного места, чтобы скрыть или показать панель инструментов.</string>
+    <string name="editor_settings">Настройки</string>
+    <string name="editor_test">Проверить</string>
+    <string name="editor_edit">Изменить</string>
+    <string name="editor_save">Сохранить</string>
+    <string name="editor_all">Все кнопки</string>
+    <string name="editor_opacity">Непрозрачность</string>
+    <string name="editor_relative_opacity">Непрозрачность относительно остальных кнопок</string>
+    <string name="editor_size">Размер кнопки</string>
+    <string name="editor_visible">Показывать кнопку</string>
+    <string name="editor_labels">Показывать подписи</string>
+    <string name="editor_haptics">Вибрация при нажатии</string>
+    <string name="editor_left">Зеркальное расположение для левшей</string>
+    <string name="editor_snap">Привязка к сетке</string>
+    <string name="editor_reset_all">Восстановить настройки по умолчанию</string>
+    <string name="editor_reset_key">Сбросить настройки кнопки</string>
+    <string name="editor_buttons">Отдельные кнопки</string>
+    <string name="editor_hidden">%1$s (скрыто)</string>
+    <string name="editor_horizontal">Положение по горизонтали</string>
+    <string name="editor_vertical">Положение по вертикали</string>
+    <string name="editor_done">Готово</string>
+    <string name="editor_discard">Отменить изменения?</string>
+    <string name="editor_keep">Продолжить настройку</string>
+    <string name="editor_drop">Отменить изменения</string>
+    <string-array name="editor_names">
+        <item>Зелёный лад</item><item>Красный лад</item><item>Жёлтый лад</item>
+        <item>Синий лад</item><item>Оранжевый лад</item><item>Бой вверх</item>
+        <item>Бой вниз</item><item>Star Power</item><item>Старт</item><item>Рычаг вибрато</item>
+    </string-array>
+</resources>

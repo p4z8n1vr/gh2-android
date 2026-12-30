@@ -1,0 +1,80 @@
+<resources>
+    <string name="access_help">Разрешите доступ к файлам, чтобы приложение могло найти образ диска и сохранять прогресс в папке GH2.</string>
+    <string name="import_help">Импортируйте образ диска для США или поместите файл ISO, CHD или BIN в папку %1$s.</string>
+    <string name="disc_ready">%1$s  ·  %2$s</string>
+    <string name="settings">Настройки</string>
+    <string name="settings_summary">Графика, язык и параметры игры</string>
+    <string name="about">О приложении</string>
+    <string name="version">Версия</string>
+    <string name="source_code">Исходный код</string>
+    <string name="check_updates">Проверить наличие обновлений</string>
+    <string name="update_current">Установлена последняя версия.</string>
+    <string name="update_failed">Не удалось проверить наличие обновлений. Повторите попытку позже.</string>
+    <string name="link_open_error">Не удалось открыть ссылку на GitHub.</string>
+    <string name="back">Назад</string>
+    <string name="display">Изображение</string>
+    <string name="options">Параметры</string>
+    <string name="language">Язык</string>
+    <string name="game_language">ru</string>
+    <string name="grant">Разрешить доступ</string>
+    <string name="settings_error">В настройках Android разрешите приложению Guitar Hero 2 доступ ко всем файлам.</string>
+    <string name="folder_error">Папка GH2 недоступна. Проверьте свободное место и разрешения на доступ к файлам.</string>
+    <string name="choose">Импортировать диск</string>
+    <string name="rescan">Повторить поиск</string>
+    <string name="cancel">Отмена</string>
+    <string name="update_title">Доступно обновление</string>
+    <string name="update_message">На GitHub доступна версия Guitar Hero 2 v%1$s. Установлена версия v%2$s.</string>
+    <string name="update_action">Обновить</string>
+    <string name="update_ignore">Пропустить версию</string>
+    <string name="scanning">Проверка образов дисков…</string>
+    <string name="copying">Импорт диска · Скопировано %1$s</string>
+    <string name="play">Играть</string>
+    <string name="fast_boot">Пропустить заставку</string>
+    <string name="renderer">Графический API</string>
+    <string name="renderer_help">В автоматическом режиме сначала используется Vulkan, а при необходимости — OpenGL ES.</string>
+    <string name="fps">Ограничение FPS</string>
+    <string name="height">Разрешение</string>
+    <string name="anti_aliasing">Сглаживание</string>
+    <string name="samples">Число выборок</string>
+    <string name="aa_integrated">Встроенное</string>
+    <string name="aa_quality">Качество сглаживания</string>
+    <string name="upscaling">Масштабирование</string>
+    <string name="upscale_quality">Качество</string>
+    <string name="fsr2_help">В FSR 2 встроено сглаживание. Если графический процессор не поддерживает FSR 2, игра использует FSR 1.</string>
+    <string name="fsr2_vulkan">Для FSR 2 выберите Vulkan или автоматический режим.</string>
+    <string name="overlay">Показатели производительности</string>
+    <string name="vsync">Вертикальная синхронизация</string>
+    <string name="wide">Широкий экран</string>
+    <string name="drivers">Драйвер Vulkan</string>
+    <string name="system_driver">Системный драйвер</string>
+    <string name="install">Установить драйвер</string>
+    <string name="uninstall">Удалить драйвер</string>
+    <string name="custom_driver">Сторонний драйвер</string>
+    <string name="driver_remove_title">Удалить сторонний драйвер?</string>
+    <string name="driver_remove_message">Удалить «%1$s»? Игра будет использовать системный драйвер. Исходный ZIP-архив сохранится.</string>
+    <string name="driver_removing">Удаление драйвера…</string>
+    <string name="driver_remove_error">Не удалось удалить драйвер. Повторите попытку.</string>
+    <string name="driver_invalid">Драйвер недоступен. Удалите его перед установкой другого драйвера.</string>
+    <string name="driver_alert">Установить драйвер из надёжного источника?</string>
+    <string name="driver_warning">Драйвер выполняет код с теми же правами доступа к файлам, что и приложение. Устанавливайте только ZIP-архивы из надёжных источников для вашего графического процессора Adreno. Несовместимый драйвер может помешать запуску игры.</string>
+    <string name="driver_error">Не удалось установить драйвер. Выберите совместимый ZIP-архив для ARM64 с файлом meta.json и библиотекой Vulkan.</string>
+    <string name="driver_busy">Установка драйвера…</string>
+    <string name="continue_action">Выбрать ZIP-архив</string>
+    <string-array name="touch_button_names">
+        <item>Зелёный лад, выбор</item>
+        <item>Красный лад, возврат</item>
+        <item>Жёлтый лад</item>
+        <item>Синий лад</item>
+        <item>Оранжевый лад</item>
+        <item>Бой вверх</item>
+        <item>Бой вниз</item>
+        <item>Star Power</item>
+        <item>Старт, пауза</item>
+        <item>Рычаг вибрато. Проведите вправо или коснитесь для максимального изменения высоты звука.</item>
+    </string-array>
+    <string name="format_error">Выберите файл ISO, CHD или BIN.</string>
+    <string name="space_error">Освободите место для полной копии образа диска и повторите попытку.</string>
+    <string name="copy_error">Не удалось скопировать файл. Проверьте разрешения и свободное место, затем повторите попытку.</string>
+    <string name="disc_error">Образ не соответствует версии Guitar Hero II для PS2, выпущенной в США. Проверьте регион диска и целостность образа.</string>
+    <string name="library_error">Не удалось загрузить библиотеки игры. Переустановите приложение и повторите попытку.</string>
+</resources>

@@ -1,6 +1,6 @@
 <resources>
     <string-array name="language_labels">
-        <item>Ikuti sistem</item><item>English</item><item>Bahasa Indonesia</item>
+        <item>Ikuti sistem</item><item>English</item><item>Bahasa Indonesia</item><item>Русский</item>
     </string-array>
     <string-array name="renderer_labels">
         <item>Otomatis</item><item>Vulkan</item><item>OpenGL</item>

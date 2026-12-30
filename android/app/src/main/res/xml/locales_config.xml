@@ -2,4 +2,5 @@
     <locale android:name="en" />
     <!-- Match values-in. Android normalizes the Indonesian locale tag to id. -->
     <locale android:name="in" />
+    <locale android:name="ru" />
 </locale-config>
