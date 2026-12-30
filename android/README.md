@@ -199,13 +199,19 @@ ZIP remains in place.
 
 ### Language
 
-Choose **Settings → Options → Language** or **Setelan → Opsi → Bahasa**.
-The choices are **System default**, **English** and **Bahasa Indonesia**.
-The system setting falls back to English for unsupported languages.
+Open **Settings → Options → Language**, **Setelan → Opsi → Bahasa** or
+**Настройки → Параметры → Язык**. Choose **English**, **Bahasa Indonesia**
+or **Русский**. Choose **System default** to follow Android's language
+setting. Unsupported system languages fall back to English.
 
 The launcher updates immediately. The next game launch uses the selected
 language for menus, prompts, tutorials and touch controls. The disc image,
 recorded audio, artwork and proper names stay unchanged.
+
+Russian uses a [Cyrillic font](../CREDITS.md#licenses-and-notices) for
+in-game text. Custom song titles and artist names can also use Russian
+letters. Some accented Latin letters in custom song names appear without
+accents when Russian is selected.
 
 ## Build from source
 
