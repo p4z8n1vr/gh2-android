@@ -199,10 +199,18 @@ ZIP remains in place.
 
 ### Language
 
-Open **Settings → Options → Language**, **Setelan → Opsi → Bahasa** or
-**Настройки → Параметры → Язык**. Choose **English**, **Bahasa Indonesia**
-or **Русский**. Choose **System default** to follow Android's language
-setting. Unsupported system languages fall back to English.
+Select a language using the menu path in the launcher's current language.
+
+| Language | Menu path |
+| --- | --- |
+| English | **Settings → Options → Language** |
+| Bahasa Indonesia | **Setelan → Opsi → Bahasa** |
+| Русский | **Настройки → Параметры → Язык** |
+| Español | **Ajustes → Opciones → Idioma** |
+
+Choose **System default** to follow Android's language setting. All Spanish
+regional settings use the same Spanish translation. Unsupported system
+languages fall back to English.
 
 The launcher updates immediately. The next game launch uses the selected
 language for menus, prompts, tutorials and touch controls. The disc image,

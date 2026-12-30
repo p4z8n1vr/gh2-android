@@ -40,7 +40,7 @@ OpenGL ES directly. See [renderer settings](android/README.md#choosing-a-rendere
 for driver support and troubleshooting.
 
 Open **Settings → Options → Language** to choose **System default**,
-**English**, **Bahasa Indonesia** or **Русский**. The launcher and touch
+**English**, **Bahasa Indonesia**, **Русский** or **Español**. The launcher and touch
 editor use the selected language immediately. Game menus and tutorials
 use it the next time you start the game.
 
