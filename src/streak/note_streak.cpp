@@ -32,7 +32,7 @@ namespace gh2
     {
         script::runWhenUiReady(kNoteStreakDta);
         // Deluxe 2.0's text (ui/eng/locale_milo.dta there).
-        const auto suffix = language::guest(language::text(" NOTE STREAK!", " NOT BERUNTUN!", " НОТ ПОДРЯД!"));
+        const auto suffix = language::guest(language::text(" NOTE STREAK!", " NOT BERUNTUN!", " НОТ ПОДРЯД!", " NOTAS SEGUIDAS"));
         for (const char *count : {"note_streak_0", "note_streak_1", "note_streak_band"})
             locale::addExpression(count, std::string("{sprint $") + count + " \"" + suffix + "\"}");
         locale::add("note_streak_faceoff", "NOTE STREAK!");

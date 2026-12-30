@@ -1,0 +1,3 @@
+#pragma once
+
+inline constexpr const char kLocaleEsDta[] = R"dta(@GHC_LOCALE_ES_DTA@)dta";

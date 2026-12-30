@@ -7,20 +7,33 @@
 namespace gh2::language
 {
     // Set once by the launcher before the game process starts its worker threads.
-    enum class Language { English, Indonesian, Russian };
+    enum class Language { English, Indonesian, Russian, Spanish };
     inline Language current = Language::English;
 
     inline void select(std::string_view tag)
     {
-        current = tag == "ru" ? Language::Russian : tag == "id" ? Language::Indonesian : Language::English;
+        if (tag == "es")
+            current = Language::Spanish;
+        else if (tag == "ru")
+            current = Language::Russian;
+        else if (tag == "id")
+            current = Language::Indonesian;
+        else
+            current = Language::English;
     }
 
     inline bool russian() { return current == Language::Russian; }
 
     // Native dialogs use UTF-8. Only game text needs the guest encoding.
-    inline const char *text(const char *english, const char *id, const char *ru)
+    inline const char *text(const char *english, const char *id, const char *ru, const char *es)
     {
-        return russian() ? ru : current == Language::Indonesian ? id : english;
+        switch (current)
+        {
+        case Language::Spanish: return es;
+        case Language::Russian: return ru;
+        case Language::Indonesian: return id;
+        default: return english;
+        }
     }
 
     // Windows-1251 slots shared by the guest string encoder and font loader.
