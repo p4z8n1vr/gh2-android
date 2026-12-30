@@ -90,8 +90,10 @@ def check_launcher_locales(apk, tools):
         require(f'="{locale}"' in config, f"Android locale {locale} is missing")
         qualifier = "" if locale == "en" else locale
         require(f'({qualifier}) "{game}"' in tags, f"Wrong game language for {locale}")
-        choices = re.search(rf'\({qualifier}\) \(array\).*\n(.*)', labels)
-        require(choices and '"English", "Bahasa Indonesia", "Русский", "Español"' in choices[1],
+        # aapt2 wraps long arrays across lines. Check the ordered values
+        # after the localized system-default label.
+        choices = re.search(rf"\({qualifier}\) \(array\).*\n\s*(\[[^\]]+\])", labels)
+        require(choices and json.loads(choices[1])[1:] == ["English", "Bahasa Indonesia", "Русский", "Español"],
                 f"Missing or reordered language choices for {locale}")
     print("Verified Android locales, language choices and game language tags")
 
