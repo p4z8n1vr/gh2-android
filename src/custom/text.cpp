@@ -1,5 +1,7 @@
 #include "custom/text.h"
 
+#include "ui/language.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
@@ -148,9 +150,14 @@ namespace gh2::custom
             0, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0, 0x017E, 0x0178,
         };
 
-        // UTF-8 as the game's fonts draw text, a byte a letter in Latin-1.
+        // In Russian fonts the Latin-1 accented letters share their slots
+        // with Cyrillic. Keep mixed artist names readable in that encoding.
+        constexpr char kLatinBase[] = "AAAAAAACEEEEIIII" "DNOOOOOxOUUUUYTs"
+                                      "aaaaaaaceeeeiiii" "dnooooo/ouuuuyty";
+
+        // UTF-8 as the game's fonts draw text, one byte per letter.
         // A byte that starts no UTF-8 letter is taken as Windows-1252's.
-        std::string latin1(const std::string &text)
+        std::string encode(const std::string &text, bool russian)
         {
             const bool looks = std::any_of(text.begin(), text.end(), [](unsigned char c) { return c < 0x80 && std::isalpha(c); });
             std::string out;
@@ -172,13 +179,19 @@ namespace gh2::custom
                     c = kCp1252[b - 0x80] ? kCp1252[b - 0x80] : '?';
                 if (c >= 0x300 && c < 0x370)
                 {
+                    if (russian)
+                        continue;
                     // Onto the letter before it, or let go.
                     for (const Accent &a : kAccents)
                         if (const char *at = a.mark == c && !out.empty() ? std::strchr(a.bases, out.back()) : nullptr)
                             out.back() = a.made[at - a.bases];
                     continue;
                 }
-                if (c == 0xA0)
+                if (const auto letter = language::russianByte(c); russian && letter)
+                    out += static_cast<char>(letter);
+                else if (russian && c >= 0xc0 && c <= 0xff)
+                    out += kLatinBase[c - 0xc0];
+                else if (c == 0xA0)
                     out += ' ';
                 else if (c == 0xAD || c == 0xFEFF || (c >= 0x200B && c <= 0x200F))
                     continue;
@@ -209,5 +222,7 @@ namespace gh2::custom
         return out;
     }
 
-    std::string plain(const std::string &text) { return latin1(untagged(text)); }
+    std::string plain(const std::string &text) { return encode(untagged(text), language::russian()); }
+
+    std::string plainLatin1(const std::string &text) { return encode(untagged(text), false); }
 }

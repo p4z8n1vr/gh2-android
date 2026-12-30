@@ -61,7 +61,7 @@ namespace gh2::custom
     std::string factKey(const std::string &name)
     {
         std::string s;
-        for (const unsigned char c : ini::trim(plain(untagged(name))))
+        for (const unsigned char c : ini::trim(plainLatin1(name)))
             s += c >= 0x80u ? std::string(folded(c)) : c == '&' ? std::string("and") : std::string(1, char(std::tolower(c)));
         // (...) and [...], each to its first close.
         std::string bare;

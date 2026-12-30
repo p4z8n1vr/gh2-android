@@ -157,7 +157,10 @@ namespace gh2::custom
                     if (charted & (1u << d))
                         parts += "EMHX"[d];
             }
-            out << field(title(s)) << ',' << text(s, "artist") << ',' << text(s, "album") << ',' << text(s, "year") << ','
+            // The CSV is UTF-8 even when the in-game title uses Windows-1251.
+            const auto name = tag(s.tags, "name");
+            const auto title = name ? untagged(*name) : utf8(isPackage(s.dir) ? s.dir.stem() : s.dir.filename());
+            out << field(title) << ',' << text(s, "artist") << ',' << text(s, "album") << ',' << text(s, "year") << ','
                 << text(s, "genre") << ',' << text(s, "charter") << ',' << lengthText(s.length) << ',' << field(parts) << ','
                 << field(utf8(s.dir)) << "\r\n";
         }

@@ -2,7 +2,7 @@
 
 // What every custom song file does with text: paths as UTF-8 whatever the
 // system, names and keys lowercased to match as Clone Hero does, and
-// song.ini's names in the Latin-1 the game's fonts draw.
+// song.ini's names in the active game font encoding.
 
 #include <algorithm>
 #include <cctype>
@@ -43,7 +43,8 @@ namespace gh2::custom
 
     // Clone Hero's rich text (<color=#f00>, <b>) taken out.
     std::string untagged(const std::string &text);
-    // That, in Latin-1: UTF-8's letters as the fonts' own, others as the
-    // nearest they have.
+    // Display names in the selected guest encoding.
     std::string plain(const std::string &text);
+    // Stable input for song matching and band selection across languages.
+    std::string plainLatin1(const std::string &text);
 }

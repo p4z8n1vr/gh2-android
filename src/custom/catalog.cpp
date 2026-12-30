@@ -2,6 +2,7 @@
 
 #include "custom/gh2_chart.h"
 #include "custom/text.h"
+#include "ui/language.h"
 
 #include <algorithm>
 #include <cctype>
@@ -15,6 +16,11 @@ namespace gh2::custom
     namespace
     {
         namespace fs = std::filesystem;
+
+        bool cyrillicLetter(unsigned char c)
+        {
+            return language::russian() && (c >= 0xc0 || c == 0xa8 || c == 0xb8);
+        }
 
         // The same each start: cs_ and the folder's FNV-1a.
         std::string hashOf(const fs::path &dir)
@@ -41,19 +47,21 @@ namespace gh2::custom
             case Sort::Artist:
                 if (const std::string artist = text("artist"); !artist.empty())
                     return {0, artist};
-                return {1, "UNKNOWN ARTIST"};
+                return {1, language::label("UNKNOWN ARTIST")};
             case Sort::Charter:
                 if (const std::string charter = text("charter"); !charter.empty())
                     return {0, charter};
-                return {1, "UNKNOWN CHARTER"};
+                return {1, language::label("UNKNOWN CHARTER")};
             case Sort::Genre:
                 if (const std::string genre = text("genre"); !genre.empty())
                     return {0, genre};
-                return {1, "UNKNOWN GENRE"};
+                return {1, language::label("UNKNOWN GENRE")};
             case Sort::Title:
             {
                 // A letter's own tier, the rest before them.
                 const unsigned char c = name.empty() ? '#' : static_cast<unsigned char>(name[0]);
+                if (cyrillicLetter(c))
+                    return {2, std::string(1, language::upperRussian(c))};
                 return std::isalpha(c) ? std::pair{1, std::string(1, static_cast<char>(std::toupper(c)))}
                                        : std::pair{0, std::string("#")};
             }
@@ -67,8 +75,8 @@ namespace gh2::custom
             }
             case Sort::Difficulty:
                 if (const auto at = level(song, part))
-                    return {static_cast<int>(*at), "DIFFICULTY " + std::to_string(*at)};
-                return {1000, "NO DIFFICULTY"};
+                    return {static_cast<int>(*at), language::label("DIFFICULTY") + " " + std::to_string(*at)};
+                return {1000, language::label("NO DIFFICULTY")};
             }
             return {0, folder};
         }
@@ -134,7 +142,11 @@ namespace gh2::custom
         // A name in a script the fonts can't draw (all "?") gives way to
         // its folder's, where that has letters.
         const auto lettered = [](const std::string &s)
-        { return std::any_of(s.begin(), s.end(), [](unsigned char c) { return std::isalnum(c) || c >= 0xC0; }); };
+        {
+            return std::any_of(s.begin(), s.end(), [](unsigned char c) {
+                return std::isalnum(c) || c >= 0xC0 || cyrillicLetter(c);
+            });
+        };
         const std::string shown = plain(*name);
         return lettered(shown) || !lettered(file) ? shown : file;
     }
