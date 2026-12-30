@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect the packaged Android entry points and graphics backends."""
+"""Check packaged Android entry points, translations and graphics backends."""
 
 import argparse
 import json
@@ -37,6 +37,61 @@ def require(condition, problem):
         raise SystemExit(problem)
 
 
+def check_game_locales(library):
+    # The original English strings come from the disc. Both translation
+    # tables must supply the same tokens and preserve the game's arguments.
+    def read_catalog(tag):
+        path = REPO / f"src/ui/dta/locale_{tag}.dta"
+        source = path.read_text(encoding="utf-8")
+        require(source.encode() in library, f"Missing or outdated {path.name} in libmain.so")
+        entries = {}
+        for number, line in enumerate(source.splitlines(), 1):
+            if not line or line.startswith(";"):
+                continue
+            match = re.fullmatch(r'\((\S+) "([^"]+)"\)', line)
+            require(match, f"Invalid translation at {path.name}:{number}")
+            token, value = match.groups()
+            require(token not in entries, f"Duplicate token {token} in {path.name}")
+            if tag == "ru":
+                require(re.fullmatch(r"[ -~А-Яа-яЁё]+", value), f"Unsupported Russian glyph in {token}")
+            entries[token] = (re.findall(r"%[dis%]", value), sorted(re.findall(r"\{[^}]+\}", value)))
+        return entries
+
+    original = read_catalog("id")
+    russian = read_catalog("ru")
+    require(original.keys() == russian.keys(), f"Game locale tokens differ: {original.keys() ^ russian.keys()}")
+    for token in original:
+        require(original[token] == russian[token], f"Game locale arguments differ for {token}")
+    font = REPO / "fonts/cyrillic/DejaVuSansCondensed-Bold.ttf"
+    require(font.read_bytes() in library, "Missing or outdated Cyrillic font in libmain.so")
+    print(f"Verified {len(russian)} translated game tokens in both catalogs and the Cyrillic font")
+
+
+def check_launcher_locales(apk, tools):
+    dump = [tools / "aapt2", "dump"]
+    resources = subprocess.check_output([*dump, "resources", apk], text=True)
+
+    def resource(name):
+        match = re.search(rf"resource \S+ {name}\n((?: {{6,}}.*\n?)+)", resources)
+        require(match, f"Missing launcher resource {name}")
+        return match[1]
+
+    # Release builds shorten the packaged XML filename.
+    path = re.search(r"\(file\) (\S+\.xml)", resource("xml/locales_config"))
+    require(path, "Cannot locate the packaged locale configuration")
+    config = subprocess.check_output([*dump, "xmltree", "--file", path[1], apk], text=True)
+    tags = resource("string/game_language")
+    labels = resource("array/language_labels")
+    for locale, game in (("en", "en"), ("in", "id"), ("ru", "ru")):
+        require(f'="{locale}"' in config, f"Android locale {locale} is missing")
+        qualifier = "" if locale == "en" else locale
+        require(f'({qualifier}) "{game}"' in tags, f"Wrong game language for {locale}")
+        choices = re.search(rf'\({qualifier}\) \(array\).*\n(.*)', labels)
+        require(choices and '"English", "Bahasa Indonesia", "Русский"' in choices[1],
+                f"Missing or reordered language choices for {locale}")
+    print("Verified Android locales, language choices and game language tags")
+
+
 def check_native(readelf, name, data):
     elf = subprocess.check_output([readelf, "-Whld", "--dyn-syms", "-"], input=data).decode()
     require(re.search(r"Machine:\s+AArch64", elf), f"{name} is not ARM64")
@@ -47,6 +102,7 @@ def check_native(readelf, name, data):
     missing = REQUIRED.get(name, set()) - exports
     require(not missing, f"{name} is missing {missing}")
     if name == "libmain.so":
+        check_game_locales(data)
         require("Shared library: [libSDL3.so]" in elf, "Game library is not linked with SDL3")
         require("Shared library: [libGLESv3.so]" in elf, "OpenGL ES renderer missing")
         require("Shared library: [libvulkan.so]" not in elf, "Vulkan must load dynamically")
@@ -120,13 +176,15 @@ def check_apk(apk, tools, readelf, variant):
         require('":game"' in component, "Game and editor must share the game process")
     require(re.search(r"android:extractNativeLibs\([^)]*\)=.*(true|0xffffffff)", tree),
             "Driver hooks must be extracted into nativeLibraryDir")
+    check_launcher_locales(apk, tools)
     check_jni(apk, tools)
     retail = (REPO / "assets/SLUS_214.47").read_bytes()
     with ZipFile(apk) as package:
-        license_path = "assets/licenses/FidelityFX-FSR2.txt"
-        require(license_path in package.namelist() and
-                package.read(license_path) == (APP / "src/main" / license_path).read_bytes(),
-                "Missing or altered AMD FidelityFX FSR 2 license")
+        for notice in ("FidelityFX-FSR2.txt", "DejaVu.txt"):
+            license_path = f"assets/licenses/{notice}"
+            require(license_path in package.namelist() and
+                    package.read(license_path) == (APP / "src/main" / license_path).read_bytes(),
+                    f"Missing or altered {notice} license")
         found = set()
         for entry in package.infolist():
             path = Path(entry.filename)
