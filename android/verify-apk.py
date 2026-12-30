@@ -38,8 +38,8 @@ def require(condition, problem):
 
 
 def check_game_locales(library):
-    # The original English strings come from the disc. Both translation
-    # tables must supply the same tokens and preserve the game's arguments.
+    # The original English strings come from the disc. All translations
+    # must supply the same tokens and preserve the game's arguments.
     def read_catalog(tag):
         path = REPO / f"src/ui/dta/locale_{tag}.dta"
         source = path.read_text(encoding="utf-8")
@@ -54,17 +54,21 @@ def check_game_locales(library):
             require(token not in entries, f"Duplicate token {token} in {path.name}")
             if tag == "ru":
                 require(re.fullmatch(r"[ -~А-Яа-яЁё]+", value), f"Unsupported Russian glyph in {token}")
+            if tag == "es":
+                require(re.fullmatch(r"[ -~áéíóúüñÁÉÍÓÚÜÑ¡¿]+", value), f"Unsupported Spanish glyph in {token}")
             entries[token] = (re.findall(r"%[dis%]", value), sorted(re.findall(r"\{[^}]+\}", value)))
         return entries
 
-    original = read_catalog("id")
-    russian = read_catalog("ru")
-    require(original.keys() == russian.keys(), f"Game locale tokens differ: {original.keys() ^ russian.keys()}")
-    for token in original:
-        require(original[token] == russian[token], f"Game locale arguments differ for {token}")
+    reference = read_catalog("id")
+    for tag in ("ru", "es"):
+        catalog = read_catalog(tag)
+        diff = reference.keys() ^ catalog.keys()
+        require(not diff, f"Game locale tokens differ for {tag}: {diff}")
+        for token in reference:
+            require(reference[token] == catalog[token], f"Game locale arguments differ for {tag}/{token}")
     font = REPO / "fonts/cyrillic/DejaVuSansCondensed-Bold.ttf"
     require(font.read_bytes() in library, "Missing or outdated Cyrillic font in libmain.so")
-    print(f"Verified {len(russian)} translated game tokens in both catalogs and the Cyrillic font")
+    print(f"Verified {len(reference)} game tokens in all translation catalogs and the Cyrillic font")
 
 
 def check_launcher_locales(apk, tools):
@@ -82,12 +86,12 @@ def check_launcher_locales(apk, tools):
     config = subprocess.check_output([*dump, "xmltree", "--file", path[1], apk], text=True)
     tags = resource("string/game_language")
     labels = resource("array/language_labels")
-    for locale, game in (("en", "en"), ("in", "id"), ("ru", "ru")):
+    for locale, game in (("en", "en"), ("in", "id"), ("ru", "ru"), ("es", "es")):
         require(f'="{locale}"' in config, f"Android locale {locale} is missing")
         qualifier = "" if locale == "en" else locale
         require(f'({qualifier}) "{game}"' in tags, f"Wrong game language for {locale}")
         choices = re.search(rf'\({qualifier}\) \(array\).*\n(.*)', labels)
-        require(choices and '"English", "Bahasa Indonesia", "Русский"' in choices[1],
+        require(choices and '"English", "Bahasa Indonesia", "Русский", "Español"' in choices[1],
                 f"Missing or reordered language choices for {locale}")
     print("Verified Android locales, language choices and game language tags")
 
