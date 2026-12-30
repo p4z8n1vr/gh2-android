@@ -1,0 +1,40 @@
+<resources>
+    <string name="edit_controls">Personalizar controles</string>
+    <string name="editor_hint">Arrastre un botón para moverlo. Tóquelo para ajustar su tamaño u opacidad.</string>
+    <string name="editor_toolbar_hint">Toque un área vacía para mostrar u ocultar la barra de herramientas.</string>
+    <string name="editor_settings">Ajustes</string>
+    <string name="editor_test">Probar</string>
+    <string name="editor_edit">Editar</string>
+    <string name="editor_save">Guardar</string>
+    <string name="editor_all">Todos los controles</string>
+    <string name="editor_opacity">Opacidad</string>
+    <string name="editor_relative_opacity">Opacidad relativa al conjunto de controles</string>
+    <string name="editor_size">Tamaño del botón</string>
+    <string name="editor_visible">Mostrar botón</string>
+    <string name="editor_labels">Mostrar etiquetas</string>
+    <string name="editor_haptics">Vibrar al pulsar</string>
+    <string name="editor_left">Invertir la disposición para zurdos</string>
+    <string name="editor_snap">Ajustar a la cuadrícula</string>
+    <string name="editor_reset_all">Restaurar valores predeterminados</string>
+    <string name="editor_reset_key">Restablecer este botón</string>
+    <string name="editor_buttons">Botones individuales</string>
+    <string name="editor_hidden">%1$s (oculto)</string>
+    <string name="editor_horizontal">Posición horizontal</string>
+    <string name="editor_vertical">Posición vertical</string>
+    <string name="editor_done">Listo</string>
+    <string name="editor_discard">¿Descartar los cambios?</string>
+    <string name="editor_keep">Seguir editando</string>
+    <string name="editor_drop">Descartar</string>
+    <string-array name="editor_names">
+        <item>Traste verde</item>
+        <item>Traste rojo</item>
+        <item>Traste amarillo</item>
+        <item>Traste azul</item>
+        <item>Traste naranja</item>
+        <item>Rasgueo hacia arriba</item>
+        <item>Rasgueo hacia abajo</item>
+        <item>Star Power</item>
+        <item>Inicio</item>
+        <item>Palanca de vibrato</item>
+    </string-array>
+</resources>
