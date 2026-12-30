@@ -321,6 +321,7 @@ set(GHC_GAME_SOURCES
     src/render/look.cpp
     src/render/char_lod.cpp
     src/render/draw_hue.cpp
+    src/render/cyrillic.cpp
     src/render/font_bake.cpp
     src/render/mesh_capture.cpp
     src/render/native_cull.cpp
@@ -385,6 +386,8 @@ file(READ src/ui/dta/main_menu.dta GHC_MAIN_MENU_DTA)
 file(READ src/ui/dta/fast_boot.dta GHC_FAST_BOOT_DTA)
 file(READ src/ui/dta/locale.dta GHC_LOCALE_DTA)
 file(READ src/ui/dta/locale_id.dta GHC_LOCALE_ID_DTA)
+file(READ src/ui/dta/locale_ru.dta GHC_LOCALE_RU_DTA)
+configure_file(src/ui/dta/locale_ru.h.in "${GHC_DTA_DIR}/locale_ru.h" @ONLY)
 file(READ src/ui/dta/crowd.dta GHC_CROWD_DTA)
 file(READ src/ui/dta/sel_character.dta GHC_SEL_CHARACTER_DTA)
 file(READ src/ui/dta/quickplay.dta GHC_QUICKPLAY_DTA)
@@ -416,7 +419,8 @@ file(READ src/ui/dta/in_song.dta GHC_IN_SONG_DTA)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     src/ui/dta/shared/sfx.dta src/ui/dta/shared/frets.dta src/ui/dta/shared/picker.dta src/ui/dta/shared/box.dta
     src/ui/dta/lag_panel.dta src/ui/dta/highscore_panel.dta src/ui/dta/main_menu.dta src/ui/dta/fast_boot.dta
-    src/ui/dta/locale.dta src/ui/dta/locale_id.dta src/ui/dta/crowd.dta src/ui/dta/sel_character.dta src/ui/dta/quickplay.dta
+    src/ui/dta/locale.dta src/ui/dta/locale_id.dta src/ui/dta/locale_ru.dta
+    src/ui/dta/crowd.dta src/ui/dta/sel_character.dta src/ui/dta/quickplay.dta
     src/ui/dta/campaigns.dta src/ui/dta/quickplay_pickers.dta
     src/ui/dta/quickplay_setup.dta src/ui/dta/multiplayer.dta src/ui/dta/preshow_guitarist.dta src/ui/dta/in_song.dta
     src/content/guitar_copy.dta src/hub/preshow_picks.dta src/ui/dta/game_settings.dta src/ui/dta/photo_mode.dta
@@ -447,6 +451,13 @@ file(READ fonts/vector_fonts.bin GHC_VECTOR_FONTS_PACK HEX)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_VECTOR_FONTS_PACK "${GHC_VECTOR_FONTS_PACK}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS fonts/vector_fonts.bin)
 configure_file(src/render/vector_fonts_pack.h.in "${GHC_DTA_DIR}/vector_fonts_pack.h" @ONLY)
+
+# The Russian subset of DejaVu Sans Condensed Bold.
+file(READ fonts/cyrillic/DejaVuSansCondensed-Bold.ttf GHC_CYRILLIC_FONT HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_CYRILLIC_FONT "${GHC_CYRILLIC_FONT}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS fonts/cyrillic/DejaVuSansCondensed-Bold.ttf)
+file(CONFIGURE OUTPUT "${GHC_DTA_DIR}/cyrillic_font.h"
+    CONTENT "inline constexpr unsigned char kCyrillicFont[] = {@GHC_CYRILLIC_FONT@};\n" @ONLY)
 
 # The Controllers screen's black poster (ui/controllers.cpp), a 360 bitmap.
 file(READ assets/controllers_poster.bin GHC_CONTROLLERS_POSTER HEX)

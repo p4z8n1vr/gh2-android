@@ -21,8 +21,8 @@ namespace gh2::text_fit
     // where the Text has no font yet.
     std::string fit(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t text, const std::string &line,
                     float size, float room);
-    // Latin-1 text in capitals, its accented letters too.
-    std::string upper(std::string latin1);
+    // Capitalize guest text in the active font encoding.
+    std::string upper(std::string line);
 
     void install(const Addresses &addresses);
 }

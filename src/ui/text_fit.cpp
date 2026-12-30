@@ -1,4 +1,5 @@
 #include "ui/text_fit.h"
+#include "ui/language.h"
 
 #include "guest.h"
 #include "milo/layout.h"
@@ -77,16 +78,17 @@ namespace gh2::text_fit
         return line.substr(0u, n) + ellipsis;
     }
 
-    std::string upper(std::string latin1)
+    std::string upper(std::string line)
     {
-        // à to þ are À to Þ a row up, but for ÷; ÿ's capital is past
-        // Latin-1.
-        for (char &c : latin1)
+        for (char &c : line)
         {
             const auto u = static_cast<unsigned char>(c);
-            c = static_cast<char>(u == 0xFF ? 'Y' : u >= 0xE0 && u != 0xF7 ? u - 0x20 : std::toupper(u));
+            if (language::russian())
+                c = language::upperRussian(u);
+            else // Latin-1, except for the division sign and ÿ.
+                c = static_cast<char>(u == 0xFF ? 'Y' : u >= 0xE0 && u != 0xF7 ? u - 0x20 : std::toupper(u));
         }
-        return latin1;
+        return line;
     }
 
     namespace

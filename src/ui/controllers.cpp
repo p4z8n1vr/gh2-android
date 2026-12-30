@@ -164,7 +164,7 @@ namespace gh2
         std::string shortName(const DeviceView &v)
         {
             if (keyboard(v))
-                return "KEYBOARD";
+                return language::label("KEYBOARD");
             std::string words, word;
             std::istringstream in(upper(v.label));
             while (in >> word)
@@ -235,17 +235,17 @@ namespace gh2
             // The keyboard plays as a guitar unless it is set to a pad.
             if (row == kModeRow)
                 return s_shown.kind == DeviceKind::kGamepad || (keyboard(s_shown) && keyboardPlaysPad())
-                           ? "PAD"
-                           : language::text("GUITAR", "GITAR");
+                           ? language::label("PAD")
+                           : language::label("GUITAR");
             if (row >= kActionRows)
                 return "";
             if (s_rebinding && row == s_focus)
-                return language::text("PRESS", "TEKAN");
+                return language::label("PRESS");
             // Its first control, and how many more: three in a row run into
             // its name.
             const auto &bound = s_shown.bound[static_cast<size_t>(kRows[row].action)];
             if (bound.empty())
-                return language::text("NOT SET", "BELUM DIATUR");
+                return language::label("NOT SET");
             return bound.front() + (bound.size() > 1 ? " +" + std::to_string(bound.size() - 1) : "");
         }
 
@@ -262,7 +262,7 @@ namespace gh2
             if (what == "row")
             {
                 const char *name = i < kActionRows ? kRows[i].name : i == kModeRow ? "MODE" : "RESET TO DEFAULT";
-                return std::string(language::label(name));
+                return language::label(name);
             }
             if (what == "read")
                 return read(i);
