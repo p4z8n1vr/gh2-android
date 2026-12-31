@@ -208,9 +208,10 @@ Select a language using the menu path in the launcher's current language.
 | Русский | **Настройки → Параметры → Язык** |
 | Español | **Ajustes → Opciones → Idioma** |
 | हिन्दी | **सेटिंग → विकल्प → भाषा** |
+| Français | **Paramètres → Options → Langue** |
 
-Choose **System default** to follow Android's language setting. Spanish and
-Hindi each use the same translation across regions. Unsupported system
+Choose **System default** to follow Android's language setting. French, Hindi
+and Spanish each use the same translation across regions. Unsupported system
 languages fall back to English.
 
 The launcher updates immediately. The next game launch uses the selected
