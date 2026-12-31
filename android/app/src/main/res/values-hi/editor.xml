@@ -1,0 +1,40 @@
+<resources>
+    <string name="edit_controls">कंट्रोल अनुकूलित करें</string>
+    <string name="editor_hint">बटन को उसकी नई जगह पर खींचें। आकार या अपारदर्शिता बदलने के लिए उस पर टैप करें।</string>
+    <string name="editor_toolbar_hint">टूलबार दिखाने या छिपाने के लिए खाली जगह पर टैप करें।</string>
+    <string name="editor_settings">सेटिंग</string>
+    <string name="editor_test">जाँचें</string>
+    <string name="editor_edit">बदलें</string>
+    <string name="editor_save">सहेजें</string>
+    <string name="editor_all">सभी कंट्रोल</string>
+    <string name="editor_opacity">अपारदर्शिता</string>
+    <string name="editor_relative_opacity">सभी कंट्रोल के सापेक्ष अपारदर्शिता</string>
+    <string name="editor_size">बटन का आकार</string>
+    <string name="editor_visible">बटन दिखाएँ</string>
+    <string name="editor_labels">लेबल दिखाएँ</string>
+    <string name="editor_haptics">दबाने पर कंपन</string>
+    <string name="editor_left">बाएँ हाथ के लिए बटनों की दिशा उलटें</string>
+    <string name="editor_snap">ग्रिड के अनुसार रखें</string>
+    <string name="editor_reset_all">डिफ़ॉल्ट सेटिंग बहाल करें</string>
+    <string name="editor_reset_key">इस बटन को रीसेट करें</string>
+    <string name="editor_buttons">अलग-अलग बटन</string>
+    <string name="editor_hidden">%1$s (छिपा हुआ)</string>
+    <string name="editor_horizontal">क्षैतिज स्थिति</string>
+    <string name="editor_vertical">लंबवत स्थिति</string>
+    <string name="editor_done">हो गया</string>
+    <string name="editor_discard">बदलाव रद्द करें?</string>
+    <string name="editor_keep">बदलाव जारी रखें</string>
+    <string name="editor_drop">बदलाव रद्द करें</string>
+    <string-array name="editor_names">
+        <item>हरा फ़्रेट</item>
+        <item>लाल फ़्रेट</item>
+        <item>पीला फ़्रेट</item>
+        <item>नीला फ़्रेट</item>
+        <item>नारंगी फ़्रेट</item>
+        <item>ऊपर की ओर स्ट्रम</item>
+        <item>नीचे की ओर स्ट्रम</item>
+        <item>स्टार पावर</item>
+        <item>शुरू करें</item>
+        <item>व्हैमी बार</item>
+    </string-array>
+</resources>

@@ -1,0 +1,80 @@
+<resources>
+    <string name="access_help">डिस्क खोजने और GH2 फ़ोल्डर में खेल की प्रगति सहेजने के लिए फ़ाइलों के ऐक्सेस की अनुमति दें।</string>
+    <string name="import_help">अमेरिकी संस्करण की डिस्क इमेज आयात करें या ISO, CHD या BIN फ़ाइल को %1$s में रखें।</string>
+    <string name="disc_ready">%1$s  ·  %2$s</string>
+    <string name="settings">सेटिंग</string>
+    <string name="settings_summary">ग्राफ़िक्स, भाषा और खेल के विकल्प</string>
+    <string name="about">ऐप के बारे में</string>
+    <string name="version">संस्करण</string>
+    <string name="source_code">सोर्स कोड</string>
+    <string name="check_updates">अपडेट की जाँच करें</string>
+    <string name="update_current">आपके पास नवीनतम संस्करण है।</string>
+    <string name="update_failed">अपडेट की जाँच नहीं हो सकी। कृपया बाद में फिर से प्रयास करें।</string>
+    <string name="link_open_error">GitHub का लिंक नहीं खुल सका।</string>
+    <string name="back">वापस जाएँ</string>
+    <string name="display">डिस्प्ले</string>
+    <string name="options">विकल्प</string>
+    <string name="language">भाषा</string>
+    <string name="game_language">hi</string>
+    <string name="grant">अनुमति दें</string>
+    <string name="settings_error">Android की सेटिंग में जाकर Guitar Hero 2 को सभी फ़ाइलों के ऐक्सेस की अनुमति दें।</string>
+    <string name="folder_error">GH2 फ़ोल्डर का उपयोग नहीं हो सका। उपलब्ध जगह और फ़ाइलों के ऐक्सेस की अनुमति जाँचें।</string>
+    <string name="choose">डिस्क आयात करें</string>
+    <string name="rescan">दोबारा खोजें</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="update_title">अपडेट उपलब्ध है</string>
+    <string name="update_message">GitHub पर Guitar Hero 2 का संस्करण v%1$s उपलब्ध है। आपके डिवाइस पर v%2$s इंस्टॉल है।</string>
+    <string name="update_action">अपडेट करें</string>
+    <string name="update_ignore">यह संस्करण छोड़ें</string>
+    <string name="scanning">डिस्क इमेज की जाँच हो रही है…</string>
+    <string name="copying">डिस्क आयात हो रही है · %1$s कॉपी हो चुका है</string>
+    <string name="play">खेलें</string>
+    <string name="fast_boot">परिचय छोड़ें</string>
+    <string name="renderer">रेंडरर</string>
+    <string name="renderer_help">अपने आप चुनने पर पहले Vulkan का उपयोग होता है। ज़रूरत पड़ने पर OpenGL ES का उपयोग किया जाता है।</string>
+    <string name="fps">फ़्रेम दर की सीमा</string>
+    <string name="height">रिज़ॉल्यूशन</string>
+    <string name="anti_aliasing">एंटी-एलियासिंग</string>
+    <string name="samples">सैंपल की संख्या</string>
+    <string name="aa_integrated">अंतर्निहित</string>
+    <string name="aa_quality">एंटी-एलियासिंग की गुणवत्ता</string>
+    <string name="upscaling">अपस्केलिंग</string>
+    <string name="upscale_quality">अपस्केलिंग की गुणवत्ता</string>
+    <string name="fsr2_help">FSR 2 में एंटी-एलियासिंग शामिल है। अगर GPU इसके अनुकूल नहीं है, तो खेल में FSR 1 का उपयोग होगा।</string>
+    <string name="fsr2_vulkan">FSR 2 के लिए Vulkan या अपने आप चुनें।</string>
+    <string name="overlay">प्रदर्शन के आँकड़े</string>
+    <string name="vsync">वर्टिकल सिंक</string>
+    <string name="wide">वाइडस्क्रीन</string>
+    <string name="drivers">Vulkan ड्राइवर</string>
+    <string name="system_driver">सिस्टम ड्राइवर</string>
+    <string name="install">ड्राइवर इंस्टॉल करें</string>
+    <string name="uninstall">ड्राइवर अनइंस्टॉल करें</string>
+    <string name="custom_driver">कस्टम ड्राइवर</string>
+    <string name="driver_remove_title">कस्टम ड्राइवर अनइंस्टॉल करें?</string>
+    <string name="driver_remove_message">क्या आप “%1$s” को अनइंस्टॉल करना चाहते हैं? अब खेल में सिस्टम ड्राइवर का उपयोग होगा। मूल ZIP फ़ाइल सुरक्षित रहेगी।</string>
+    <string name="driver_removing">ड्राइवर अनइंस्टॉल हो रहा है…</string>
+    <string name="driver_remove_error">ड्राइवर अनइंस्टॉल नहीं हो सका। फिर से प्रयास करें।</string>
+    <string name="driver_invalid">यह ड्राइवर उपलब्ध नहीं है। दूसरा ड्राइवर इंस्टॉल करने से पहले इसे अनइंस्टॉल करें।</string>
+    <string name="driver_alert">क्या ड्राइवर का स्रोत विश्वसनीय है?</string>
+    <string name="driver_warning">ड्राइवर नेटिव कोड चलाते हैं और उन्हें इस ऐप के समान ही फ़ाइलों का ऐक्सेस मिलता है। अपने Adreno GPU के लिए केवल विश्वसनीय स्रोत की ZIP फ़ाइल इंस्टॉल करें। असंगत ड्राइवर के कारण खेल शुरू होने में समस्या आ सकती है।</string>
+    <string name="driver_error">ड्राइवर इंस्टॉल नहीं हो सका। ARM64 के अनुकूल ऐसी ZIP फ़ाइल चुनें जिसमें meta.json और Vulkan लाइब्रेरी शामिल हों।</string>
+    <string name="driver_busy">ड्राइवर इंस्टॉल हो रहा है…</string>
+    <string name="continue_action">ZIP फ़ाइल चुनें</string>
+    <string-array name="touch_button_names">
+        <item>हरा फ़्रेट, चुनें</item>
+        <item>लाल फ़्रेट, वापस जाएँ</item>
+        <item>पीला फ़्रेट</item>
+        <item>नीला फ़्रेट</item>
+        <item>नारंगी फ़्रेट</item>
+        <item>ऊपर की ओर स्ट्रम करें</item>
+        <item>नीचे की ओर स्ट्रम करें</item>
+        <item>स्टार पावर</item>
+        <item>शुरू करें या रोकें</item>
+        <item>व्हैमी बार। सुर में अधिकतम बदलाव के लिए दाईं ओर खिसकाएँ या टैप करें।</item>
+    </string-array>
+    <string name="format_error">ISO, CHD या BIN फ़ाइल चुनें।</string>
+    <string name="space_error">पूरी डिस्क इमेज कॉपी करने के लिए पर्याप्त जगह खाली करें और फिर से प्रयास करें।</string>
+    <string name="copy_error">फ़ाइल कॉपी नहीं हो सकी। ऐक्सेस की अनुमति और उपलब्ध जगह जाँचें, फिर से प्रयास करें।</string>
+    <string name="disc_error">यह डिस्क Guitar Hero II के अमेरिकी PS2 संस्करण से मेल नहीं खाती। डिस्क का क्षेत्र जाँचें और सुनिश्चित करें कि आपकी कॉपी सही है।</string>
+    <string name="library_error">खेल की लाइब्रेरी लोड नहीं हो सकीं। ऐप दोबारा इंस्टॉल करके फिर से प्रयास करें।</string>
+</resources>
