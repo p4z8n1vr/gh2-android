@@ -91,6 +91,10 @@ implements both renderers and uses the device’s graphics drivers.
 - Russian game text uses a [Cyrillic subset](fonts/cyrillic/DejaVuSansCondensed-Bold.ttf)
   of [DejaVu Sans Condensed Bold](https://dejavu-fonts.github.io/).
   The APK includes the [font license and copyright notice](android/app/src/main/assets/licenses/DejaVu.txt).
+- Hindi game text uses [Noto Sans Devanagari Bold](https://github.com/notofonts/devanagari)
+  version 2.001, copyright 2015 Google Inc. The [word atlas](fonts/devanagari/words.bin)
+  was generated with [Pillow](https://python-pillow.org/), libraqm and HarfBuzz.
+  The APK includes the [SIL Open Font License 1.1 and copyright notice](android/app/src/main/assets/licenses/NotoSansDevanagari.txt).
 - The [full combo crown](assets/crown/crown.svg) uses the public-domain
   [Simple gold crown](https://commons.wikimedia.org/wiki/File:Simple_gold_crown.svg)
   by **Staszek Szybki Jest** on Wikimedia Commons.

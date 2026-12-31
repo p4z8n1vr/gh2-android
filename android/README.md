@@ -207,9 +207,10 @@ Select a language using the menu path in the launcher's current language.
 | Bahasa Indonesia | **Setelan → Opsi → Bahasa** |
 | Русский | **Настройки → Параметры → Язык** |
 | Español | **Ajustes → Opciones → Idioma** |
+| हिन्दी | **सेटिंग → विकल्प → भाषा** |
 
-Choose **System default** to follow Android's language setting. All Spanish
-regional settings use the same Spanish translation. Unsupported system
+Choose **System default** to follow Android's language setting. Spanish and
+Hindi each use the same translation across regions. Unsupported system
 languages fall back to English.
 
 The launcher updates immediately. The next game launch uses the selected
@@ -220,6 +221,11 @@ Russian uses a [Cyrillic font](../CREDITS.md#licenses-and-notices) for
 in-game text. Custom song titles and artist names can also use Russian
 letters. Some accented Latin letters in custom song names appear without
 accents when Russian is selected.
+
+Hindi uses [Noto Sans Devanagari](../CREDITS.md#licenses-and-notices).
+The game renders each translated word as a unit to keep vowel marks and
+consonant clusters together. This covers the built-in interface. Custom
+song titles and artist names still use the original game fonts.
 
 ## Build from source
 
@@ -271,6 +277,12 @@ Gradle runs `:app:recompile` before configuring CMake. Generated sources go
 to `build/android-recomp/output/` and logs to `build/logs/` at the repository
 root. The [optional Python packages](../requirements.txt) are for rebuilding
 artwork and fonts.
+
+The build includes a [pre-rendered Hindi word atlas](../fonts/devanagari/words.bin).
+If you change the Hindi vocabulary, regenerate the atlas from the repository
+root with Pillow built with libraqm and Noto Sans Devanagari Bold installed.
+On Debian, install `fonts-noto-core` and run
+`python3 tools/hindi_font.py --font /usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf`.
 
 Gradle verifies the official SDL Android archive’s SHA-256 checksum and
 Git revision before extracting its Java and ARM64 libraries. Update the
