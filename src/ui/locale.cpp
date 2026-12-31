@@ -8,6 +8,7 @@
 #include "dta.h"
 #include "guest.h"
 #include "locale_es.h"
+#include "locale_fr.h"
 #include "locale_hi.h"
 #include "locale_ru.h"
 #include "script.h"
@@ -35,7 +36,8 @@ namespace gh2
         // a type. A string node's value is an array whose nodes are the chars.
         void read(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
-            const auto source = language::text(kLocaleDta, kLocaleIdDta, kLocaleRuDta, kLocaleEsDta, kLocaleHiDta);
+            const auto source = language::text(kLocaleDta, kLocaleIdDta, kLocaleRuDta, kLocaleEsDta,
+                                               kLocaleHiDta, kLocaleFrDta);
             const uint32_t root = script::parse(rdram, ctx, runtime, language::guest(source));
             if (root == 0u)
                 return;

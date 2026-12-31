@@ -389,6 +389,8 @@ file(READ src/ui/dta/locale.dta GHC_LOCALE_DTA)
 file(READ src/ui/dta/locale_id.dta GHC_LOCALE_ID_DTA)
 file(READ src/ui/dta/locale_es.dta GHC_LOCALE_ES_DTA)
 configure_file(src/ui/dta/locale_es.h.in "${GHC_DTA_DIR}/locale_es.h" @ONLY)
+file(READ src/ui/dta/locale_fr.dta GHC_LOCALE_FR_DTA)
+configure_file(src/ui/dta/locale_fr.h.in "${GHC_DTA_DIR}/locale_fr.h" @ONLY)
 file(READ src/ui/dta/locale_hi.dta GHC_LOCALE_HI_DTA)
 configure_file(src/ui/dta/locale_hi.h.in "${GHC_DTA_DIR}/locale_hi.h" @ONLY)
 file(READ src/ui/dta/locale_ru.dta GHC_LOCALE_RU_DTA)
@@ -424,7 +426,8 @@ file(READ src/ui/dta/in_song.dta GHC_IN_SONG_DTA)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     src/ui/dta/shared/sfx.dta src/ui/dta/shared/frets.dta src/ui/dta/shared/picker.dta src/ui/dta/shared/box.dta
     src/ui/dta/lag_panel.dta src/ui/dta/highscore_panel.dta src/ui/dta/main_menu.dta src/ui/dta/fast_boot.dta
-    src/ui/dta/locale.dta src/ui/dta/locale_id.dta src/ui/dta/locale_es.dta src/ui/dta/locale_hi.dta src/ui/dta/locale_ru.dta
+    src/ui/dta/locale.dta src/ui/dta/locale_id.dta src/ui/dta/locale_es.dta
+    src/ui/dta/locale_fr.dta src/ui/dta/locale_hi.dta src/ui/dta/locale_ru.dta
     src/ui/dta/crowd.dta src/ui/dta/sel_character.dta src/ui/dta/quickplay.dta
     src/ui/dta/campaigns.dta src/ui/dta/quickplay_pickers.dta
     src/ui/dta/quickplay_setup.dta src/ui/dta/multiplayer.dta src/ui/dta/preshow_guitarist.dta src/ui/dta/in_song.dta
