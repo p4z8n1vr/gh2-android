@@ -42,6 +42,7 @@
     <string name="upscale_quality">Calidad del reescalado</string>
     <string name="fsr2_help">FSR 2 incluye suavizado de bordes. Si la GPU no es compatible, el juego usará FSR 1.</string>
     <string name="fsr2_vulkan">Seleccione Vulkan o Automático para usar FSR 2.</string>
+    <string name="anisotropic_filtering">Filtrado anisotrópico</string>
     <string name="overlay">Estadísticas de rendimiento</string>
     <string name="vsync">Sincronización vertical</string>
     <string name="wide">Pantalla panorámica</string>

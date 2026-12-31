@@ -48,6 +48,13 @@
         <item>Rendimiento</item>
         <item>Rendimiento ultra</item>
     </string-array>
+    <string-array name="anisotropy_labels">
+        <item>Desactivado</item>
+        <item>2×</item>
+        <item>4×</item>
+        <item>8×</item>
+        <item>16×</item>
+    </string-array>
     <string-array name="overlay_labels">
         <item>Desactivadas</item>
         <item>FPS</item>

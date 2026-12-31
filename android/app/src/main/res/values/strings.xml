@@ -44,6 +44,7 @@
     <string name="upscale_quality">Upscaling quality</string>
     <string name="fsr2_help">FSR 2 includes anti-aliasing. The game uses FSR 1 if the GPU lacks support.</string>
     <string name="fsr2_vulkan">Choose Vulkan or Auto to use FSR 2.</string>
+    <string name="anisotropic_filtering">Anisotropic filtering</string>
     <string name="overlay">Performance overlay</string>
     <string name="vsync">VSync</string>
     <string name="wide">Widescreen</string>

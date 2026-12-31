@@ -38,6 +38,9 @@
     <string-array name="sample_labels" translatable="false">
         <item>2×</item><item>4×</item><item>8×</item>
     </string-array>
+    <string-array name="anisotropy_labels">
+        <item>Off</item><item>2×</item><item>4×</item><item>8×</item><item>16×</item>
+    </string-array>
     <string-array name="overlay_labels">
         <item>Off</item><item>FPS</item><item>Graph</item><item>Full</item>
     </string-array>

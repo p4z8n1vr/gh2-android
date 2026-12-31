@@ -42,6 +42,7 @@
     <string name="upscale_quality">अपस्केलिंग की गुणवत्ता</string>
     <string name="fsr2_help">FSR 2 में एंटी-एलियासिंग शामिल है। अगर GPU इसके अनुकूल नहीं है, तो खेल में FSR 1 का उपयोग होगा।</string>
     <string name="fsr2_vulkan">FSR 2 के लिए Vulkan या अपने आप चुनें।</string>
+    <string name="anisotropic_filtering">एनिसोट्रॉपिक फ़िल्टरिंग</string>
     <string name="overlay">प्रदर्शन के आँकड़े</string>
     <string name="vsync">वर्टिकल सिंक</string>
     <string name="wide">वाइडस्क्रीन</string>

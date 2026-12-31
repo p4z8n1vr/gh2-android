@@ -42,6 +42,7 @@
     <string name="upscale_quality">Qualité de la mise à l’échelle</string>
     <string name="fsr2_help">FSR 2 intègre l’anticrénelage. Si le processeur graphique ne prend pas en charge FSR 2, le jeu utilise FSR 1.</string>
     <string name="fsr2_vulkan">Sélectionnez Vulkan ou Automatique pour utiliser FSR 2.</string>
+    <string name="anisotropic_filtering">Filtrage anisotrope</string>
     <string name="overlay">Statistiques de performance</string>
     <string name="vsync">Synchronisation verticale</string>
     <string name="wide">Écran large</string>

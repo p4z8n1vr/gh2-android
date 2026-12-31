@@ -42,6 +42,7 @@
     <string name="upscale_quality">Качество</string>
     <string name="fsr2_help">В FSR 2 встроено сглаживание. Если графический процессор не поддерживает FSR 2, игра использует FSR 1.</string>
     <string name="fsr2_vulkan">Для FSR 2 выберите Vulkan или автоматический режим.</string>
+    <string name="anisotropic_filtering">Анизотропная фильтрация</string>
     <string name="overlay">Показатели производительности</string>
     <string name="vsync">Вертикальная синхронизация</string>
     <string name="wide">Широкий экран</string>

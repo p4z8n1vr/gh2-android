@@ -23,6 +23,9 @@
     <string-array name="fsr2_labels">
         <item>Качество</item><item>Баланс</item><item>Производительность</item><item>Макс. производительность</item>
     </string-array>
+    <string-array name="anisotropy_labels">
+        <item>Выкл.</item><item>2×</item><item>4×</item><item>8×</item><item>16×</item>
+    </string-array>
     <string-array name="overlay_labels">
         <item>Выкл.</item><item>FPS</item><item>График</item><item>Подробно</item>
     </string-array>

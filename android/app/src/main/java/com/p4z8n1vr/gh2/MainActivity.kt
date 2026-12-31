@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
             upscaling = Upscaling.fromPreference(prefs.getString("upscaling", null), prefs.getBoolean("fsr", false)),
             fsr1Quality = prefs.getInt("fsr1Quality", 1).coerceIn(0, 3),
             fsr2Quality = prefs.getInt("fsr2Quality", 0).coerceIn(0, 3),
+            anisotropy = prefs.getInt("anisotropy", 1).takeIf { it in GameOptions.anisotropyLevels } ?: 1,
             overlay = prefs.getInt("overlay", 0),
             vsync = prefs.getBoolean("vsync", true),
             wide = prefs.getBoolean("wide", true),
@@ -98,6 +99,7 @@ class MainActivity : ComponentActivity() {
         putString("upscaling", options.upscaling.name)
         putInt("fsr1Quality", options.fsr1Quality)
         putInt("fsr2Quality", options.fsr2Quality)
+        putInt("anisotropy", options.anisotropy)
         putInt("overlay", options.overlay)
         putBoolean("vsync", options.vsync)
         putBoolean("wide", options.wide)

@@ -47,12 +47,17 @@ internal data class GameOptions(
     val upscaling: Upscaling = Upscaling.OFF,
     val fsr1Quality: Int = 1,
     val fsr2Quality: Int = 0,
+    val anisotropy: Int = 1,
     val overlay: Int = 0,
     val vsync: Boolean = true,
     val wide: Boolean = true,
     val fastBoot: Boolean = false,
     val renderer: Renderer = Renderer.AUTO,
 ) {
+    companion object {
+        val anisotropyLevels = listOf(1, 2, 4, 8, 16)
+    }
+
     // Keep the Vulkan selection when switching temporarily to OpenGL ES.
     val activeUpscaling get() =
         if (renderer == Renderer.OPENGL && upscaling == Upscaling.FSR2) Upscaling.FSR1 else upscaling
@@ -70,6 +75,7 @@ internal data class GameOptions(
             Upscaling.FSR1 -> addAll(listOf("--fsr", "--fsr-quality", fsr1Quality.toString()))
             Upscaling.FSR2 -> addAll(listOf("--fsr2", "--fsr-quality", fsr2Quality.toString()))
         }
+        if (anisotropy > 1) addAll(listOf("--anisotropy", anisotropy.toString()))
         if (!vsync) add("--no-vsync")
         if (!wide) add("--classic-aspect")
         if (fastBoot) add("--fast-boot")

@@ -156,6 +156,10 @@ private fun DisplayFilters(options: GameOptions, update: (GameOptions) -> Unit) 
         }
     }
     if (options.renderer == Renderer.OPENGL) Note(stringResource(R.string.fsr2_vulkan))
+    val levels = GameOptions.anisotropyLevels
+    QualitySlider(R.string.anisotropic_filtering, R.array.anisotropy_labels, levels.indexOf(options.anisotropy)) {
+        update(options.copy(anisotropy = levels[it]))
+    }
 }
 
 @Composable
