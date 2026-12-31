@@ -112,6 +112,7 @@ the next game launch.
 | Frame limit | 60 FPS | 30, 60, 90, 120 FPS |
 | Anti-aliasing | MSAA 4× | Off, MSAA, FXAA, TAA |
 | Upscaling | Off | Off, FSR 1, FSR 2 (Vulkan) |
+| Anisotropic filtering | Off | Off, 2×, 4×, 8×, 16× |
 | Performance overlay | Off | Off, FPS, Graph, Full |
 | VSync | On | On or off |
 | Widescreen | On | 16:9 when on, 4:3 when off |
@@ -146,6 +147,17 @@ anti-aliasing itself. Switch to FSR 1 or Off to restore your previous
 anti-aliasing selection. If the GPU lacks the required Vulkan features
 or memory, the game falls back to FSR 1. Selecting OpenGL in the launcher
 also switches to FSR 1 and keeps your FSR 2 preset for Vulkan.
+
+### Anisotropic filtering
+
+Use the slider below **Upscaling** to keep textures sharp at an angle,
+especially near the far end of the fretboard. Start with **4×** and lower
+it if the frame rate drops. This setting works independently of anti-aliasing
+and upscaling.
+
+Vulkan and OpenGL ES limit the filter to the highest level the GPU supports.
+If the feature is unavailable, the game uses its usual texture filtering
+and keeps your selection for the next launch.
 
 ### Moving the performance panel
 
@@ -350,6 +362,9 @@ resources, and compares its signer with the APK certificate.
    menu appears. Open **Quick Play** and return to the menu.
 2. Repeat with **Skip intro** on and test **Auto**, **Vulkan** and **OpenGL**
    on supported hardware. Check frame pacing and audio sync during a song.
+   Compare **Anisotropic filtering** at **Off** and **16×** on the same
+   song. Check the far end of the fretboard and confirm that menus and
+   score displays remain unchanged.
 3. Connect and disconnect a controller, save a touch layout and resume
    play. Restart the app and confirm that progress and settings persist.
 4. On a compatible Adreno device, switch between the system and custom
