@@ -59,6 +59,7 @@ namespace gh2::settings
         kFsr,
         kAaQuality,
         kFsrQuality,
+        kAnisotropy, // maximum texture anisotropy, 1 disables it
         kHighDetail, // every character drawn as its nearest model, however far off
         kFrameLog,   // frametimes.csv: each presented frame's times and what it did
         kLighting,   // kLastGen: the PS2's lighting wherever the 360's would be

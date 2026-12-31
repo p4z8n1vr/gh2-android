@@ -122,6 +122,7 @@ namespace gh2::settings
             {"fsr", Type::kChoice, 0, 2, 1, 0, "false true fsr2"},
             {"aa_quality", Type::kInt, 0, 2, 1, 1},
             {"fsr_quality", Type::kInt, 0, 3, 1, 1},
+            {"anisotropy", Type::kInt, 1, 16, 1, 1},
             {"high_detail", Type::kBool, 0, 1, 1, 0},
             {"frame_log", Type::kBool, 0, 1, 1, 0},
             {"lighting", Type::kChoice, 0, 1, 1, kLastGen, "last_gen next_gen"},

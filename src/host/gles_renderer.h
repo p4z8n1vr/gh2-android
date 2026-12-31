@@ -11,7 +11,7 @@ namespace gh2
     public:
         GlesRenderer();
         ~GlesRenderer();
-        bool initialize(int samples, Filters filters = {});
+        bool initialize(int samples, Filters filters = {}, int anisotropy = 1);
         void contextLost();
         bool draw(const Frame &frame, int width, int height);
         void readPixels(std::vector<uint8_t> &rgba);

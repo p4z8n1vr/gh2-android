@@ -647,6 +647,16 @@ namespace gh2
         VkPhysicalDeviceFeatures wanted{};
         wanted.sampleRateShading = VK_TRUE;
         const bool everySample = physical.value().enable_features_if_present(wanted);
+        const int requested = settings::get(settings::kAnisotropy);
+        float anisotropy = 1.0f;
+        if (requested > 1)
+        {
+            wanted = {};
+            wanted.samplerAnisotropy = VK_TRUE;
+            if (physical.value().enable_features_if_present(wanted))
+                anisotropy = std::min(float(requested), physical.value().properties.limits.maxSamplerAnisotropy);
+            std::cerr << "[vulkan] anisotropy " << anisotropy << "x (requested " << requested << "x)" << std::endl;
+        }
         wanted = {};
         wanted.shaderStorageImageExtendedFormats = VK_TRUE;
         const bool requestFsr2 = settings::get(settings::kFsr) == 2;
@@ -736,7 +746,7 @@ namespace gh2
         const uint32_t samples = static_cast<uint32_t>(msaaSamples());
         std::cerr << "[video] msaa " << samples << "x" << std::endl;
         if (!s.scene.initialize(s.device.device, s.allocator, static_cast<VkSampleCountFlagBits>(samples),
-                                everySample, fsr2))
+                                everySample, fsr2, anisotropy))
             return false;
         if (!s.createSwapchain())
             return false;

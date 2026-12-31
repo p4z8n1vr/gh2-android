@@ -10,6 +10,18 @@
 
 namespace gh2
 {
+    // The menus and HUD also use perspective, in the front 0.02 of the
+    // depth range. The highway extends to 0.1 and the venue beyond it.
+    // Choose per draw since a texture can also appear in the HUD.
+    inline bool useAnisotropy(const DrawCall &draw, const Camera &camera)
+    {
+        constexpr float hudDepth = 0.02f;
+        const Material &m = draw.material;
+        return camera.yFov > 0.0f && camera.zRange[1] > hudDepth && !camera.target &&
+               !draw.screen && !draw.shadowCaster && !m.renderTarget && !m.spread && m.vectorTable < 0 &&
+               m.texture && !m.texture->text && !m.texture->cube && (m.texture->width > 1 || m.texture->height > 1);
+    }
+
     // The lighting program a draw runs. PsMat::Update counts a material
     // lit when it has use_environ or is not prelit (0x19d12c). Select
     // passes the environ's program for use_environ, else 0x7c5 with

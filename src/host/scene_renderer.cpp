@@ -258,6 +258,7 @@ namespace gh2
             VmaAllocation memory = VK_NULL_HANDLE;
             VkImageView view = VK_NULL_HANDLE;
             VkDescriptorSet sets[2]{}; // clamped, wrapped
+            VkDescriptorSet anisotropic[2]{}; // allocated on the first perspective draw
             VkBuffer staging = VK_NULL_HANDLE;
             VmaAllocation stagingMemory = VK_NULL_HANDLE;
             uint64_t uploaded = 0;
@@ -781,9 +782,9 @@ namespace gh2
 
         VkDescriptorSetLayout setLayout = VK_NULL_HANDLE;
         VkDescriptorPool pool = VK_NULL_HANDLE;
-        // Clamped, wrapped, wrapped between two levels (an x360 Mat's maps,
-        // a smooth TextureData's), and clamped between two levels.
-        VkSampler samplers[4]{};
+        // Each filter has a clamped and a wrapped sampler, in that order.
+        enum SamplerMode { kNearestMip, kLinearMip, kAnisotropic, kSamplerModes };
+        VkSampler samplers[kSamplerModes][2]{};
         std::unordered_map<const TextureData *, GpuTexture> textures;
         // What an untextured pass samples, so every pass multiplies by a
         // texture.
@@ -1161,36 +1162,39 @@ namespace gh2
                 fb.layers = 1;
                 ok = check(vkCreateFramebuffer(device, &fb, nullptr, &t.framebuffer), "target framebuffer");
             }
-            if (ok)
-            {
-                const VkDescriptorSetLayout layouts[2] = {setLayout, setLayout};
-                VkDescriptorSetAllocateInfo setInfo{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
-                setInfo.descriptorPool = pool;
-                setInfo.descriptorSetCount = 2;
-                setInfo.pSetLayouts = layouts;
-                ok = check(vkAllocateDescriptorSets(device, &setInfo, t.sets), "target sets");
-            }
-            if (!ok)
+            if (!ok || !createTextureSets(t.colorView, kNearestMip, t.sets))
             {
                 destroyTarget(t);
                 return nullptr;
-            }
-            for (int wrap = 0; wrap < 2; ++wrap)
-            {
-                VkDescriptorImageInfo image{samplers[wrap], t.colorView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-                VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-                write.dstSet = t.sets[wrap];
-                write.descriptorCount = 1;
-                write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-                write.pImageInfo = &image;
-                vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
             }
             t.width = w;
             t.height = h;
             return &t;
         }
 
-        bool createDescriptorState()
+        bool createTextureSets(VkImageView view, SamplerMode mode, VkDescriptorSet *sets)
+        {
+            const VkDescriptorSetLayout layouts[2] = {setLayout, setLayout};
+            VkDescriptorSetAllocateInfo setInfo{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
+            setInfo.descriptorPool = pool;
+            setInfo.descriptorSetCount = 2;
+            setInfo.pSetLayouts = layouts;
+            if (!check(vkAllocateDescriptorSets(device, &setInfo, sets), "texture sets"))
+                return false;
+            for (int wrap = 0; wrap < 2; ++wrap)
+            {
+                VkDescriptorImageInfo image{samplers[mode][wrap], view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+                VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+                write.dstSet = sets[wrap];
+                write.descriptorCount = 1;
+                write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+                write.pImageInfo = &image;
+                vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+            }
+            return true;
+        }
+
+        bool createDescriptorState(float anisotropy)
         {
             VkDescriptorSetLayoutBinding binding{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1,
                                                  VK_SHADER_STAGE_FRAGMENT_BIT, nullptr};
@@ -1223,15 +1227,16 @@ namespace gh2
             if (!check(vkCreateDescriptorSetLayout(device, &layoutInfo, nullptr, &postSetLayout), "post set layout"))
                 return false;
 
+            const uint32_t textureSets = kMaxTextures * (anisotropy > 1.0f ? 4u : 2u);
             const VkDescriptorPoolSize sizes[] = {
                 {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-                 kMaxTextures * 2u + kMaxShadings * 5u + kFrameSlots * kPostPasses * 5u + kMaxShadows},
+                 textureSets + kMaxShadings * 5u + kFrameSlots * kPostPasses * 5u + kMaxShadows},
                 {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kFrameSlots * 2u},
             };
             VkDescriptorPoolCreateInfo poolInfo{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
             poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
             poolInfo.maxSets =
-                kMaxTextures * 2u + kFrameSlots + kMaxShadings + kFrameSlots * kPostPasses + kMaxShadows;
+                textureSets + kFrameSlots + kMaxShadings + kFrameSlots * kPostPasses + kMaxShadows;
             poolInfo.poolSizeCount = 2;
             poolInfo.pPoolSizes = sizes;
             if (!check(vkCreateDescriptorPool(device, &poolInfo, nullptr, &pool), "descriptor pool"))
@@ -1277,13 +1282,20 @@ namespace gh2
                 info.addressModeV = mode;
                 info.addressModeW = mode;
                 info.maxLod = VK_LOD_CLAMP_NONE;
-                if (!check(vkCreateSampler(device, &info, nullptr, &samplers[wrap]), "sampler"))
+                if (!check(vkCreateSampler(device, &info, nullptr, &samplers[kNearestMip][wrap]), "sampler"))
                     return false;
                 // A normal or specular map between two of its levels: the
                 // nearest one alone has a highlight jump as a surface turns.
                 info.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-                if (!check(vkCreateSampler(device, &info, nullptr, &samplers[wrap ? 2 : 3]), "map sampler"))
+                if (!check(vkCreateSampler(device, &info, nullptr, &samplers[kLinearMip][wrap]), "map sampler"))
                     return false;
+                if (anisotropy > 1.0f)
+                {
+                    info.anisotropyEnable = VK_TRUE;
+                    info.maxAnisotropy = anisotropy;
+                    if (!check(vkCreateSampler(device, &info, nullptr, &samplers[kAnisotropic][wrap]), "AF sampler"))
+                        return false;
+                }
             }
 
             auto pixel = std::make_shared<TextureData>();
@@ -1398,7 +1410,10 @@ namespace gh2
 
         void destroyTexture(GpuTexture &texture)
         {
-            vkFreeDescriptorSets(device, pool, 2, texture.sets);
+            if (texture.sets[0])
+                vkFreeDescriptorSets(device, pool, 2, texture.sets);
+            if (texture.anisotropic[0])
+                vkFreeDescriptorSets(device, pool, 2, texture.anisotropic);
             vkDestroyImageView(device, texture.view, nullptr);
             vmaDestroyImage(allocator, texture.image, texture.memory);
             if (texture.staging != VK_NULL_HANDLE)
@@ -1479,28 +1494,12 @@ namespace gh2
                 return nullptr;
             }
 
-            const VkDescriptorSetLayout layouts[2] = {setLayout, setLayout};
-            VkDescriptorSetAllocateInfo setInfo{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
-            setInfo.descriptorPool = pool;
-            setInfo.descriptorSetCount = 2;
-            setInfo.pSetLayouts = layouts;
-            if (!data->cube && !check(vkAllocateDescriptorSets(device, &setInfo, gpu.sets), "descriptor sets"))
+            if (!data->cube && !createTextureSets(gpu.view, data->smooth ? kLinearMip : kNearestMip, gpu.sets))
             {
                 vkDestroyImageView(device, gpu.view, nullptr);
                 vmaDestroyImage(allocator, gpu.image, gpu.memory);
                 vmaDestroyBuffer(allocator, gpu.staging, gpu.stagingMemory);
                 return nullptr;
-            }
-            for (int wrap = 0; wrap < 2 && !data->cube; ++wrap)
-            {
-                const VkSampler sampler = data->smooth ? samplers[wrap ? 2 : 3] : samplers[wrap];
-                VkDescriptorImageInfo image{sampler, gpu.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-                VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-                write.dstSet = gpu.sets[wrap];
-                write.descriptorCount = 1;
-                write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-                write.pImageInfo = &image;
-                vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
             }
 
             VkImageMemoryBarrier barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
@@ -1924,7 +1923,8 @@ namespace gh2
                 setInfo.pSetLayouts = &setLayout;
                 if (!check(vkAllocateDescriptorSets(device, &setInfo, &map.set), "shadow set"))
                     return false;
-                const VkDescriptorImageInfo image{samplers[0], map.view, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL};
+                const VkDescriptorImageInfo image{samplers[kNearestMip][0], map.view,
+                                                  VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL};
                 VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
                 write.dstSet = map.set;
                 write.dstBinding = 0;
@@ -2574,7 +2574,8 @@ namespace gh2
                 VkWriteDescriptorSet writes[5];
                 for (uint32_t i = 0; i < 5u; ++i)
                 {
-                    images[i] = {samplers[i < 3u ? 2 : 0], views[i], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+                    images[i] = {i < 3u ? samplers[kLinearMip][1] : samplers[kNearestMip][0], views[i],
+                                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
                     writes[i] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
                     writes[i].dstSet = gpu.set;
                     writes[i].dstBinding = i;
@@ -2645,7 +2646,7 @@ namespace gh2
             VkWriteDescriptorSet writes[5];
             for (uint32_t b = 0; b < 5u; ++b)
             {
-                images[b] = {samplers[0], views[b] != VK_NULL_HANDLE ? views[b] : blank,
+                images[b] = {samplers[kNearestMip][0], views[b] != VK_NULL_HANDLE ? views[b] : blank,
                              b == 4u && depth != VK_NULL_HANDLE ? depthLayout : sourceLayout};
                 writes[b] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
                 writes[b].dstSet = set;
@@ -3019,9 +3020,10 @@ namespace gh2
     }
 
     bool SceneRenderer::initialize(VkDevice device, VmaAllocator allocator, VkSampleCountFlagBits samples,
-                                   bool everySample, bool allowFsr2)
+                                   bool everySample, bool allowFsr2, float anisotropy)
     {
         m_allowFsr2 = allowFsr2;
+        m_anisotropy = anisotropy;
         return create(device, allocator, samples, everySample, settings::hd(settings::kLookLighting));
     }
 
@@ -3088,7 +3090,7 @@ namespace gh2
               s.createPass(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, false, true, s.overPasses[0], true) &&
               s.createPass(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, true, true, s.overPasses[1], true) &&
               s.createPass(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, false, false, s.targetPass) &&
-              s.createDescriptorState() && s.createLayout()))
+              s.createDescriptorState(m_anisotropy) && s.createLayout()))
             return false;
         s.openPipelineCache(properties);
         if ((s.x360 || s.filters.enabled()) &&
@@ -3144,9 +3146,10 @@ namespace gh2
             for (TargetImage &image : entry.second)
                 s.destroyTarget(image);
         s.targets.clear();
-        for (VkSampler sampler : s.samplers)
-            if (sampler != VK_NULL_HANDLE)
-                vkDestroySampler(s.device, sampler, nullptr);
+        for (const auto &pair : s.samplers)
+            for (VkSampler sampler : pair)
+                if (sampler != VK_NULL_HANDLE)
+                    vkDestroySampler(s.device, sampler, nullptr);
         for (FrameDataSlot &slot : s.frameData)
             if (slot.buffer != VK_NULL_HANDLE)
                 vmaDestroyBuffer(s.allocator, slot.buffer, slot.memory);
@@ -3255,12 +3258,21 @@ namespace gh2
         s.stamp(cmd, serial, 0u);
 
         // Textures upload before the pass begins.
-        std::vector<const GpuTexture *> drawTextures(frame.draws.size(), nullptr);
+        std::vector<const VkDescriptorSet *> drawSets(frame.draws.size(), nullptr);
         for (size_t i = 0; i < frame.draws.size(); ++i)
         {
-            const std::shared_ptr<const TextureData> &data =
-                frame.draws[i].material.texture ? frame.draws[i].material.texture : s.white;
-            drawTextures[i] = s.gpuTexture(cmd, data, serial);
+            const DrawCall &draw = frame.draws[i];
+            GpuTexture *texture = s.gpuTexture(cmd, draw.material.texture ? draw.material.texture : s.white, serial);
+            if (!texture)
+                continue;
+            drawSets[i] = texture->sets;
+            if (m_anisotropy > 1.0f && draw.camera < frame.cameras.size() &&
+                useAnisotropy(draw, frame.cameras[draw.camera]))
+            {
+                if (texture->anisotropic[0] ||
+                    s.createTextureSets(texture->view, State::kAnisotropic, texture->anisotropic))
+                    drawSets[i] = texture->anisotropic;
+            }
         }
 
         // Which draws x360 shading takes, with their map sets.
@@ -3622,7 +3634,7 @@ namespace gh2
         // over the whole picture leaves a column at its edge half covered.
         const auto drawOne = [&](size_t i, float w, float h, bool jittered) {
             const DrawCall &draw = frame.draws[i];
-            const VkDescriptorSet *sets = drawTextures[i] ? drawTextures[i]->sets : nullptr;
+            const VkDescriptorSet *sets = drawSets[i];
             if (draw.material.renderTarget != 0u)
             {
                 // A rendered texture nothing drew this frame reads as nothing.

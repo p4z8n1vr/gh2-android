@@ -46,7 +46,7 @@ namespace gh2
         // the result. `everySample`: the device shades each of them apart
         // (sampleRateShading), which the 360's surfaces are then drawn with.
         bool initialize(VkDevice device, VmaAllocator allocator, VkSampleCountFlagBits samples, bool everySample,
-                        bool allowFsr2 = false);
+                        bool allowFsr2 = false, float anisotropy = 1.0f);
         void shutdown();
 
         // Renders into `target` (R8G8B8A8, width x height), which ends in
@@ -65,6 +65,7 @@ namespace gh2
         bool tryCreate(VkDevice device, VmaAllocator allocator, VkSampleCountFlagBits samples, bool everySample,
                        bool x360);
         bool m_allowFsr2 = false;
+        float m_anisotropy = 1.0f;
         struct State;
         std::unique_ptr<State> m_state;
     };

@@ -51,7 +51,7 @@ int main(int argc, char *argv[])
     bool fastBoot = false, vsync = true, widescreen = true;
     bool fxaa = false, taa = false;
     int upscaling = 0, aaQuality = 1, fsrQuality = 1;
-    int fps = 60, samples = 4, overlay = 0;
+    int fps = 60, samples = 4, anisotropy = 1, overlay = 0;
     for (int i = 1; i < argc; ++i)
     {
         const std::string arg = argv[i];
@@ -100,6 +100,8 @@ int main(int argc, char *argv[])
             upscaling = arg == "--fsr" ? 1 : 2;
         else if (arg == "--fsr-quality" && i + 1 < argc)
             fsrQuality = std::clamp(std::atoi(argv[++i]), 0, 3);
+        else if (arg == "--anisotropy" && i + 1 < argc)
+            anisotropy = std::clamp(std::atoi(argv[++i]), 1, 16);
         else if (arg == "--overlay" && i + 1 < argc)
             overlay = std::clamp(std::atoi(argv[++i]), 0, 3);
         else if (arg == "--height" && i + 1 < argc)
@@ -190,6 +192,7 @@ int main(int argc, char *argv[])
     apply(gh2::settings::kAaQuality, aaQuality);
     apply(gh2::settings::kFsr, upscaling);
     apply(gh2::settings::kFsrQuality, fsrQuality);
+    apply(gh2::settings::kAnisotropy, anisotropy);
     apply(gh2::settings::kFastBoot, fastBoot);
     if (fastBoot)
         gh2::fast_boot::enable();

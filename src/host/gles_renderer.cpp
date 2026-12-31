@@ -5,8 +5,11 @@
 #include "render/vector_fonts.h"
 
 #include <GLES3/gl31.h>
+#include <GLES2/gl2ext.h>
 
+#include <bit>
 #include <iostream>
+#include <string_view>
 #include <unordered_map>
 
 namespace gh2
@@ -61,6 +64,23 @@ namespace gh2
                 return false;
             }
             return true;
+        }
+
+        float supportedAnisotropy(int requested)
+        {
+            GLint count = 0;
+            glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+            for (GLint i = 0; i < count; ++i)
+            {
+                const auto *name = reinterpret_cast<const char *>(glGetStringi(GL_EXTENSIONS, i));
+                if (name && std::string_view(name) == "GL_EXT_texture_filter_anisotropic")
+                {
+                    GLfloat limit = 1.0f;
+                    glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &limit);
+                    return std::min(float(requested), limit);
+                }
+            }
+            return 1.0f;
         }
 
         void wrap(bool repeat)
@@ -225,26 +245,57 @@ namespace gh2
         {
             std::weak_ptr<const TextureData> source;
             GLuint name = 0;
+            int storedLevel = 0;
+            GLint minFilter = GL_LINEAR;
+            bool generated = false;
+            bool filtered = false;
 
             void upload(const std::shared_ptr<const TextureData> &data)
             {
                 source = data;
                 int w = data->width, h = data->height;
                 name = texture(w, h, data->rgba.data());
-                int level = 0;
                 for (const auto &mip : data->mips)
                 {
                     w = std::max(w / 2, 1);
                     h = std::max(h / 2, 1);
                     if (mip.size() < size_t(w) * h * 4)
                         break;
-                    glTexImage2D(GL_TEXTURE_2D, ++level, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, mip.data());
+                    glTexImage2D(GL_TEXTURE_2D, ++storedLevel, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, mip.data());
                 }
-                if (level)
+                if (storedLevel)
                 {
-                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, level);
-                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
-                                    data->smooth ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR_MIPMAP_NEAREST);
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, storedLevel);
+                    minFilter = data->smooth ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR_MIPMAP_NEAREST;
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
+                }
+            }
+
+            void setAnisotropy(const TextureData &data, float level)
+            {
+                if (filtered == (level > 1.0f))
+                    return;
+                filtered = level > 1.0f;
+                glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, level);
+                if (filtered)
+                {
+                    const int last = std::bit_width(std::max(data.width, data.height)) - 1;
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, last);
+                    // Generate only the missing levels, starting from the game's
+                    // smallest image. Keep them for later draws of this texture.
+                    if (!generated && storedLevel < last)
+                    {
+                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, storedLevel);
+                        glGenerateMipmap(GL_TEXTURE_2D);
+                        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
+                        generated = true;
+                    }
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+                }
+                else
+                {
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, storedLevel);
+                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
                 }
             }
 
@@ -257,6 +308,7 @@ namespace gh2
         GLuint program = 0, vao = 0, white = 0;
         GLuint uniforms = 0, data = 0, fonts = 0;
         int samples = 1, stride = 0;
+        float anisotropy = 1.0f;
         Target screen, picture, overlay;
         Filters filters;
         GLuint filterProgram = 0;
@@ -425,16 +477,16 @@ namespace gh2
             glBufferData(GL_UNIFORM_BUFFER, pushes.size(), pushes.data(), GL_STREAM_DRAW);
         }
 
-        bool bindTexture(const Material &m)
+        bool bindTexture(const DrawCall &draw, const Camera &camera)
         {
-            GLuint name = white;
+            const Material &m = draw.material;
             if (m.renderTarget)
             {
                 auto it = targets.find(m.renderTarget);
                 if (it == targets.end() || !it->second.used)
                     return false;
                 it->second.sampled = true;
-                name = it->second.color;
+                glBindTexture(GL_TEXTURE_2D, it->second.color);
             }
             else if (m.texture)
             {
@@ -444,9 +496,13 @@ namespace gh2
                 Image &image = images[t.get()];
                 if (!image.name)
                     image.upload(t);
-                name = image.name;
+                else
+                    glBindTexture(GL_TEXTURE_2D, image.name);
+                if (anisotropy > 1.0f)
+                    image.setAnisotropy(*t, useAnisotropy(draw, camera) ? anisotropy : 1.0f);
             }
-            glBindTexture(GL_TEXTURE_2D, name);
+            else
+                glBindTexture(GL_TEXTURE_2D, white);
             wrap(m.texWrap);
             return true;
         }
@@ -480,12 +536,17 @@ namespace gh2
         state.reset();
     }
 
-    bool GlesRenderer::initialize(int samples, Filters filters)
+    bool GlesRenderer::initialize(int samples, Filters filters, int anisotropy)
     {
         std::cerr << "[gles] " << glGetString(GL_VERSION) << " on " << glGetString(GL_RENDERER) << std::endl;
         state = std::make_unique<State>();
         State &s = *state;
         s.filters = filters;
+        if (anisotropy > 1)
+        {
+            s.anisotropy = supportedAnisotropy(anisotropy);
+            std::cerr << "[gles] anisotropy " << s.anisotropy << "x (requested " << anisotropy << "x)" << std::endl;
+        }
         if (!linkProgram(s.program, vert, frag))
             return false;
         if (filters.enabled())
@@ -568,7 +629,7 @@ namespace gh2
                 }
             }
             const float *r = camera.rect;
-            if (r[2] <= 0 || r[3] <= 0 || !s.bindTexture(draw.material))
+            if (r[2] <= 0 || r[3] <= 0 || !s.bindTexture(draw, camera))
                 continue;
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, dest.fbo);
             glViewport(std::lround(r[0] * dest.width), std::lround(r[1] * dest.height),
