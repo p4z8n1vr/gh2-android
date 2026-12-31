@@ -48,7 +48,7 @@ namespace gh2::language
             {"GUITAR", {"GITAR", "ГИТАРА", "GUITARRA", "गिटार", "GUITARE"}},
             {"VENUE", {"PANGGUNG", "СЦЕНА", "ESCENARIO", "मंच", "SALLE"}},
             {"MODIFIERS", {"MODIFIKASI", "МОДИФИКАТОРЫ", "MODIFICADORES", "विशेष विकल्प", "MODIFICATEURS"}},
-            {"SONG DEFAULTS: ", {"BAWAAN LAGU: ", "НАСТРОЙКИ ПЕСНИ: ", "REPARTO ORIGINAL: ", "मूल चयन: ", "PARTIES PAR DÉFAUT : "}},
+            {"SONG DEFAULTS: ", {"BAWAAN LAGU: ", "НАСТРОЙКИ ПЕСНИ: ", "REPARTO ORIGINAL: ", "मूल चयन: ", "CHOIX AUTO : "}},
             {"RANDOM SONG", {"LAGU ACAK", "СЛУЧАЙНАЯ ПЕСНЯ", "CANCIÓN AL AZAR", "कोई भी गीत", "MORCEAU AU HASARD"}},
             {"HIGH SCORES", {"SKOR TERBAIK", "РЕКОРДЫ", "RÉCORDS", "सर्वश्रेष्ठ स्कोर", "RECORDS"}},
             {"SPEED: ", {"TEMPO: ", "ТЕМП: ", "VELOCIDAD: ", "गति: ", "VITESSE : "}},
