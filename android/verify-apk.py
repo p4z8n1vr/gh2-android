@@ -56,11 +56,13 @@ def check_game_locales(library):
                 require(re.fullmatch(r"[ -~А-Яа-яЁё]+", value), f"Unsupported Russian glyph in {token}")
             if tag == "es":
                 require(re.fullmatch(r"[ -~áéíóúüñÁÉÍÓÚÜÑ¡¿]+", value), f"Unsupported Spanish glyph in {token}")
+            if tag == "hi":
+                require(re.fullmatch(r"[ -~\u0900-\u097f]+", value), f"Unsupported Hindi glyph in {token}")
             entries[token] = (re.findall(r"%[dis%]", value), sorted(re.findall(r"\{[^}]+\}", value)))
         return entries
 
     reference = read_catalog("id")
-    for tag in ("ru", "es"):
+    for tag in ("ru", "es", "hi"):
         catalog = read_catalog(tag)
         diff = reference.keys() ^ catalog.keys()
         require(not diff, f"Game locale tokens differ for {tag}: {diff}")
@@ -68,7 +70,10 @@ def check_game_locales(library):
             require(reference[token] == catalog[token], f"Game locale arguments differ for {tag}/{token}")
     font = REPO / "fonts/cyrillic/DejaVuSansCondensed-Bold.ttf"
     require(font.read_bytes() in library, "Missing or outdated Cyrillic font in libmain.so")
-    print(f"Verified {len(reference)} game tokens in all translation catalogs and the Cyrillic font")
+    atlas = REPO / "fonts/devanagari/words.bin"
+    _, mask = atlas.read_bytes().split(b"\n", 1)
+    require(mask and mask in library, "Missing or outdated Hindi word atlas in libmain.so")
+    print(f"Verified {len(reference)} game tokens in all translation catalogs and the Cyrillic and Devanagari fonts")
 
 
 def check_launcher_locales(apk, tools):
@@ -86,14 +91,15 @@ def check_launcher_locales(apk, tools):
     config = subprocess.check_output([*dump, "xmltree", "--file", path[1], apk], text=True)
     tags = resource("string/game_language")
     labels = resource("array/language_labels")
-    for locale, game in (("en", "en"), ("in", "id"), ("ru", "ru"), ("es", "es")):
+    languages = ["English", "Bahasa Indonesia", "Русский", "Español", "हिन्दी"]
+    for locale, game in (("en", "en"), ("in", "id"), ("ru", "ru"), ("es", "es"), ("hi", "hi")):
         require(f'="{locale}"' in config, f"Android locale {locale} is missing")
         qualifier = "" if locale == "en" else locale
         require(f'({qualifier}) "{game}"' in tags, f"Wrong game language for {locale}")
         # aapt2 wraps long arrays across lines. Check the ordered values
         # after the localized system-default label.
         choices = re.search(rf"\({qualifier}\) \(array\).*\n\s*(\[[^\]]+\])", labels)
-        require(choices and json.loads(choices[1])[1:] == ["English", "Bahasa Indonesia", "Русский", "Español"],
+        require(choices and json.loads(choices[1])[1:] == languages,
                 f"Missing or reordered language choices for {locale}")
     print("Verified Android locales, language choices and game language tags")
 
@@ -186,7 +192,7 @@ def check_apk(apk, tools, readelf, variant):
     check_jni(apk, tools)
     retail = (REPO / "assets/SLUS_214.47").read_bytes()
     with ZipFile(apk) as package:
-        for notice in ("FidelityFX-FSR2.txt", "DejaVu.txt"):
+        for notice in ("FidelityFX-FSR2.txt", "DejaVu.txt", "NotoSansDevanagari.txt"):
             license_path = f"assets/licenses/{notice}"
             require(license_path in package.namelist() and
                     package.read(license_path) == (APP / "src/main" / license_path).read_bytes(),
