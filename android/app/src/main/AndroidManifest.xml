@@ -7,10 +7,12 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
 
+    <!-- Android 13 reads the Back opt-in here. Only GameActivity handles exit confirmation. -->
     <application
         android:allowBackup="false"
         android:appCategory="game"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
@@ -33,7 +35,6 @@
         <activity
             android:name=".GameActivity"
             android:configChanges="colorMode|density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
-            android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:launchMode="singleTop"
             android:process=":game"
