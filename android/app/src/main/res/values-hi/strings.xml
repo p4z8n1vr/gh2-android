@@ -12,6 +12,7 @@
     <string name="update_failed">अपडेट की जाँच नहीं हो सकी। कृपया बाद में फिर से प्रयास करें।</string>
     <string name="link_open_error">GitHub का लिंक नहीं खुल सका।</string>
     <string name="back">वापस जाएँ</string>
+    <string name="back_again_to_exit">खेल से बाहर निकलने के लिए एक बार और वापस जाएँ।</string>
     <string name="display">डिस्प्ले</string>
     <string name="options">विकल्प</string>
     <string name="language">भाषा</string>

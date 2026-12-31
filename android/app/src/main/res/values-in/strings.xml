@@ -12,6 +12,7 @@
     <string name="update_failed">Tidak dapat memeriksa pembaruan. Coba lagi nanti.</string>
     <string name="link_open_error">Tautan GitHub tidak dapat dibuka.</string>
     <string name="back">Kembali</string>
+    <string name="back_again_to_exit">Lakukan sekali lagi untuk keluar dari game.</string>
     <string name="display">Tampilan</string>
     <string name="options">Opsi</string>
     <string name="language">Bahasa</string>

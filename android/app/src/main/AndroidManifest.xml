@@ -33,6 +33,7 @@
         <activity
             android:name=".GameActivity"
             android:configChanges="colorMode|density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|mcc|mnc|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
+            android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:launchMode="singleTop"
             android:process=":game"

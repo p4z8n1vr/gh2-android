@@ -12,6 +12,7 @@
     <string name="update_failed">Impossible de rechercher des mises à jour. Veuillez réessayer plus tard.</string>
     <string name="link_open_error">Impossible d’ouvrir le lien GitHub.</string>
     <string name="back">Retour</string>
+    <string name="back_again_to_exit">Revenez en arrière une seconde fois pour quitter le jeu.</string>
     <string name="display">Affichage</string>
     <string name="options">Options</string>
     <string name="language">Langue</string>

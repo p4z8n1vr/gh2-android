@@ -7,10 +7,14 @@ import android.content.res.Configuration
 import android.hardware.input.InputManager
 import android.os.Bundle
 import android.os.Process
+import android.os.SystemClock
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.Toast
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.core.view.isVisible
 import org.libsdl.app.SDLActivity
 
@@ -28,6 +32,21 @@ class GameActivity : SDLActivity(), InputManager.InputDeviceListener {
     private lateinit var editControls: View
     private lateinit var controls: TouchControls
     private lateinit var panel: PerformancePanel
+    private var exitDeadline = 0L
+    private var exitToast: Toast? = null
+
+    // Android invokes this only for a completed Back gesture or button press.
+    private val confirmExit = OnBackInvokedCallback {
+        if (isFinishing) return@OnBackInvokedCallback
+        val now = SystemClock.elapsedRealtime()
+        exitToast?.cancel()
+        if (now < exitDeadline) {
+            finish()
+        } else {
+            exitDeadline = now + EXIT_CONFIRMATION_MS
+            exitToast = Toast.makeText(this, R.string.back_again_to_exit, Toast.LENGTH_SHORT).also { it.show() }
+        }
+    }
 
     private external fun movePanel(x: Float, y: Float)
 
@@ -74,6 +93,7 @@ class GameActivity : SDLActivity(), InputManager.InputDeviceListener {
     override fun onResume() {
         super.onResume()
         if (!::controls.isInitialized) return
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, confirmExit)
         controls.configure(TouchLayout.decode(touchPreferences.getString(TOUCH_LAYOUT, null)), false, -1)
         inputs.registerInputDeviceListener(this, null)
         updateControls()
@@ -81,6 +101,10 @@ class GameActivity : SDLActivity(), InputManager.InputDeviceListener {
 
     override fun onPause() {
         if (::controls.isInitialized) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(confirmExit)
+            exitToast?.cancel()
+            exitToast = null
+            exitDeadline = 0L
             inputs.unregisterInputDeviceListener(this)
             controls.reset()
         }
@@ -109,6 +133,7 @@ class GameActivity : SDLActivity(), InputManager.InputDeviceListener {
     }
 
     companion object {
+        private const val EXIT_CONFIRMATION_MS = 2_000L
         const val ARGUMENTS = "arguments"
         const val FPS = "fps"
         const val TOUCH_LAYOUT = "touch_layout"

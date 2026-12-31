@@ -12,6 +12,7 @@
     <string name="update_failed">No se pudo comprobar si hay actualizaciones. Vuelva a intentarlo más tarde.</string>
     <string name="link_open_error">No se pudo abrir el enlace de GitHub.</string>
     <string name="back">Volver</string>
+    <string name="back_again_to_exit">Vuelva atrás una vez más para salir del juego.</string>
     <string name="display">Pantalla</string>
     <string name="options">Opciones</string>
     <string name="language">Idioma</string>

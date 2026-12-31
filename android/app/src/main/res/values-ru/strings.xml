@@ -12,6 +12,7 @@
     <string name="update_failed">Не удалось проверить наличие обновлений. Повторите попытку позже.</string>
     <string name="link_open_error">Не удалось открыть ссылку на GitHub.</string>
     <string name="back">Назад</string>
+    <string name="back_again_to_exit">Чтобы выйти из игры, повторите действие «Назад».</string>
     <string name="display">Изображение</string>
     <string name="options">Параметры</string>
     <string name="language">Язык</string>

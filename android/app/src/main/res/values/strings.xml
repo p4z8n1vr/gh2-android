@@ -14,6 +14,7 @@
     <string name="update_failed">Couldn’t check for updates. Please try again later.</string>
     <string name="link_open_error">Couldn’t open the GitHub link.</string>
     <string name="back">Back</string>
+    <string name="back_again_to_exit">Go back again to exit the game.</string>
     <string name="display">Display</string>
     <string name="options">Options</string>
     <string name="language">Language</string>
