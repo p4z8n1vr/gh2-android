@@ -56,13 +56,15 @@ def check_game_locales(library):
                 require(re.fullmatch(r"[ -~А-Яа-яЁё]+", value), f"Unsupported Russian glyph in {token}")
             if tag == "es":
                 require(re.fullmatch(r"[ -~áéíóúüñÁÉÍÓÚÜÑ¡¿]+", value), f"Unsupported Spanish glyph in {token}")
+            if tag == "fr":
+                require(re.fullmatch(r"[ -~àâçéèêëîïôùûüÀÂÇÉÈÊËÎÏÔÙÛÜ]+", value), f"Unsupported French glyph in {token}")
             if tag == "hi":
                 require(re.fullmatch(r"[ -~\u0900-\u097f]+", value), f"Unsupported Hindi glyph in {token}")
             entries[token] = (re.findall(r"%[dis%]", value), sorted(re.findall(r"\{[^}]+\}", value)))
         return entries
 
     reference = read_catalog("id")
-    for tag in ("ru", "es", "hi"):
+    for tag in ("ru", "es", "hi", "fr"):
         catalog = read_catalog(tag)
         diff = reference.keys() ^ catalog.keys()
         require(not diff, f"Game locale tokens differ for {tag}: {diff}")
@@ -91,8 +93,8 @@ def check_launcher_locales(apk, tools):
     config = subprocess.check_output([*dump, "xmltree", "--file", path[1], apk], text=True)
     tags = resource("string/game_language")
     labels = resource("array/language_labels")
-    languages = ["English", "Bahasa Indonesia", "Русский", "Español", "हिन्दी"]
-    for locale, game in (("en", "en"), ("in", "id"), ("ru", "ru"), ("es", "es"), ("hi", "hi")):
+    languages = ["English", "Bahasa Indonesia", "Русский", "Español", "हिन्दी", "Français"]
+    for locale, game in (("en", "en"), ("in", "id"), ("ru", "ru"), ("es", "es"), ("hi", "hi"), ("fr", "fr")):
         require(f'="{locale}"' in config, f"Android locale {locale} is missing")
         qualifier = "" if locale == "en" else locale
         require(f'({qualifier}) "{game}"' in tags, f"Wrong game language for {locale}")
