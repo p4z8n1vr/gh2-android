@@ -1,0 +1,80 @@
+<resources>
+    <string name="access_help">Autorisez l’accès aux fichiers pour détecter le disque et enregistrer votre progression dans le dossier GH2.</string>
+    <string name="import_help">Importez une image disque de l’édition américaine ou placez un fichier ISO, CHD ou BIN dans %1$s.</string>
+    <string name="disc_ready">%1$s  ·  %2$s</string>
+    <string name="settings">Paramètres</string>
+    <string name="settings_summary">Graphismes, langue et options de jeu</string>
+    <string name="about">À propos</string>
+    <string name="version">Version</string>
+    <string name="source_code">Code source</string>
+    <string name="check_updates">Rechercher des mises à jour</string>
+    <string name="update_current">Vous disposez de la dernière version.</string>
+    <string name="update_failed">Impossible de rechercher des mises à jour. Veuillez réessayer plus tard.</string>
+    <string name="link_open_error">Impossible d’ouvrir le lien GitHub.</string>
+    <string name="back">Retour</string>
+    <string name="display">Affichage</string>
+    <string name="options">Options</string>
+    <string name="language">Langue</string>
+    <string name="game_language">fr</string>
+    <string name="grant">Autoriser l’accès</string>
+    <string name="settings_error">Ouvrez les paramètres Android et autorisez Guitar Hero 2 à accéder à tous les fichiers.</string>
+    <string name="folder_error">Impossible d’utiliser le dossier GH2. Vérifiez l’espace disponible et les autorisations d’accès aux fichiers.</string>
+    <string name="choose">Importer un disque</string>
+    <string name="rescan">Rechercher à nouveau</string>
+    <string name="cancel">Annuler</string>
+    <string name="update_title">Mise à jour disponible</string>
+    <string name="update_message">La version %1$s de Guitar Hero 2 est disponible sur GitHub. Vous utilisez la version %2$s.</string>
+    <string name="update_action">Mettre à jour</string>
+    <string name="update_ignore">Ignorer</string>
+    <string name="scanning">Vérification des images disque…</string>
+    <string name="copying">Importation du disque · %1$s copiés</string>
+    <string name="play">Jouer</string>
+    <string name="fast_boot">Passer l’introduction</string>
+    <string name="renderer">Moteur de rendu</string>
+    <string name="renderer_help">En mode automatique, le jeu utilise Vulkan en priorité, puis OpenGL ES si nécessaire.</string>
+    <string name="fps">Limite d’images par seconde</string>
+    <string name="height">Résolution</string>
+    <string name="anti_aliasing">Anticrénelage</string>
+    <string name="samples">Échantillons</string>
+    <string name="aa_integrated">Intégré</string>
+    <string name="aa_quality">Qualité de l’anticrénelage</string>
+    <string name="upscaling">Mise à l’échelle</string>
+    <string name="upscale_quality">Qualité de la mise à l’échelle</string>
+    <string name="fsr2_help">FSR 2 intègre l’anticrénelage. Si le processeur graphique ne prend pas en charge FSR 2, le jeu utilise FSR 1.</string>
+    <string name="fsr2_vulkan">Sélectionnez Vulkan ou Automatique pour utiliser FSR 2.</string>
+    <string name="overlay">Statistiques de performance</string>
+    <string name="vsync">Synchronisation verticale</string>
+    <string name="wide">Écran large</string>
+    <string name="drivers">Pilote Vulkan</string>
+    <string name="system_driver">Pilote système</string>
+    <string name="install">Installer un pilote</string>
+    <string name="uninstall">Désinstaller le pilote</string>
+    <string name="custom_driver">Pilote personnalisé</string>
+    <string name="driver_remove_title">Désinstaller le pilote personnalisé ?</string>
+    <string name="driver_remove_message">Voulez-vous désinstaller « %1$s » ? Le jeu utilisera le pilote système. L’archive ZIP d’origine sera conservée.</string>
+    <string name="driver_removing">Désinstallation du pilote…</string>
+    <string name="driver_remove_error">Impossible de désinstaller le pilote. Veuillez réessayer.</string>
+    <string name="driver_invalid">Ce pilote est indisponible. Désinstallez-le avant d’en installer un autre.</string>
+    <string name="driver_alert">La source du pilote est-elle fiable ?</string>
+    <string name="driver_warning">Les pilotes exécutent du code natif et disposent des mêmes droits d’accès aux fichiers que cette application. Installez uniquement une archive ZIP de confiance adaptée à votre processeur graphique Adreno. Un pilote incompatible peut empêcher le jeu de démarrer.</string>
+    <string name="driver_error">Impossible d’installer ce pilote. Sélectionnez une archive ZIP compatible ARM64 contenant le fichier meta.json et une bibliothèque Vulkan.</string>
+    <string name="driver_busy">Installation du pilote…</string>
+    <string name="continue_action">Choisir une archive ZIP</string>
+    <string-array name="touch_button_names">
+        <item>Frette verte, sélectionner</item>
+        <item>Frette rouge, revenir</item>
+        <item>Frette jaune</item>
+        <item>Frette bleue</item>
+        <item>Frette orange</item>
+        <item>Gratter vers le haut</item>
+        <item>Gratter vers le bas</item>
+        <item>Star Power</item>
+        <item>Démarrer ou mettre en pause</item>
+        <item>Vibrato. Faites glisser le doigt vers la droite ou appuyez pour obtenir l’effet maximal.</item>
+    </string-array>
+    <string name="format_error">Sélectionnez un fichier ISO, CHD ou BIN.</string>
+    <string name="space_error">Libérez suffisamment d’espace pour copier l’intégralité de l’image disque, puis réessayez.</string>
+    <string name="copy_error">Impossible de copier le fichier. Vérifiez les autorisations d’accès et l’espace disponible, puis réessayez.</string>
+    <string name="disc_error">Ce disque ne correspond pas à l’édition américaine de Guitar Hero II sur PS2. Vérifiez la région du disque et l’intégrité de votre copie.</string>
+    <string name="library_error">Impossible de charger les bibliothèques du jeu. Réinstallez l’application, puis réessayez.</string>
+</resources>

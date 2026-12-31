@@ -280,7 +280,7 @@ private fun LanguageChoice() {
     var selected by remember(manager, LocalConfiguration.current) {
         mutableStateOf(manager.applicationLocales[0]?.toLanguageTag()?.substringBefore('-').orEmpty())
     }
-    Choice(R.string.language, R.array.language_labels, listOf("", "en", "id", "ru", "es", "hi"), selected) {
+    Choice(R.string.language, R.array.language_labels, listOf("", "en", "id", "ru", "es", "hi", "fr"), selected) {
         manager.applicationLocales = LocaleList.forLanguageTags(it)
         // Switching from system to the same explicit language may not recreate the activity.
         selected = it
