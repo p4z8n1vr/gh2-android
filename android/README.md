@@ -76,6 +76,10 @@ Use ↑ and ↓ to navigate menus, green to select and red to go back.
 The touch controls use the game’s native gamepad mode during songs.
 Scores count toward the gamepad category.
 
+To return to the launcher, swipe inward from either edge of the screen
+to go back. When the exit prompt appears, repeat the gesture within two
+seconds. If you use Android’s **Back** button, press it twice instead.
+
 | Action | Touch input |
 | --- | --- |
 | Play a note or chord | Tap one or more frets together. The game strums automatically. |
