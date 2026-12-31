@@ -7,7 +7,7 @@
 #include "milo/layout.h"
 #include "milo/milo.h"
 #include "milo/objects.h"
-#include "render/cyrillic.h"
+#include "render/localized_font.h"
 #include "render/vector_fonts.h"
 #include "ui/language.h"
 #include "worker.h"
@@ -333,7 +333,8 @@ namespace gh2
                 hash = (hash ^ byte) * 0x100000001b3ull;
             char hex[17];
             std::snprintf(hex, sizeof hex, "%016llx", static_cast<unsigned long long>(hash));
-            const std::string name = (language::russian() ? "font_bake/ru1/" : "font_bake/0/") + path + "." + hex;
+            const char *cache = language::hindi() ? "font_bake/hi1/" : language::russian() ? "font_bake/ru1/" : "font_bake/0/";
+            const std::string name = cache + path + "." + hex;
             if (auto kept = made_cache::read(name))
             {
                 if (!kept->empty())
@@ -362,10 +363,10 @@ namespace gh2
                               << std::endl;
                 changed = true;
             }
-            if (language::russian())
+            if (language::russian() || language::hindi())
                 for (size_t i = 0; i < scene->entries.size(); ++i)
                     if (scene->entries[i].first == "Font")
-                        changed |= cyrillic::extendFont(scene->bodies[i], scene->version);
+                        changed |= localized_font::extendFont(scene->bodies[i], scene->version);
             if (changed)
                 file = milo::write(*scene);
             return changed;

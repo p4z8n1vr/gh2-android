@@ -1,4 +1,5 @@
 #include "ui/text_fit.h"
+#include "ui/hindi.h"
 #include "ui/language.h"
 
 #include "guest.h"
@@ -73,6 +74,8 @@ namespace gh2::text_fit
         size_t n = at.size();
         while (n > 0u && at[n - 1u] + tail > room)
             --n;
+        if (language::hindi())
+            n = devanagari::wordBoundary(line, n);
         while (n > 0u && line[n - 1u] == ' ')
             --n;
         return line.substr(0u, n) + ellipsis;
@@ -220,11 +223,14 @@ namespace gh2::text_fit
                 {
                     s_of = {line, text, size, room};
                     s_last = 0u;
-                    while (s_last < line.size() && !fits(s_last))
+                    while (s_last < line.size() &&
+                           ((language::hindi() && devanagari::wordBoundary(line, s_last) != s_last) || !fits(s_last)))
                         ++s_last;
                 }
                 const size_t step = static_cast<size_t>(std::max(0.0f, call.number(6))) % (s_last + 2u * kMarqueeHold);
-                const size_t from = step < kMarqueeHold ? 0u : std::min(step - kMarqueeHold, s_last);
+                size_t from = step < kMarqueeHold ? 0u : std::min(step - kMarqueeHold, s_last);
+                if (language::hindi())
+                    from = devanagari::wordBoundary(line, from);
                 out = fit(call.rdram, call.ctx, call.runtime, text, line.substr(from), size, room);
             }
             else if (ownText)

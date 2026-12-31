@@ -13,7 +13,7 @@
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h"
 #include "render/camera.h"
-#include "render/cyrillic.h"
+#include "render/localized_font.h"
 #include "render/draw_hue.h"
 #include "render/frame.h"
 #include "render/look.h"
@@ -102,7 +102,7 @@ namespace gh2
                 if (draw.material.texGen == milo::mat::kTexGenSphere)
                     readSphereRows(rdram, ctx, runtime, *s_addresses, mat, draw.material);
                 turnMaterial(draw.material);
-                if (!language::russian() || !cyrillic::draw(draw, building().draws))
+                if ((!language::russian() && !language::hindi()) || !localized_font::draw(draw, building().draws))
                     building().draws.push_back(draw);
             }
         }

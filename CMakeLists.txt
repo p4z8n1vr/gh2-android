@@ -321,7 +321,8 @@ set(GHC_GAME_SOURCES
     src/render/look.cpp
     src/render/char_lod.cpp
     src/render/draw_hue.cpp
-    src/render/cyrillic.cpp
+    src/render/localized_font.cpp
+    src/ui/hindi.cpp
     src/render/font_bake.cpp
     src/render/mesh_capture.cpp
     src/render/native_cull.cpp
@@ -388,6 +389,8 @@ file(READ src/ui/dta/locale.dta GHC_LOCALE_DTA)
 file(READ src/ui/dta/locale_id.dta GHC_LOCALE_ID_DTA)
 file(READ src/ui/dta/locale_es.dta GHC_LOCALE_ES_DTA)
 configure_file(src/ui/dta/locale_es.h.in "${GHC_DTA_DIR}/locale_es.h" @ONLY)
+file(READ src/ui/dta/locale_hi.dta GHC_LOCALE_HI_DTA)
+configure_file(src/ui/dta/locale_hi.h.in "${GHC_DTA_DIR}/locale_hi.h" @ONLY)
 file(READ src/ui/dta/locale_ru.dta GHC_LOCALE_RU_DTA)
 configure_file(src/ui/dta/locale_ru.h.in "${GHC_DTA_DIR}/locale_ru.h" @ONLY)
 file(READ src/ui/dta/crowd.dta GHC_CROWD_DTA)
@@ -421,7 +424,7 @@ file(READ src/ui/dta/in_song.dta GHC_IN_SONG_DTA)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     src/ui/dta/shared/sfx.dta src/ui/dta/shared/frets.dta src/ui/dta/shared/picker.dta src/ui/dta/shared/box.dta
     src/ui/dta/lag_panel.dta src/ui/dta/highscore_panel.dta src/ui/dta/main_menu.dta src/ui/dta/fast_boot.dta
-    src/ui/dta/locale.dta src/ui/dta/locale_id.dta src/ui/dta/locale_es.dta src/ui/dta/locale_ru.dta
+    src/ui/dta/locale.dta src/ui/dta/locale_id.dta src/ui/dta/locale_es.dta src/ui/dta/locale_hi.dta src/ui/dta/locale_ru.dta
     src/ui/dta/crowd.dta src/ui/dta/sel_character.dta src/ui/dta/quickplay.dta
     src/ui/dta/campaigns.dta src/ui/dta/quickplay_pickers.dta
     src/ui/dta/quickplay_setup.dta src/ui/dta/multiplayer.dta src/ui/dta/preshow_guitarist.dta src/ui/dta/in_song.dta
@@ -453,6 +456,14 @@ file(READ fonts/vector_fonts.bin GHC_VECTOR_FONTS_PACK HEX)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," GHC_VECTOR_FONTS_PACK "${GHC_VECTOR_FONTS_PACK}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS fonts/vector_fonts.bin)
 configure_file(src/render/vector_fonts_pack.h.in "${GHC_DTA_DIR}/vector_fonts_pack.h" @ONLY)
+
+# The pre-shaped Hindi words use the same single-byte layout as other game text.
+set(GHC_HINDI_HEADER "${GHC_DTA_DIR}/hindi_font.h")
+add_custom_command(OUTPUT "${GHC_HINDI_HEADER}"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/hindi_font.py" --header "${GHC_HINDI_HEADER}"
+    DEPENDS tools/hindi_font.py fonts/devanagari/words.bin src/ui/dta/locale_hi.dta
+            src/ui/language.cpp src/streak/note_streak.cpp VERBATIM)
+target_sources(GHClassic PRIVATE "${GHC_HINDI_HEADER}")
 
 # The Russian subset of DejaVu Sans Condensed Bold.
 file(READ fonts/cyrillic/DejaVuSansCondensed-Bold.ttf GHC_CYRILLIC_FONT HEX)

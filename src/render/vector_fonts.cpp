@@ -373,7 +373,7 @@ namespace gh2::vector_fonts
                 const uint32_t info = owner + milo::font::kCharInfo + code * 16u;
                 const float u = load<float>(rdram, info), v = load<float>(rdram, info + 4u);
                 const float w = load<float>(rdram, info + 8u);
-                if (!(w > 0.0f) || u > 1.0f || v > 1.0f) // Cyrillic uses a separate sheet.
+                if (!(w > 0.0f) || u > 1.0f || v > 1.0f) // Extra glyphs use a separate sheet.
                     continue;
                 float ox = u, oy = v;
                 if (!isPacked)

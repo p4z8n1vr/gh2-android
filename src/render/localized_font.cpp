@@ -1,7 +1,8 @@
-#include "render/cyrillic.h"
+#include "render/localized_font.h"
 
 #include "cyrillic_font.h"
 #include "milo/objects.h"
+#include "ui/hindi.h"
 #include "ui/language.h"
 
 #define STBTT_STATIC
@@ -13,15 +14,14 @@
 #include <cstring>
 #include <string_view>
 
-namespace gh2::cyrillic
+namespace gh2::localized_font
 {
     namespace
     {
         // The 64 consecutive Windows-1251 letters plus the two forms of Yo.
         constexpr std::u32string_view kLetters =
             U"АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё";
-        constexpr int kColumns = 10, kRows = 7, kSide = 80;
-        constexpr float kOrigin = 4.0f;
+        constexpr int kRows = 7, kSide = 80;
         constexpr int kPadding = 2;
 
         struct Atlas
@@ -96,15 +96,16 @@ namespace gh2::cyrillic
             return value;
         };
         const float width = advance('H');
-        if (!(width > 0) || !atlas().texture->width)
+        if (!(width > 0) || (language::russian() && !atlas().texture->width))
             return false;
         const bool capitals = advance('a') <= 0;
         std::string added;
-        for (size_t i = 0; i < kLetters.size(); ++i)
+        const size_t count = language::hindi() ? std::size(devanagari::kCodes) : kLetters.size();
+        for (size_t i = 0; i < count; ++i)
         {
-            const uint8_t code = language::russianByte(kLetters[i]);
+            const uint8_t code = language::hindi() ? devanagari::kCodes[i] : language::russianByte(kLetters[i]);
             const size_t tile = capitals && i >= 32 && i < 64 ? i - 32 : capitals && i == 65 ? 64 : i;
-            const float w = width * atlas().widths[tile];
+            const float w = width * (language::hindi() ? devanagari::advance(i) : atlas().widths[tile]);
             // GetTexCoords adds the cell dimensions to these integral
             // origins. No normal glyph has a UV outside the original sheet.
             const float info[] = {kOrigin + float(tile % kColumns), kOrigin + float(tile / kColumns), w, w};
@@ -152,6 +153,17 @@ namespace gh2::cyrillic
             draws.back().mesh = std::move(original);
         }
         letters->verts = call.mesh->verts;
+        draws.push_back(call);
+        auto &result = draws.back();
+        result.mesh = letters;
+        result.material.vectorTable = -1;
+        if (language::hindi())
+        {
+            devanagari::mapWords(*letters, result.material);
+            if (letters->indices.empty())
+                draws.pop_back();
+            return true;
+        }
         for (auto &vertex : letters->verts)
         {
             if (!marked(vertex))
@@ -164,11 +176,7 @@ namespace gh2::cyrillic
                 vertex.uv[axis] = (tile + edge) / (axis ? kRows : kColumns);
             }
         }
-        draws.push_back(call);
-        auto &result = draws.back();
-        result.mesh = letters;
         result.material.texture = atlas().texture;
-        result.material.vectorTable = -1;
         return true;
     }
 }
